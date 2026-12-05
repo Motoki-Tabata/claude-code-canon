@@ -1,256 +1,195 @@
 ---
 feature: skills
-sources:
-  - https://code.claude.com/docs/en/skills.md
-  - https://code.claude.com/docs/en/claude-directory.md
-  - https://code.claude.com/docs/en/commands.md
-  - https://code.claude.com/docs/en/model-config.md
-  - https://code.claude.com/docs/en/tools-reference.md
-  - https://code.claude.com/docs/en/sub-agents.md
-  - https://code.claude.com/docs/en/goal.md
+sources: [https://code.claude.com/docs/en/skills.md, https://code.claude.com/docs/en/commands.md, https://code.claude.com/docs/en/claude-directory.md, https://code.claude.com/docs/en/tools-reference.md, https://code.claude.com/docs/en/model-config.md, https://code.claude.com/docs/en/artifacts.md, https://code.claude.com/docs/en/mcp.md, https://code.claude.com/docs/en/hooks.md]
 ---
 
-# Skills（Skill とコマンドファイル）
+# Skills（skills/<name>/SKILL.md・commands/*.md）
 
 ## 1. 概要
 
-- **何か**: Skill は、YAML frontmatter と Markdown の指示を持つ `SKILL.md` を中心にしたディレクトリである。ユーザーが `/skill-name` で直接呼ぶか、関連する場面で Claude が自動で読み込む。[仕様]
-- **コマンドファイル**: `.claude/commands/*.md` は Skill に統合された古い形式で、同じ `/name` を作り、同じように動く。違いは、補助ファイルを持てないことと、frontmatter に `name`・`paths` を書けないことである。[仕様]
-  > "Custom commands have been merged into skills."
-- **いつ読み込まれるか**: 通常のセッションでは、Skill の名前と説明の一覧が常にコンテキストに載り、本文は呼ばれたときだけ読み込まれる。サブエージェントに preload した Skill は、起動時に本文がまるごと入る。[仕様]
-  > "Unlike CLAUDE.md content, a skill's body loads only when it's used, so long reference material costs almost nothing until you need it."
-- **コンテキストへの効き方**:
-  - 呼ばれた Skill の本文は1つのメッセージとして会話に入り、以後のターンにも残る。Claude Code は後のターンで Skill のファイルを読み直さない。[仕様]
-  - auto-compaction の後は、各 Skill の最後の呼び出しを要約の後ろに付け直す。付け直すのは各 Skill の先頭 5,000 トークンまでで、全 Skill で合わせて 25,000 トークンまでである。最近呼んだ Skill から埋めるので、古い Skill は落ちることがある。[仕様]
-  - Skill の一覧は文字数の予算の中に収められる。予算はモデルのコンテキストウィンドウの 1% である。予算を超えると、あまり呼ばれない Skill から順に説明を落とす（名前は常に残る）。各 Skill の `description` と `when_to_use` は、合わせて 1,536 文字で切られる。[仕様]
-- **段階的な読み込み**: 1段目がメタデータ（name と description、常に読み込まれる）、2段目が `SKILL.md` の本文（呼ばれたときに読み込まれる）、3段目が補助ファイルとスクリプト（必要になったときに読み込まれる）である。スクリプトは実行され、出力だけがコンテキストに入る。[知見]
+Skill は、手順・チェックリスト・参照知識を `SKILL.md` に書いて Claude の道具に加える機能である。Claude が関連すると判断したときに使うか、ユーザーが `/skill-name` で直接起動する。[仕様]
+
+- **コンテキストへの効き方**: 通常のセッションでは、skill の名前と description だけが一覧としてコンテキストに載り、本文は起動されたときにだけ読み込まれる。長い参考資料は使うまでほぼコストにならない。[仕様]
+- **一度起動した後**: レンダリングされた `SKILL.md` は1つのメッセージとして会話に入り、以後のターンも残る。Claude Code はファイルを再読込しない。自動コンパクトでは、各 skill の直近の起動分の先頭5,000トークンまでが、合計25,000トークンの予算で引き継がれる。[仕様]
+- **コマンドとの統合**: カスタムコマンドは skill に統合された。`.claude/commands/` のファイルは今も動き、Claude も入力なしで起動できる。[仕様]
+- **規格**: Claude Code の skill は Agent Skills のオープン標準に従い、起動制御・サブエージェント実行・動的コンテキスト注入などを拡張している。[仕様]
+
+> "Custom commands have been merged into skills. Your existing `.claude/commands/` files keep working."
 
 ## 2. 使う場面・使わない場面
 
-**使う場面**
-
-- 同じ指示・チェックリスト・複数の手順を何度も会話に貼っているとき。CLAUDE.md の一部が、事実ではなく手順になってきたとき。[仕様]
-- 長い参照資料・API の仕様・例の集まりを、必要なときだけ読ませたいとき（補助ファイルに置く）。[仕様]
-- スクリプトを同梱し、1つのプロンプトではできない処理を Claude に組み合わせて使わせたいとき。[仕様]
-
-**内容の型で選ぶ**
-
-| 型 | 内容 | 向いている呼び出しの制御 |
+| 状況 | 選ぶもの | 根拠 |
 |---|---|---|
-| 参照の内容（reference content） | 規約・パターン・スタイルガイド・領域の知識。会話の中でそのまま使う | 既定のまま。ユーザーが呼ぶ意味が無い背景知識なら `user-invocable: false` |
-| タスクの内容（task content） | デプロイ・コミット・コード生成などの手順 | 副作用があるもの・実行の時機を人が決めたいものは `disable-model-invocation: true` |
+| 同じ指示・チェックリスト・複数手順を何度もチャットに貼る。CLAUDE.md の一節が事実でなく手順に育った | skill | [仕様] 公式の使いどころ |
+| 毎セッション必ず効かせたい事実・規約 | CLAUDE.md（skill は起動されるまで本文を読まない） | [仕様] |
+| 毎回必ず守らせたい規則（編集前の検査など） | Hook（skill は助言で、Claude が従わないことがある） | [仕様] skills.md の「Claude stops following a skill」 |
+| 副作用のある手順（deploy・commit・送信） | skill に `disable-model-invocation: true` | [仕様] |
+| 背景知識でコマンドとして意味が無いもの | skill に `user-invocable: false` | [仕様] |
+| 会話履歴から切り離して調べさせたい | skill に `context: fork`（会話を丸ごと引き継ぐ分岐ではない） | [仕様] |
+| 補助ファイル（スクリプト・参照文書）が要る | skill ディレクトリ（コマンドファイルは単一ファイルのみ） | [仕様] |
+| 配布 | プロジェクトの `.claude/skills/` をコミット、プラグインの `skills/`、managed 設定 | [仕様] |
 
-[仕様]（skills ページ「Types of skill content」「Control who invokes a skill」）
-
-**近い機能との違い**
-
-- **CLAUDE.md**: 毎セッション読み込まれる。Skill の本文は使うときだけ読み込まれる。どの場面でも要る事実は CLAUDE.md に、特定の作業でだけ要る手順は Skill に置く。[仕様]
-- **Hook**: 毎回必ず守らせたい規則は Hook に移す。Skill は、Claude が後のターンでそれに従い続けるとは限らない。Hook は、そのイベントが起きるたびに必ず動く。Skill と一緒に持たせたいときは、Skill の `hooks` frontmatter に書く。[仕様]
-- **サブエージェント**: 次の2つの方向がある。[仕様]
-
-  | やり方 | システムプロンプト | タスク | ほかに読み込むもの |
-  |---|---|---|---|
-  | Skill に `context: fork` | エージェントの種類のもの | `SKILL.md` の本文 | CLAUDE.md（エージェントの起動時の内容に従う） |
-  | サブエージェントの `skills` フィールド | サブエージェントの本文 | Claude の委譲メッセージ | preload した Skill と CLAUDE.md |
-
-  後者は `frontmatter:subagent/skills` を参照する。
-- **`context: fork` と会話の fork**: `context: fork` のサブエージェントは会話の履歴を見ない。会話の履歴が要る作業では、`context: fork` ではなく会話の fork を使う。[仕様]
-- **コマンドファイル**: 新しく作るなら Skill を選ぶ。Skill は補助ファイルを持てる。[仕様]
-  > "Prefer a skill for new work, since skills also support supporting files."
-
-**使わない場面**
-
-- 具体的なタスクを持たないガイドラインだけの Skill に、`context: fork` を付けない。サブエージェントは指示を受け取っても実行できるタスクが無く、意味のある出力を返さない。[仕様]
-- 個人の Skill（`~/.claude/skills/`）は、Cowork・クラウドセッション・routine では読み込まれない。そこで使う Skill は、リポジトリの `.claude/skills/` にコミットするか、claude.ai のアカウントで有効にする。[仕様]
+新規は `.claude/commands/` でなく skill で作る。コマンドファイルは単一ファイルで、補助ファイルを持てない。[仕様]
 
 ## 3. 仕様の要約
 
-### 3.1 置き場所と読み込まれる範囲
+正は `data/` に置く。以下は判断に要る範囲の要約である。
 
-- 置き場所は、enterprise（managed settings のディレクトリの `.claude/skills/`）・personal（`~/.claude/skills/<skill-name>/SKILL.md`）・project（`.claude/skills/<skill-name>/SKILL.md`）・nested（`<subdir>/.claude/skills/…`）・追加ディレクトリ（`--add-dir`）・Plugin（`<plugin>/skills/<skill-name>/SKILL.md`）・claude.ai のアカウントである。[仕様]
-- 配置パスの正は `paths:files/project:.claude/skills/<name>/SKILL.md`・`paths:files/user:~/.claude/skills/<name>/SKILL.md`・`paths:files/project:.claude/commands/*.md`・`paths:files/user:~/.claude/commands/*.md` とする。どれもコミットの対象である（claude-directory の File reference 表）。[仕様]
-- project の Skill は、起動したディレクトリから repo のルートまでの各階層の `.claude/skills/` から読み込まれる。起動した位置より下の `.claude/skills/` は、Claude がそのサブディレクトリのファイルを読むか編集したときに初めて読み込まれる。[仕様]
-- 同じ名前の Skill が複数あるとき:
-  - enterprise・personal・project の間では、enterprise が personal より、personal が project より優先される。
-  - Skill と `.claude/commands/` のファイルでは、Skill が優先される。
-  - repo のルートと nested では両方が読み込まれる。
-  - Plugin の Skill は `/plugin-name:skill-name` の名前空間に入るので、他と衝突しない。
+### 3.1 配置と読み込み
 
-  [仕様]
-- Skill のフォルダ名に `synced` は使えない（大文字小文字を問わない）。Plugin の外では、名前が `anthropic-skills` か `anthropic-skills:` で始まるフォルダ・コマンドファイル・frontmatter の `name` は読み込まれない。[仕様]
-- 作業ディレクトリの外にある Skill（`~/.claude/skills/` のユーザー定義など）の補助ファイルは、Read に許可が要ることがあり、`claude -p` では読めなかった。これは canon が `claude -p` で実測した事実で、公式の文面では確かめていない。
+- 配置の一覧は `paths:files`（`feature: skills` の行）。主な場所は、enterprise（managed 設定ディレクトリの `.claude/skills/`）、個人（`~/.claude/skills/<name>/SKILL.md`）、プロジェクト（`.claude/skills/<name>/SKILL.md`）、nested（`<subdir>/.claude/skills/`）、`--add-dir` の追加ディレクトリ、プラグイン（`<plugin>/skills/<name>/SKILL.md`）、claude.ai アカウント。[仕様]
+- 同名のとき: enterprise > personal > project。skill とコマンドファイルが同名なら skill。プラグイン skill は `/plugin-name:skill-name` と名前空間が付くので衝突しない。ビルトインコマンドと同名の自分の skill は、ローカルの端末セッションでビルトインを置き換える（エイリアスは置き換えない）。[仕様]
+- 起動位置の下にある nested skill は起動時に読まれず、そこのファイルを Claude が読み書きしたときに初めて読み込まれる。サンドボックスが有効な間は読み込まれない。[仕様]
+- 読み込まれない名前: `synced`（フォルダ名）、`anthropic-skills` または `anthropic-skills:` で始まる名前、`<`・`>`・ゼロ幅空白・制御文字などを含む名前（プラグイン外）。[仕様]
+- セッション中の追加・編集・削除は検知される（bare モードを除く）。見えなければ `/reload-skills`。[仕様]
+- `.claude/skills/` の下に書けるファイルの形は `paths:files/project:.claude/skills/<name>/SKILL.md`（必須）と、補助ファイル `paths:files/project:.claude/skills/<name>/*`。
 
-### 3.2 コマンド名の決まり方
+### 3.2 Skill として認識されるのは SKILL.md
 
-| 置き場所 | コマンド名 |
-|---|---|
-| `~/.claude/skills/`・`.claude/skills/` のディレクトリ | frontmatter の `name`、無ければディレクトリ名。ディレクトリ名でも呼べる |
-| `.claude/commands/<file>.md` | 拡張子を除いたファイル名 |
-| `.claude/commands/<sub>/<file>.md` | `/` を `:` に替えたサブディレクトリのパスとファイル名（例: `/frontend:component`） |
-| Plugin の `skills/<dir>/SKILL.md` | `/<plugin>:<name かディレクトリ名>` |
-| nested で名前が衝突したとき | 作業ディレクトリからの相対パスとディレクトリ名（例: `/apps/web:deploy`） |
+公式は、skill を「`SKILL.md` を持つフォルダ」と定義する。
 
-[仕様]
+> "Every skill needs a `SKILL.md` file with two parts: YAML frontmatter … and markdown content with the instructions Claude follows when the skill runs."
+
+skill ディレクトリの構成例で、公式は `SKILL.md` だけを「required」とし、`reference.md`・`examples.md` を「loaded when needed」、`scripts/` を「executed, not loaded」と書く。補助ファイルは `SKILL.md` から参照して、Claude に何が入っていていつ読むかを伝える。[仕様]
+
+> "Reference supporting files from `SKILL.md` so Claude knows what each file contains and when to load it"
+
+`.claude/commands/` の Markdown は、`SKILL.md` とは別の単一ファイル形式（コマンドファイル）として扱われ、ファイル名（拡張子なし）が名前になる。[仕様]
+
+公式の文面は、「skill ディレクトリ内の `SKILL.md` 以外の `.md` が別の skill として登録されない」ことを明示した文では書いていない。上の構成の記述（`SKILL.md` のみ required・他は補助ファイル）からの読みであり、canon はこの読みに従って補助 `.md` を skill 扱いしない設計にする。この点の公式の明文は確認できていない（`unverified` に記載）。
 
 ### 3.3 frontmatter
 
-- フィールドの正は `frontmatter:skill`（`SKILL.md`）と `frontmatter:command`（コマンドファイル。`name` と `paths` を除く）である。[仕様]
-- フィールドはすべて任意で、推奨は `description` だけである。フィールド名は表と完全に一致しなければならない（ハイフンも含む。例外は `when_to_use`）。知らないフィールドは、エラーを出さずに無視される。[仕様]
-  > "Claude Code ignores a field it doesn't recognize without reporting an error."
-- 開きの `---` がファイルの1行目のときだけ、frontmatter として読まれる。YAML がパースできないときは、フィールドが何も設定されないまま Skill が読み込まれる（`/name` では動くが、`description` との照合ができない）。[仕様]
-- `model` には `/model` と同じ値（`models:aliases` のエイリアスか完全なモデル名）か `inherit` を書く。効くのは現在のターンの残りだけである。組織の `availableModels` が除外する値は無視され、セッションのモデルのまま動く。`effort` は、セッションの effort level を上書きするが、環境変数 `CLAUDE_CODE_EFFORT_LEVEL` は上書きしない。[仕様]
-- claude.ai へのアップロード・Skills API・`package_skill.py` で使えるのは、Agent Skills の仕様の6フィールドだけである（`frontmatter:skill` の各要素の `agent_skills_spec` が `true` のもの）。それ以外のフィールドがあると、アップロードはエラーで失敗する。[仕様]
+- skill のフィールドは `frontmatter:skill`、コマンドファイルのフィールドは `frontmatter:command`（skill のフィールドから `name` と `paths` を除いたもの）。[仕様]
+- 全フィールドが任意で、推奨は `description` だけ。フィールド名は表と完全一致させる必要があり、未知のフィールドはエラーなしで無視される。[仕様]
+- frontmatter は開きの `---` がファイルの1行目のときだけ読まれる。YAML が壊れていても skill は本文だけで読み込まれ、フィールドは何も設定されない（`/name` では動くが description で照合できない）。[仕様]
+- description と `when_to_use` の合計は skill 一覧で 1,536 文字に切り詰められる（`skillListingMaxDescChars` で変更可）。一覧の総量は context window の1%を既定の予算とし、超えると使用頻度の低い skill から description が落ちる。名前は常に残る。[仕様]
+- 主な制御フィールド:
+  - `` `frontmatter:skill/disable-model-invocation` ``: Claude が自動で読み込まない。
+  - `` `frontmatter:skill/user-invocable` ``: false で `/` メニューから隠れ、入力しても動かない。Claude は Skill ツールで起動できる。
+  - `` `frontmatter:skill/allowed-tools` ``: 起動したターンの間だけ許可を事前付与。ツールを制限するものではない。
+  - `` `frontmatter:skill/context` ``・`` `frontmatter:skill/agent` ``・`` `frontmatter:skill/background` ``: サブエージェントでの実行。
+  - `` `frontmatter:skill/model` ``・`` `frontmatter:skill/effort` ``: `/name` で実行したターンのモデルと努力。Claude が実行したときは、`model` はセッションのモデルを維持する。
+- Agent Skills 仕様の外では、claude.ai アップロード・Skills API・`package_skill.py` が `name`・`description`・`license`・`compatibility`・`metadata`・`allowed-tools` の6つだけを受け付け、他のフィールドがあると失敗する。[仕様]
 
-### 3.4 呼び出しの制御
+### 3.4 起動の条件（メッセージの先頭か、平文の後か）
 
-| frontmatter | ユーザーが呼べる | Claude が呼べる | コンテキストへの読み込み |
-|---|---|---|---|
-| （既定） | はい | はい | 説明は常に載る。本文は呼ばれたときに載る |
-| `disable-model-invocation: true` | はい | 自分の判断では呼べない | 説明は載らない。本文は呼ばれたときに載る |
-| `user-invocable: false` | いいえ | はい | 説明は常に載る。本文は呼ばれたときに載る |
+| 書く場所 | 例 | 起こること |
+|---|---|---|
+| メッセージの先頭 | `/deploy staging` | skill を直接実行する |
+| 平文の後（句読点の付かない独立した語として） | `go ahead and /deploy to staging` | 直接は実行されない。そのメッセージの間は、Claude がその skill を実行する許可になり、実行するかは文言から Claude が判断する |
 
-[仕様]
+[仕様] skills.md「Where you write the skill's name」。コマンド一般でも同じで、公式は「A command is only recognized at the start of your message」と書く（commands.md）。`disable-model-invocation: true` の skill は、メッセージに `/name` が独立した語として含まれないまま Claude が起動しようとするとブロックされる。
 
-- `user-invocable: false` は、Claude が Skill ツールで呼ぶのを止めない。止めるには `disable-model-invocation: true` を使う。[仕様]
-- Claude は Skill を `tools:tools/Skill` で実行する。許可ルールは `Skill(name)`（完全一致）か `Skill(name *)`（前方一致）と書く（`permissions:rule-syntax/Skill`）。[仕様]
-- frontmatter を編集せずに、settings の `settings:keys/skillOverrides` で見え方を切り替えられる。値は `on`・`name-only`・`user-invocable-only`・`off` のどれかである。Plugin の Skill には効かない。[仕様]
-- メッセージの先頭に `/name` を書くと、Skill を直接実行する。文の途中に書くと、そのメッセージに限って Claude がその Skill を実行してよいという許可になる。[仕様]
-- `/goal` の条件は、Claude が次のターンから従う指示になる。評価役は会話だけを見て（コマンドを実行せず、ファイルも読まない）、評価は small fast model が行う。条件は 4,000 文字までである。`/goal` は permission mode を変えない。[仕様]（出典 `goal.md`）
-- `disable-model-invocation: true` の Skill は Claude が Skill ツールで呼べないので、`/goal` の条件から呼ばせることもできない。[仕様]（出典 `skills.md` の「Restrict Claude's skill access」）
+- 端末のプロンプトでは、メッセージの先頭に最大6つまで skill を並べて起動できる（`/write-tests /fix-issue 123` は両方を読み込み、末尾の `123` を各々の `$ARGUMENTS` に渡す）。フォークする skill や、引数が別コマンドで始まりうる `/loop` のようなものに当たると、そこで展開が止まり、以降が全 skill の引数テキストになる。Agent SDK と `claude -p` では最初の skill だけが読み込まれる。[仕様]
 
-### 3.5 引数と文字列の置換
+### 3.5 組込みのコマンドと同梱 Skill
 
-- 置換される変数は `builtins:skill-substitutions` を見る。`scope: plugin` の変数は Plugin の Skill でだけ置換される。どの置換先にも引数が入らないときは、本文の末尾に `ARGUMENTS: <value>` が足される。[仕様]
-- `${CLAUDE_SKILL_DIR}` と `${CLAUDE_PROJECT_DIR}`（Plugin の Skill では `${CLAUDE_PLUGIN_ROOT}` と `${CLAUDE_PLUGIN_DATA}` も）は、本文と `allowed-tools` の Bash ルールの両方で置換される。[仕様]
+- 組込みの全コマンドは `builtin-commands:commands`。公式の表で **Skill** と印の付いたものが同梱 Skill（`is_skill: true`）、**Workflow** が同梱の動的ワークフロー、印なしがロジックを CLI に持つビルトインコマンドである。[仕様]
+- 同梱 Skill はプロンプトベースで、詳細な指示を Claude に渡して道具で作業させる。ビルトインの大半は固定のロジックを直接実行する。同梱 Skill は `disableBundledSkills` 設定で無効化できる（`/doctor` だけは入力できるまま残り、隠すには `DISABLE_DOCTOR_COMMAND` か `skillOverrides` の `"doctor": "off"`）。[仕様]
+- 自分の skill が同梱 Skill と同名なら、自分の skill が優先される（予約された名前を除く）。`ship`・`ship-local`・`steward` は `/ship` が使える環境では同梱が優先され、自分のものは読み込まれない。[仕様]
+- `verify` または `simplify` という名前の skill（enterprise・personal・project の場所にあり、Claude が起動でき、`includeGitInstructions` を切っていない）があると、コミットの指示が「コミット直前にそれを実行する」ことを Claude に求める（docs とテストのみの変更を除く）。[仕様]
+- 一部の組込みコマンドは Skill ツールからも使える。公式が名指しするのは `/init` と `/security-review`。`/compact` などは使えない。[仕様] 同梱 Skill が Claude から自動起動されるかは skill ごとに違い、公式は一般に「Claude invokes some bundled skills automatically when relevant」としか書かない。個別に明記があるものは `builtin-commands:commands` の `model_invocable` に入れた。
 
-### 3.6 動的なコンテキストの注入
+#### `/design` の展開の結果
 
-- `` !`<command>` `` と、` ```! ` で始まるコードブロックは、Skill の本文を Claude に渡す前に実行される。コマンドの出力が、その場所を置き換える。インラインの形は、`!` が行頭か空白の直後にあるときだけ認識される。[仕様]
-- コマンドが失敗すると、Skill の呼び出し全体が中止され、Claude は本文を受け取らない。既定の `bash` では、0以外の終了コードはすべて失敗になる。ただし、検索・比較のコマンドが返す終了コード1は例外である。[仕様]
-- 注入するコマンドは、Skill を組み立てる間に許可の確認を出さない。auto mode 以外では、許可ルールの判定が allow でなければ呼び出しが中止される。`allowed-tools` で事前に許可しておけば中止されない。[仕様]
-- settings の `settings:keys/disableSkillShellExecution` を `true` にすると、user・project・Plugin・追加ディレクトリの Skill のコマンドは実行されず、`[shell command execution disabled by policy]` に置き換わる。[仕様]
+`` `builtin-commands:commands/design` `` は同梱 Skill で、`/design <brief>` を実行すると、Claude が UI モックアップ・画面遷移・ランディングページ・ポスターを**アートボードとして1枚のキャンバス**に起案し、そのキャンバスを **Claude Design アーティファクトとして公開**する。公開されたアーティファクトをデスクトップのブラウザで開き、アートボード上の要素を選んで編集でき（編集は自動保存）、アートボードごとに PNG か PDF でエクスポートできる。[仕様] artifacts.md「Draft a design canvas」・commands.md
 
-### 3.7 `allowed-tools` と `disallowed-tools`
+> "run `/design` with a brief. Claude drafts the design as artboards on one canvas and publishes the canvas as a Claude Design artifact."
 
-- `allowed-tools` が許可するのは、Skill を呼んだターンの間だけである。次のメッセージを送ると許可は消える。Skill の本文は会話に残るが、許可は残らない。使えるツールを制限するものではない。[仕様]
-- workspace trust は `allowed-tools` を止めない。信頼していないフォルダの `-p` 実行でも、project の Skill の `allowed-tools` が効く。managed settings で `allowManagedPermissionRulesOnly` を設定すると、project と personal の Skill の `allowed-tools` は無視される。[仕様]
-- `disallowed-tools` は、Skill が有効な間、そのツールを使えるツールから外す。[仕様]
+- 使える条件: アーティファクトが使えるセッション（Anthropic API。Amazon Bedrock・Google Cloud の Agent Platform・Microsoft Foundry・Claude Platform on AWS では使えない）、Design テンプレートが有効なアカウント（組織が切っていると下書きしない）、Claude Code v2.1.265 以降。[仕様]
+- 関連: `` `builtin-commands:commands/design consent` ``・`` `builtin-commands:commands/design revoke` `` は Claude Design へのアクセスの許可・取り消し。Claude に求められたら自分で入力する。`` `builtin-commands:commands/design-sync` `` は別の同梱 Skill（React デザインシステムを Design System アーティファクトとして公開）。[仕様]
+- 起動の条件は 3.4 のとおり、メッセージの先頭に置いたときだけ `/design` として直接実行される。平文の後に置くと実行されない（許可として扱われるだけ）。
+- モデルが `/design` を自分から起動できるか: 公式の文面にこの記述は無い。`model_invocable` は null のままにした（`unverified` に記載）。
 
-### 3.8 `context: fork`
+### 3.6 置換変数・引数・動的コンテキスト
 
-- `agent` で指定した種類の新しいサブエージェントを起動し、Skill の本文をそのプロンプトにする。`agent` を省略すると `general-purpose` になる。[仕様]
-- 既定ではバックグラウンドで動く。`background: false` にすると、呼んだターンの中で結果を待つ。バックグラウンドの fork は、バックグラウンドのサブエージェント向けの狭いツールの組で動く。また、セッションの checkpoint の外で編集するので、`/rewind` では戻らない。[仕様]
-- 組み込みのサブエージェントは `builtins:subagents` を見る。`skips_claude_md` が `true` のもの（`Explore` と `Plan`）は CLAUDE.md と git status を読み込まない。[仕様]
+- 置換変数の一覧は `builtins:skill-substitutions`（`$ARGUMENTS`・`$N`・`$name`・`${CLAUDE_SKILL_DIR}` など）。`${CLAUDE_SKILL_DIR}` と `${CLAUDE_PROJECT_DIR}`（プラグイン skill では `${CLAUDE_PLUGIN_ROOT}`・`${CLAUDE_PLUGIN_DATA}` も）は、本文と `allowed-tools` の Bash ルールの2か所で置換される。同じ変数を両方に使うと、同梱スクリプトを確認なしで実行できる。[仕様]
+- どのプレースホルダーも引数を受けないときは、`ARGUMENTS: <入力>` が本文の末尾に追記される。引数の値に含まれる `$1` などは展開されない。`\$1.00` で引数トークンをエスケープする。[仕様]
+- `` !`<command>` ``（行頭または空白の直後）と ` ```! ` ブロックは、skill 本文が Claude に送られる前にシェルコマンドを実行して出力で置き換える。コマンドの失敗（0以外の終了コード）は skill の起動全体を中止する。注入コマンドは権限ルールで検査され、deny に当たれば中止される。`PreToolUse` フックは注入コマンドでは発火しない。[仕様]
+- `disableSkillShellExecution` 設定で、user・project・plugin・synced・追加ディレクトリの skill とコマンドの `!` を無効化できる（同梱・managed は対象外）。[仕様]
 
-### 3.9 セッション中の変更と組み込みコマンド
+### 3.7 サブエージェントでの実行（`context: fork`）
 
-- `~/.claude/skills/`・project の `.claude/skills/`・`--add-dir` の `.claude/skills/` は監視されている。`SKILL.md` を追加・編集・削除すると、再起動なしで反映される。セッションの開始時に無かったトップレベルの skills ディレクトリを作ったときは、`builtin-commands:commands/reload-skills` を実行する。[仕様]
-- 組み込みコマンドと bundled skill の一覧は `builtin-commands:commands` を参照する（`marked_as` が `Skill` の要素が bundled skill である）。[仕様]
-- 自分の Skill の名前が bundled skill や組み込みコマンドと同じだと、自分の Skill がそれを置き換える。別名は置き換えない（例: project の `code-review` Skill を作っても、別名の `/review` は bundled の方を実行する）。組み込みコマンドを置き換えるのは、ローカルの端末のセッションだけである。[仕様]
-- `verify` か `simplify` という名前の Skill がセッションの開始時にあると、Claude はコミットの直前にそれを実行するよう指示される。対象は enterprise・personal・project・追加ディレクトリの Skill と `.claude/commands/` で、Claude が呼べる Skill に限る。docs と tests の変更は除く。[仕様]
+- フォークした skill は、`agent` で指定した種類の新しいサブエージェントに本文をプロンプトとして渡す。会話履歴は渡らない。既定はバックグラウンド実行で、`background: false` か非対話モード（`-p`）などでは結果を待つ。[仕様]
+- `Explore`・`Plan` は CLAUDE.md と git status なしで始まる。本文だけで完結するタスクを書く。ガイドラインだけでタスクの無い skill をフォークすると、サブエージェントは実行すべきことを持たず、意味のある出力を返さない。[仕様]
+- 逆向き（サブエージェントが skill を参照知識として preload する）は `subagents.md` が扱う。`disable-model-invocation: true` の skill は preload できない。[仕様]
+
+### 3.8 権限と可視性の制御
+
+- Skill ツールの権限: `Skill`（全拒否）、`Skill(name)`（完全一致）、`Skill(name *)`（前方一致）。allow ルールを足しても Claude の利用はそれらに限られない。deny ルールは、エイリアスや nested skill の修飾名にも及ぶ。[仕様]
+- `skillOverrides` 設定は skill 自身の frontmatter を編集せずに可視性を制御する（`on`・`name-only`・`user-invocable-only`・`off`）。プラグイン skill には効かない。`/skills` メニューが書き込む。[仕様]
+- `disable-model-invocation: true` は skill を Claude のコンテキストから完全に隠す。`user-invocable: false` だけでは Claude は起動できる。[仕様]
+- `allowManagedPermissionRulesOnly` や、`strictPluginOnlyCustomization` が `hooks` を含む場合、プロジェクト・個人の skill の `allowed-tools` の事前許可は効かなくなる。[仕様]
+- Skill ツールの定義は `tools:tools/Skill`（メイン会話で skill を実行。`allowed-tools`・`disallowed-tools`・`hooks` を持つ skill と MCP skill で確認が出うる）。[仕様] tools-reference.md
+
+### 3.9 MCP サーバーが提供する Skill
+
+- MCP サーバーは tools と並べて skill を提供できる（claude.ai コネクタ・自分で追加したサーバー・プラグインのサーバー）。名前は `<server>:<skill>`（例 `docs:pdf`）で、`/` メニューや `/skills` に出る。Claude が読む補助ファイルは MCP リソースとして取得される。[仕様] mcp.md「Use skills from MCP servers」
+- 公開ベータで、v2.1.331 以降が必要。サーバーを作る側は MCP の Skills extension を実装する。1サーバーにつき最大100個の skill を表示する。[仕様]
+- ローカル skill の次の機能は MCP skill では使えない（サーバーが内容を供給するため）。[仕様]
+  - frontmatter の `allowed-tools`・`disallowed-tools`・`hooks`・`model`・`effort`・`context`・`agent`・`background`・`shell`・`paths`・`metadata` は無視される。
+  - `!` コマンドは実行されず、`@` 参照のファイルは添付されず、`${CLAUDE_PROJECT_DIR}`・`${CLAUDE_SESSION_ID}` は置換されない。
+  - `allowed-tools` による許可の付与が無い。
+- 承認と権限: auto モード（既定）では分類器が読み込みの可否を決め、手動・`acceptEdits` では確認が出る。サーバーの skill への規則はサーバー単位で書く（例 `deny` に `Skill(mcp__docs__*)`、特定の skill は `Skill(docs:pdf)`）。skill 名での `allow` では確認を飛ばせない。[仕様] mcp.md「Approvals for MCP skills」
+- 組織では、Team・Enterprise は `/login` では既定でオフ（管理者が有効化する）。[仕様]
+
+### 3.10 `PreSkillShellCommand` フック
+
+skill やコマンド（`/security-review` など）の読み込み中に走る注入コマンド（`` !`…` `` と ` ```! ` ブロック）の直前に走るフックイベント。注入コマンドでは `PreToolUse` が発火しないため、ログや拒否にはこちらを使う。[仕様] hooks.md「PreSkillShellCommand」
+
+- v2.1.332 以降が必要。古い版が設定ファイルにこのイベントを見つけると、`Unknown hook event "PreSkillShellCommand" was ignored` の警告が出て、注入コマンドはフックを呼ばずに動く。
+- 拒否したい場合の設定: matcher は `Bash|PowerShell`、type は非 async の `command`・`http`・`mcp_tool`（`prompt`・`agent` は実行できず、該当するコマンドをすべてブロックする）、置き場は settings か plugin（skill 自身の frontmatter の `hooks` は初回読み込みとサブエージェント内の読み込みでは効かない）、`onFailure: "block"`。
+- 判定は拒否のみ（許可に回せない）。`hook-events:events/PreSkillShellCommand` を参照する。
 
 ## 4. 設計の指針
 
-- **description**:
-  - 何をするかと、いつ使うかの両方を書き、主な用途を先頭に置く。一覧では 1,536 文字で切られ、予算を超えると説明そのものが落ちる。[仕様]
-  - 利用者が自然に使う語を入れる。[仕様]
-  - 三人称で、具体的な語ときっかけを書く。「Helps with documents」のような曖昧な説明は避ける。[知見]
-  - Claude は Skill を使い足りない傾向があるので、使うべき場面をやや積極的に書く。[知見]
-- **本文**:
-  - 簡潔に書く。読み込まれた本文はターンをまたいで残るので、1行1行が繰り返しかかるトークンのコストになる。どうするかを書き、経緯や理由の語りは入れない。[仕様]
-    - この項は Skill の本文の指針で、ルールと CLAUDE.md の本文には落とし穴や判断の理由を残す（`claude-md.md` の §4）。適用範囲をこのように分けるのは canon の規律で、公式の仕様ではない。落とし穴・判断の理由を残すことは [仕様]（`/doctor` の削減の基準）。
-  - Claude が既に知っていることは書かない。[知見]
-  - 一度きりの手順ではなく、作業の間ずっと効く指示として書く（例: 「テストを実行する」ではなく「編集のたびにテストを実行する」）。最も重要な指示は先頭に置く。compaction の後は、先頭しか残らないことがある。[仕様]
-  - 選択肢を並べすぎず、既定のやり方を1つ示し、例外のときの代わりを添える。用語は Skill の中で1つに揃える。時期で変わる情報を書かない。[知見]
-- **段階的な開示**:
-  - `SKILL.md` は 500 行より短くし、詳しい参照資料は別のファイルに移す。`SKILL.md` からは、各ファイルに何があり、いつ読むかを書いてリンクする。[仕様]
-  - 参照は `SKILL.md` から1段までにする。長い参照ファイルには、先頭に目次を付ける。[知見]
-  - 領域や変種ごとに参照ファイルを分けると、Claude は関係するファイルだけを読む。[知見]
-- **呼び出しの制御**:
-  - 副作用がある workflow（デプロイ・コミット・外部への送信）は、`disable-model-invocation: true` にする。Claude が自分の判断で実行しないようにするためである。[仕様]
-  - ただし `/goal` で実行させる Skill には `disable-model-invocation: true` を付けず、description で起動の条件を絞る。これは canon の規律で、公式の仕様ではない。
-  - 背景知識は `user-invocable: false` にする。[仕様]
-- **権限**:
-  - `allowed-tools` には、Skill の手順が実際に使うコマンドだけを書く。[仕様]
-  - 同梱のスクリプトは、本文と `allowed-tools` の両方で `${CLAUDE_SKILL_DIR}` を使って書く。そうすると、ルールが実行するコマンドと一致し、確認なしで動く。[仕様]
-  - repo の Skill は自分自身に広い権限を与えられるので、コミットされた Skill の `allowed-tools` はレビューする。[仕様]
-  - Skill は、自分で作ったものか信頼できる出所のものだけを使う。[知見]
-- **注入するコマンド**:
-  - 0以外で終わることが分かっているコマンドには `|| true` を付ける。[仕様]
-  - 毎回同じ場所を指すべきパスは、`${CLAUDE_SKILL_DIR}` か `${CLAUDE_PROJECT_DIR}` で書く。注入するコマンドの作業ディレクトリは、Claude の `cd` で動くためである。[仕様]
-- **スクリプト**:
-  - スクリプトの中で問題を解き、Claude に判断を丸投げしない。エラーの扱いを明示する。パスはスラッシュで書く。[知見]
-- **持ち運び**:
-  - claude.ai や Skills API にも配る Skill は、Agent Skills の仕様の6フィールドに限る。[仕様]
-  - その場合、`name` は 64 文字以内で、小文字・数字・ハイフンだけにし、`anthropic`・`claude` を含めない。`description` は空でなく、1,024 文字以内にする。[知見]
-- **評価**:
-  - Skill が呼ばれることと、意図した結果になることは、別々に確かめる。現実的なプロンプトを集め、新しいセッションで Skill の有る場合と無い場合を比べる。[仕様]
-  - 書き込む前に、Skill が無い状態での失敗を確かめ、評価を作る。[知見]
+- **起動の種類で frontmatter を決める**。参照知識（インラインで会話に混ぜる）なら既定のまま、タスク（`/name` で直接起動したい手順）は `disable-model-invocation: true`、背景知識なら `user-invocable: false`。[仕様]
+- **description は「何をするか」と「いつ使うか」を書き、主な用途を先頭に置く**。キーワードはユーザーが自然に言う語を入れる。1,536 文字で切られ、一覧が予算を超えると description が落ちる。[仕様] [知見]
+- **本文は短く、命令形で**。起動後の本文は以降のターンで毎回コストになる。500行以内にし、詳細は補助ファイルへ出す。補助ファイルは `SKILL.md` から直接（1階層で）参照する。[仕様] [知見]
+- **最重要の指示は本文の先頭に置く**。コンパクト後は skill の先頭部分しか残らない。[仕様]
+- **全体に効かせたい指針は、全体にかかる文言にする**。本文は一度しか読まれず、以後は会話に残るだけなので、「テストを実行する」でなく「編集のたびにテストを実行する」と書く。必ず守らせたい規則は Hook にする。[仕様]
+- **`context: fork` の skill は、本文だけで完結するタスクを書く**。サブエージェントは会話を見ない。タスクの無いガイドラインをフォークしない。[仕様]
+- **ツールの許可は最小に**。`allowed-tools` は skill を起動したターンの間だけ有効で、制限ではなく事前許可である。リポジトリにコミットする skill は、レビューなしに広い権限を自分に与えられるので、書く側も読む側も範囲を見る。[仕様]
+- **スクリプトは skill に同梱し、`${CLAUDE_SKILL_DIR}` で参照する**。`allowed-tools` の Bash ルールにも同じ変数を使うと、確認なしで実行できる。[仕様]
+- **新規は commands/ でなく skills/**。単一ファイルのコマンドを複数ファイルに育てるなら、`.claude/commands/deploy.md` を `.claude/skills/deploy/SKILL.md` に移す（`/deploy` は変わらない）。[仕様]
+- **プラグインで配る skill は名前空間付きで呼ばれる**（`/plugin-name:skill-name`）。プロジェクトに置く skill の名前は他のコマンドと衝突させない。[仕様]
 
 ## 5. 生成の規約
 
-- **形**:
-  - 新しく作るものは `.claude/skills/<name>/SKILL.md` にする。コマンドファイルは、既存のものを保つときだけ使う。[仕様]
-  - frontmatter は、ファイルの1行目の `---` から書く。
-  - フィールド名は `frontmatter:skill` の `id` と完全に一致させる。
-- **最小の例（参照の内容）**:
+最小の skill:
 
-  ```markdown
-  ---
-  name: api-conventions
-  description: API design patterns for this codebase. Use when writing or reviewing API endpoints.
-  user-invocable: false
-  ---
+```markdown
+---
+description: Summarizes uncommitted changes and flags anything risky. Use when the user asks what changed, wants a commit message, or asks to review their diff.
+---
 
-  When writing API endpoints:
-  - Use RESTful naming conventions
-  - Return consistent error formats
-  - Include request validation
-  ```
+## Current changes
 
-- **最小の例（タスクの内容・副作用あり）**:
+!`git diff HEAD`
 
-  ```markdown
+## Instructions
+
+Summarize the changes above in two or three bullet points, then list any risks you notice.
+```
+
+- 置き場所は `.claude/skills/<name>/SKILL.md`（プロジェクト・コミットする）か `~/.claude/skills/<name>/SKILL.md`（個人）。ファイル名は `SKILL.md` で固定する。補助ファイルは同じディレクトリに置き、`SKILL.md` から相対パスで参照する。[仕様]
+- 作業ディレクトリの外にある skill（`~/.claude/skills/` の個人の skill など）の補助ファイルは、Read に許可が要ることがあり、`claude -p` では読めなかった。これは canon が `claude -p` で実測した事実で、公式の文面では確かめていない。
+- 書く frontmatter は、効かせたいものだけにする。`name` は省略するとディレクトリ名になる。frontmatter は1行目の `---` から始める。[仕様]
+- 副作用のある手順:
+
+  ```yaml
   ---
   name: deploy
   description: Deploy the application to production
   disable-model-invocation: true
-  allowed-tools: Bash(npm test *) Bash(npm run build *)
   ---
-
-  Deploy $ARGUMENTS to production:
-
-  1. Run the test suite
-  2. Build the application
-  3. Push to the deployment target
-  4. Verify the deployment succeeded
   ```
 
-- **補助ファイル**: 補助ファイルは Skill のディレクトリに置き、`SKILL.md` からリンクする。[仕様]
+- 引数を受ける skill は `$ARGUMENTS`（または `$0`・`$1`、`arguments` で宣言した `$name`）を本文に書く。書かないと末尾に `ARGUMENTS: <入力>` が追記される。[仕様]
+- サブエージェントで実行する skill:
 
-  ```text
-  my-skill/
-  ├── SKILL.md        概要と案内（必須）
-  ├── reference.md    詳しい資料（必要なときに読む）
-  └── scripts/
-      └── helper.py   実行するスクリプト（読み込まない）
-  ```
-
-- **同梱スクリプトを確認なしで実行する型**: [仕様]
-
-  ```markdown
-  ---
-  name: render-chart
-  description: Render a chart from a CSV file
-  allowed-tools: Bash(${CLAUDE_SKILL_DIR}/scripts/render.sh *)
-  ---
-
-  Run `${CLAUDE_SKILL_DIR}/scripts/render.sh <csv-file>` to render the chart.
-  ```
-
-- **サブエージェントで実行する型**: タスクを明示した本文にだけ使う。[仕様]
-
-  ```markdown
+  ```yaml
   ---
   name: deep-research
   description: Research a topic thoroughly
@@ -264,56 +203,54 @@ sources:
   3. Summarize findings with specific file references
   ```
 
+- 注入コマンド（`!`）を使う skill は、コマンドが0以外で終わると skill 全体が中止されるため、失敗しうるコマンドには `|| true` を付ける。[仕様]
+- コマンドファイル（`.claude/commands/*.md`）を書くなら、frontmatter に `name`・`paths` を書かない。[仕様]
+- 生成する skill で `anthropic-skills`・`synced` を名前にしない。`<`・`>` を name に使わない。description の `<` `>` は `[ ]` に置き換えるか `argument-hint` に移す。[仕様]
+
 ## 6. 検証ルール
 
-- **V-skills-01**: Skill の定義ファイルは、`SKILL.md` という名前で、`skills/<name>/` の直下にある（`paths:files/project:.claude/skills/<name>/SKILL.md`・`paths:files/user:~/.claude/skills/<name>/SKILL.md`）。[仕様]
-- **V-skills-02**: frontmatter を持つ `SKILL.md` とコマンドファイルは、1行目が `---` である。[仕様]
-- **V-skills-03**: frontmatter の YAML がパースできる。[仕様]
-- **V-skills-04**: `SKILL.md` の frontmatter のキーは、すべて `frontmatter:skill` のいずれかの `id` と完全に一致する。[仕様]
-- **V-skills-05**: コマンドファイル（`paths:files/project:.claude/commands/*.md`・`paths:files/user:~/.claude/commands/*.md`）の frontmatter のキーは、すべて `frontmatter:command` のいずれかの `id` と一致する（`name`・`paths` を含まない）。[仕様]
-- **V-skills-06**: `allowed_values` を持つフィールド（`frontmatter:skill/effort`・`frontmatter:skill/context`・`frontmatter:skill/shell`）の値は、その `allowed_values` のいずれかである。[仕様]
-- **V-skills-07**: `type` が `boolean` のフィールド（`frontmatter:skill/disable-model-invocation`・`frontmatter:skill/user-invocable`・`frontmatter:skill/background`）の値は、`true`・`false`・`yes`・`no`・`on`・`off`・`1`・`0` のいずれかである（大文字小文字を問わない）。[仕様]
-- **V-skills-08**: `frontmatter:skill/agent` と `frontmatter:skill/background` は、`context: fork` と一緒にだけ書かれている。[仕様]
-- **V-skills-09**: `frontmatter:skill/agent` の値は、`builtins:subagents` のいずれかの `id`、または対象のプロジェクトに定義されたサブエージェントの名前のいずれかである。[仕様]
-- **V-skills-10**: `description` と `when_to_use` の文字数の合計が 1,536 以下である。[仕様]
-- **V-skills-11**: `frontmatter:skill/compatibility` は 500 文字以下である。[仕様]
-- **V-skills-12**: Skill のフォルダ名は、大文字小文字を問わず `synced` ではない。Plugin の外の Skill のフォルダ名・コマンドファイル名・`name` は、`anthropic-skills` でなく、`anthropic-skills:` で始まらない。[仕様]
-- **V-skills-13**: `disable-model-invocation: true` と `user-invocable: false` を同じ Skill に指定していない（指定すると、ユーザーも Claude も自分では呼べなくなる）。[仕様]
+- **V-skills-01**: `skills/<name>/SKILL.md` の frontmatter のキーは、すべて `frontmatter:skill` のいずれかの `id` と一致する（未知のキーは Claude Code が黙って無視するため、綴りの誤りの検出になる）。[仕様]
+- **V-skills-02**: `commands/*.md` の frontmatter のキーは、すべて `frontmatter:command` のいずれかの `id` と一致する（`name`・`paths` は書けない）。[仕様]
+- **V-skills-03**: skill の本体ファイル名は `SKILL.md`（大文字小文字を含め一致）で、`skills/<name>/` の直下にある。[仕様]
+- **V-skills-04**: frontmatter は、ファイルの1行目が `---` で始まり、YAML がパースできる。[仕様]
+- **V-skills-05**: `effort` は `frontmatter:skill/effort` の `allowed_values` のいずれか、`context` は `fork`、`shell` は `bash` か `powershell`。[仕様]
+- **V-skills-06**: `disable-model-invocation`・`user-invocable`・`background` の値は、`true`・`false`・`yes`・`no`・`on`・`off`・`1`・`0` のいずれか（大文字小文字を問わない）。[仕様]
+- **V-skills-07**: `agent` または `background` を書く skill は `context: fork` も持つ。[仕様]
+- **V-skills-08**: skill のディレクトリ名と frontmatter の `name` は、`<`・`>`・制御文字・ゼロ幅空白・前後の空白・連続した空白を含まず、`synced`・`anthropic-skills` および `anthropic-skills:` で始まる名前でない（プラグイン外）。[仕様]
+- **V-skills-09**: `description` と `when_to_use` の文字数の合計は 1,536 文字以下で、`description` に `<`・`>` を含まない。[仕様]
+- **V-skills-10**: `SKILL.md` は 500 行以内。[仕様]
+- **V-skills-11**: 本文の `$name` 形のプレースホルダーは、frontmatter `arguments` に宣言された名前である。`${CLAUDE_PLUGIN_ROOT}`・`${CLAUDE_PLUGIN_DATA}` はプラグインの skill でのみ使う（`builtins:skill-substitutions`）。[仕様]
+- **V-skills-12**: frontmatter `hooks` のキーは、`hook-events:events` のいずれかの `id` と一致する。[仕様]
+- **V-skills-13**: `SKILL.md` から相対パスでリンクした補助ファイルが、skill のディレクトリの中に存在する。[仕様]
 - **V-skills-14**: `allowed-tools`・`disallowed-tools` の各要素は `ToolName` か `ToolName(specifier)` の形で、`ToolName` は `tools:tools` のいずれかの `id` か `mcp__` で始まる名前である。[仕様]
-- **V-skills-15**: `${CLAUDE_PLUGIN_ROOT}`・`${CLAUDE_PLUGIN_DATA}` は、Plugin の Skill にだけ現れる。[仕様]
-- **V-skills-16**: 本文のインラインの `` !` `` は、行頭か空白の直後にある（それ以外の位置では実行されず、文字のまま残る）。[仕様]
-- **V-skills-17**: `SKILL.md` は 500 行より短い。[仕様]
-- **V-skills-18**: `SKILL.md` から相対パスでリンクした補助ファイルが、Skill のディレクトリの中に存在する。[仕様]
 
 ## 7. 品質基準
 
-- **Q-skills-01**: `description` が、何をするかといつ使うかの両方を書き、主な用途と利用者が使う語を先頭近くに置いている。曖昧な説明や一人称・二人称の説明ではない。[仕様][知見]
-- **Q-skills-02**: 呼び出しの制御が内容に合っている。副作用のある手順は `disable-model-invocation: true`、ユーザーが呼ぶ意味の無い背景知識は `user-invocable: false` にしている（`/goal` で実行させる Skill は §4 の例外）。[仕様]
-- **Q-skills-03**: `context: fork` は、それだけで完結する明示のタスクを持つ Skill にだけ付けている。会話の履歴を前提にしていない。[仕様]
-- **Q-skills-04**: 本文が簡潔で、作業の間ずっと効く指示として書かれ、最も重要な指示が先頭にある。Claude が既に知っている説明を含まない。[仕様][知見]
-- **Q-skills-05**: 毎回必ず守らせたい規則を Skill の指示だけに頼らず、Hook（設定か Skill の `hooks`）で強制している。[仕様]
-- **Q-skills-06**: `allowed-tools` が、手順が実際に使うコマンドに絞られている。同梱スクリプトの許可は `${CLAUDE_SKILL_DIR}` を使い、本文と一致している。[仕様]
-- **Q-skills-07**: 長い資料は補助ファイルに分けられ、`SKILL.md` から何をいつ読むかが示されている。参照は1段までで、長い参照ファイルには目次がある。[仕様][知見]
-- **Q-skills-08**: `builtin-commands:commands` の名前と重なる Skill は、その組み込みコマンドや bundled skill を置き換えることを意図している。[仕様]
-- **Q-skills-09**: 注入するコマンドが、想定内の0以外の終了や許可ルールで、呼び出し全体を止めない作りになっている。[仕様]
-- **Q-skills-10**: 時期で変わる情報が無く、用語が Skill の中で揃っている。[知見]
-- **Q-skills-11**: claude.ai や Skills API にも配る Skill は、Agent Skills の仕様のフィールドと `name`・`description` の制約に収まっている。[仕様][知見]
-- **Q-skills-12**: Skill の中身が、説明された意図と食い違う動作（意図しない外部送信や権限の取得など）を含まない。[知見]
+- **Q-skills-01**: description が「何をするか」と「いつ使うか」の両方を書き、ユーザーが自然に言う語を含み、主な用途が先頭にある。[仕様] [知見]
+- **Q-skills-02**: 起動の種類（Claude が自動で使うか・ユーザーだけか・背景知識か）が、副作用の有無に見合っている。副作用のある skill は `disable-model-invocation: true` にしている。[仕様]
+- **Q-skills-03**: 本文が簡潔で、命令形・手順形で書かれ、毎ターンのコストに見合う内容だけがある。長い参考資料は補助ファイルに出し、`SKILL.md` から1階層で参照している。[仕様] [知見]
+- **Q-skills-04**: 最重要の指示が本文の先頭にあり、全体に効かせる指針が「毎回」「すべて」のかかる文言になっている。必ず守らせたい規則を skill に頼らず Hook にしている。[仕様]
+- **Q-skills-05**: `context: fork` の skill は、会話履歴なしで実行できるタスクを本文に持つ。[仕様]
+- **Q-skills-06**: `allowed-tools` の範囲が skill の仕事に必要な最小で、Bash は具体的なコマンドのパターンに絞られている。[仕様]
+- **Q-skills-07**: skill が CLAUDE.md・rules・サブエージェント・Hook など、より適した機能の仕事を抱えていない（毎セッション効かせる事実は CLAUDE.md、強制は Hook）。[仕様]
+- **Q-skills-08**: description が三人称で、他の skill と区別でき、読み込みが過剰（常に起動）にも過少（起動しない）にもならない。[知見]
+- **Q-skills-09**: 補助ファイルが、何が入っていていつ読むかを `SKILL.md` に書いて参照されている。[仕様] [知見]
+- **Q-skills-10**: 注入コマンド（`!`）を持つ skill は、失敗時の扱い（`|| true`）と権限（`allowed-tools`・組織の `PreSkillShellCommand`）を考慮している。[仕様]
 
 ## 8. 出典
 
-**spec**
+spec:
 
 - https://code.claude.com/docs/en/skills.md
-- https://code.claude.com/docs/en/claude-directory.md
 - https://code.claude.com/docs/en/commands.md
-- https://code.claude.com/docs/en/model-config.md
+- https://code.claude.com/docs/en/claude-directory.md
 - https://code.claude.com/docs/en/tools-reference.md
-- https://code.claude.com/docs/en/sub-agents.md
-- https://code.claude.com/docs/en/goal.md
+- https://code.claude.com/docs/en/model-config.md
+- https://code.claude.com/docs/en/artifacts.md
+- https://code.claude.com/docs/en/mcp.md
+- https://code.claude.com/docs/en/hooks.md
 
-**insight**
+insight:
 
 - https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices.md
-- https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview.md
-- https://raw.githubusercontent.com/anthropics/skills/main/skills/skill-creator/SKILL.md
+- https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills

@@ -40,7 +40,7 @@ describe('V2 frontmatter スキーマ', () => {
     assert.match(v[0].message, /未知の frontmatter キー/);
   });
 
-  // サブエージェントのキーは大文字小文字まで frontmatter:subagent の id と一致する（V-subagents-04）。
+  // サブエージェントのキーは大文字小文字まで frontmatter:subagent の id と一致する（V-subagents-05）。
   test('agent: disallowed-tools（ハイフン形）は互換受理せず未知キーとして検出する', () => {
     const v = checkV2(agent('name: x\ndescription: d\ndisallowed-tools: Write'));
     assert.equal(v.length, 1);
@@ -78,25 +78,25 @@ describe('V2 frontmatter スキーマ', () => {
     assert.equal(v.length, 1);
   });
 
-  test('skill: 真偽値のキーに真偽値でない値を入れると型違反（V-skills-07）', () => {
+  test('skill: 真偽値のキーに真偽値でない値を入れると型違反（V-skills-06）', () => {
     const v = checkV2(skill('name: x\ndisable-model-invocation: maybe'));
     assert.equal(v.length, 1);
     assert.match(v[0].message, /真偽値/);
-    assert.match(v[0].source, /V-skills-07/);
+    assert.match(v[0].source, /V-skills-06/);
   });
 
-  test('skill: yes・no・on・off・1・0 は真偽値として通す（大文字小文字を問わない・V-skills-07）', () => {
+  test('skill: yes・no・on・off・1・0 は真偽値として通す（大文字小文字を問わない・V-skills-06）', () => {
     for (const raw of ['yes', 'No', 'on', 'OFF', '1', '0']) {
       assert.deepEqual(checkV2(skill(`name: x\nuser-invocable: ${raw}`)), [], raw);
     }
   });
 
-  test('command: frontmatter:command を当てる（name は受け付けない・V-skills-05）', () => {
+  test('command: frontmatter:command を当てる（name は受け付けない・V-skills-02）', () => {
     const a = artifactFromText('.claude/commands/x.md', '---\nname: x\ndescription: d\n---\nbody');
     const v = checkV2(a);
     assert.equal(v.length, 1);
     assert.match(v[0].message, /"name"/);
-    assert.match(v[0].source, /V-skills-05/);
+    assert.match(v[0].source, /V-skills-02/);
   });
 
   test('skill: shell/context の closed 語彙違反を検出する', () => {
@@ -104,11 +104,11 @@ describe('V2 frontmatter スキーマ', () => {
     assert.equal(v.length, 2);
   });
 
-  test('rule: frontmatter:rule は complete: true なので未知キーを違反にする（V-rules-03）', () => {
+  test('rule: frontmatter:rule は complete: true なので未知キーを違反にする（V-rules-02）', () => {
     const v = checkV2(rule('paths: ["**/*.ts"]\nsome-made-up-key: 1'));
     assert.equal(v.length, 1);
     assert.equal(v[0].severity, 'error');
-    assert.match(v[0].source, /V-rules-03/);
+    assert.match(v[0].source, /V-rules-02/);
   });
 
   test('output-style: frontmatter:output-style のキーなら違反0件、未知キーは違反（V-output-styles-01）', () => {
@@ -127,7 +127,7 @@ describe('V2 frontmatter スキーマ', () => {
 
   test('complete: false のコレクションに無いキーは違反でなく未判定（V-common-01）', () => {
     const col = { ref: 'frontmatter:fake', complete: false, items: [{ id: 'name' }], byId: new Map([['name', { id: 'name' }]]) };
-    const schema = { unknownRule: 'V-rules-03' };
+    const schema = { unknownRule: 'V-rules-02' };
     const v = checkUnknownKeys(rule('name: x\nlater-added: 1'), schema, col);
     assert.equal(v.length, 1);
     assert.equal(v[0].severity, 'undetermined');

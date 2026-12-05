@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-10-09",
-  "claude_code_version": "2.1.295",
+  "generated_at": "2026-12-05",
+  "claude_code_version": "2.1.336",
   "llms_txt": {
     "url": "https://code.claude.com/docs/llms.txt",
-    "page_count": 221
+    "page_count": 220
   },
   "version_sources": [
     "https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md",
@@ -211,15 +211,6 @@
       "reason": "特定のプラットフォーム・クライアントの使い方で、配置するファイルを持たない"
     },
     {
-      "url": "https://code.claude.com/docs/en/slack.md",
-      "title": "Claude Code in Slack",
-      "section": "Getting started > Platforms and integrations",
-      "kind": "spec",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "特定のプラットフォーム・クライアントの使い方で、配置するファイルを持たない"
-    },
-    {
       "url": "https://code.claude.com/docs/en/claude-tag.md",
       "title": "Claude Tag",
       "section": "Getting started > Platforms and integrations",
@@ -247,17 +238,17 @@
       "reason": "特定のプラットフォーム・クライアントの使い方で、配置するファイルを持たない"
     },
     {
-      "url": "https://code.claude.com/docs/en/routines.md",
-      "title": "Automate work with routines",
+      "url": "https://code.claude.com/docs/en/share-sessions.md",
+      "title": "Share a cloud or Remote Control session",
       "section": "Getting started > Platforms and integrations > Claude Code in the cloud",
       "kind": "spec",
-      "treatment": "selection-only",
+      "treatment": "out-of-scope",
       "features": [],
-      "reason": null
+      "reason": "特定のプラットフォーム・クライアントの使い方で、配置するファイルを持たない"
     },
     {
-      "url": "https://code.claude.com/docs/en/ultrareview.md",
-      "title": "Find bugs with ultrareview",
+      "url": "https://code.claude.com/docs/en/routines.md",
+      "title": "Automate work with scheduled tasks",
       "section": "Getting started > Platforms and integrations > Claude Code in the cloud",
       "kind": "spec",
       "treatment": "selection-only",
@@ -319,9 +310,225 @@
       "reason": "特定のプラットフォーム・クライアントの使い方で、配置するファイルを持たない"
     },
     {
+      "url": "https://code.claude.com/docs/en/claude-ship.md",
+      "title": "Claude Ship",
+      "section": "Getting started > Code review and pull requests",
+      "kind": "spec",
+      "treatment": "selection-only",
+      "features": [],
+      "reason": null
+    },
+    {
+      "url": "https://code.claude.com/docs/en/github-enterprise-server.md",
+      "title": "Claude Code with GitHub Enterprise Server",
+      "section": "Getting started > Code review and pull requests",
+      "kind": "spec",
+      "treatment": "out-of-scope",
+      "features": [],
+      "reason": "デプロイ・クラウドプロバイダー・ネットワークの構成で、canon の範囲外"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/code-review.md",
+      "title": "Code Review",
+      "section": "Getting started > Code review and pull requests > Code Review",
+      "kind": "spec",
+      "treatment": "selection-only",
+      "features": [],
+      "reason": null
+    },
+    {
+      "url": "https://code.claude.com/docs/en/code-review-setup.md",
+      "title": "Set up Code Review",
+      "section": "Getting started > Code review and pull requests > Code Review",
+      "kind": "spec",
+      "treatment": "out-of-scope",
+      "features": [],
+      "reason": "運用機能（Claude Ship）の導入・個別の操作の詳細で、選定には概要のページで足りる"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/code-review-customize.md",
+      "title": "Customize Code Review",
+      "section": "Getting started > Code review and pull requests > Code Review",
+      "kind": "spec",
+      "treatment": "selection-only",
+      "features": [],
+      "reason": null
+    },
+    {
+      "url": "https://code.claude.com/docs/en/code-review-pull-requests.md",
+      "title": "Read and request reviews on a pull request",
+      "section": "Getting started > Code review and pull requests > Code Review",
+      "kind": "spec",
+      "treatment": "out-of-scope",
+      "features": [],
+      "reason": "運用機能（Claude Ship）の導入・個別の操作の詳細で、選定には概要のページで足りる"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/code-review-costs.md",
+      "title": "Code Review costs and usage",
+      "section": "Getting started > Code review and pull requests > Code Review",
+      "kind": "spec",
+      "treatment": "out-of-scope",
+      "features": [],
+      "reason": "利用状況・費用の監視で、canon の範囲外"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/code-review-troubleshooting.md",
+      "title": "Troubleshoot Code Review",
+      "section": "Getting started > Code review and pull requests > Code Review",
+      "kind": "spec",
+      "treatment": "out-of-scope",
+      "features": [],
+      "reason": "トラブルシューティング"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/pr-steward.md",
+      "title": "PR Steward",
+      "section": "Getting started > Code review and pull requests > PR Steward",
+      "kind": "spec",
+      "treatment": "selection-only",
+      "features": [],
+      "reason": null
+    },
+    {
+      "url": "https://code.claude.com/docs/en/pr-steward-setup.md",
+      "title": "Set up PR Steward",
+      "section": "Getting started > Code review and pull requests > PR Steward",
+      "kind": "spec",
+      "treatment": "out-of-scope",
+      "features": [],
+      "reason": "運用機能（Claude Ship）の導入・個別の操作の詳細で、選定には概要のページで足りる"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/pr-steward-pull-requests.md",
+      "title": "Work with PR Steward on a pull request",
+      "section": "Getting started > Code review and pull requests > PR Steward",
+      "kind": "spec",
+      "treatment": "out-of-scope",
+      "features": [],
+      "reason": "運用機能（Claude Ship）の導入・個別の操作の詳細で、選定には概要のページで足りる"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/pr-steward-security.md",
+      "title": "What PR Steward can access",
+      "section": "Getting started > Code review and pull requests > PR Steward",
+      "kind": "spec",
+      "treatment": "out-of-scope",
+      "features": [],
+      "reason": "運用機能（Claude Ship）の導入・個別の操作の詳細で、選定には概要のページで足りる"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/pr-steward-troubleshooting.md",
+      "title": "Troubleshoot PR Steward",
+      "section": "Getting started > Code review and pull requests > PR Steward",
+      "kind": "spec",
+      "treatment": "out-of-scope",
+      "features": [],
+      "reason": "トラブルシューティング"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/approvals.md",
+      "title": "Claude Approvals",
+      "section": "Getting started > Code review and pull requests > Claude Approvals",
+      "kind": "spec",
+      "treatment": "selection-only",
+      "features": [],
+      "reason": null
+    },
+    {
+      "url": "https://code.claude.com/docs/en/approvals-setup.md",
+      "title": "Set up Claude Approvals",
+      "section": "Getting started > Code review and pull requests > Claude Approvals",
+      "kind": "spec",
+      "treatment": "out-of-scope",
+      "features": [],
+      "reason": "運用機能（Claude Ship）の導入・個別の操作の詳細で、選定には概要のページで足りる"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/approvals-pull-requests.md",
+      "title": "Work with Claude Approvals on a pull request",
+      "section": "Getting started > Code review and pull requests > Claude Approvals",
+      "kind": "spec",
+      "treatment": "out-of-scope",
+      "features": [],
+      "reason": "運用機能（Claude Ship）の導入・個別の操作の詳細で、選定には概要のページで足りる"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/approvals-github-rules.md",
+      "title": "Claude Approvals and your GitHub rules",
+      "section": "Getting started > Code review and pull requests > Claude Approvals",
+      "kind": "spec",
+      "treatment": "out-of-scope",
+      "features": [],
+      "reason": "運用機能（Claude Ship）の導入・個別の操作の詳細で、選定には概要のページで足りる"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/approvals-policy.md",
+      "title": "Claude Approvals policy file reference",
+      "section": "Getting started > Code review and pull requests > Claude Approvals",
+      "kind": "spec",
+      "treatment": "selection-only",
+      "features": [],
+      "reason": null
+    },
+    {
+      "url": "https://code.claude.com/docs/en/approvals-classifiers.md",
+      "title": "Claude Approvals classifiers",
+      "section": "Getting started > Code review and pull requests > Claude Approvals",
+      "kind": "spec",
+      "treatment": "out-of-scope",
+      "features": [],
+      "reason": "運用機能（Claude Ship）の導入・個別の操作の詳細で、選定には概要のページで足りる"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/approvals-troubleshooting.md",
+      "title": "Troubleshoot Claude Approvals",
+      "section": "Getting started > Code review and pull requests > Claude Approvals",
+      "kind": "spec",
+      "treatment": "out-of-scope",
+      "features": [],
+      "reason": "トラブルシューティング"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/ship-command.md",
+      "title": "Get a pull request ready with /ship and /steward",
+      "section": "Getting started > Code review and pull requests > /ship and /steward",
+      "kind": "spec",
+      "treatment": "selection-only",
+      "features": [],
+      "reason": null
+    },
+    {
+      "url": "https://code.claude.com/docs/en/ship-command-troubleshooting.md",
+      "title": "Troubleshoot /ship and /steward",
+      "section": "Getting started > Code review and pull requests > /ship and /steward",
+      "kind": "spec",
+      "treatment": "out-of-scope",
+      "features": [],
+      "reason": "トラブルシューティング"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/code-review-local.md",
+      "title": "Review locally with /code-review",
+      "section": "Getting started > Code review and pull requests > On-demand reviews",
+      "kind": "spec",
+      "treatment": "selection-only",
+      "features": [],
+      "reason": null
+    },
+    {
+      "url": "https://code.claude.com/docs/en/ultrareview.md",
+      "title": "Find bugs with ultrareview",
+      "section": "Getting started > Code review and pull requests > On-demand reviews",
+      "kind": "spec",
+      "treatment": "selection-only",
+      "features": [],
+      "reason": null
+    },
+    {
       "url": "https://code.claude.com/docs/en/security-guidance.md",
       "title": "Catch security issues as Claude writes code",
-      "section": "Getting started > Platforms and integrations > Code review & CI/CD",
+      "section": "Getting started > Code review and pull requests > Security scans",
       "kind": "spec",
       "treatment": "selection-only",
       "features": [],
@@ -330,16 +537,7 @@
     {
       "url": "https://code.claude.com/docs/en/claude-security.md",
       "title": "Scan your codebase for vulnerabilities",
-      "section": "Getting started > Platforms and integrations > Code review & CI/CD",
-      "kind": "spec",
-      "treatment": "selection-only",
-      "features": [],
-      "reason": null
-    },
-    {
-      "url": "https://code.claude.com/docs/en/code-review.md",
-      "title": "Code Review",
-      "section": "Getting started > Platforms and integrations > Code review & CI/CD",
+      "section": "Getting started > Code review and pull requests > Security scans",
       "kind": "spec",
       "treatment": "selection-only",
       "features": [],
@@ -348,7 +546,7 @@
     {
       "url": "https://code.claude.com/docs/en/github-actions.md",
       "title": "Claude Code GitHub Actions",
-      "section": "Getting started > Platforms and integrations > Code review & CI/CD",
+      "section": "Getting started > Code review and pull requests > Run Claude in your own CI",
       "kind": "spec",
       "treatment": "selection-only",
       "features": [],
@@ -357,16 +555,7 @@
     {
       "url": "https://code.claude.com/docs/en/github-actions-cloud-providers.md",
       "title": "Use Claude Code GitHub Actions with cloud providers",
-      "section": "Getting started > Platforms and integrations > Code review & CI/CD",
-      "kind": "spec",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "デプロイ・クラウドプロバイダー・ネットワークの構成で、canon の範囲外"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/github-enterprise-server.md",
-      "title": "Claude Code with GitHub Enterprise Server",
-      "section": "Getting started > Platforms and integrations > Code review & CI/CD",
+      "section": "Getting started > Code review and pull requests > Run Claude in your own CI",
       "kind": "spec",
       "treatment": "out-of-scope",
       "features": [],
@@ -375,7 +564,7 @@
     {
       "url": "https://code.claude.com/docs/en/gitlab-ci-cd.md",
       "title": "Claude Code GitLab CI/CD",
-      "section": "Getting started > Platforms and integrations > Code review & CI/CD",
+      "section": "Getting started > Code review and pull requests > Run Claude in your own CI",
       "kind": "spec",
       "treatment": "selection-only",
       "features": [],
@@ -482,9 +671,9 @@
       "title": "Share session output as artifacts",
       "section": "Build with Claude Code > Artifacts",
       "kind": "spec",
-      "treatment": "out-of-scope",
+      "treatment": "selection-only",
       "features": [],
-      "reason": "特定のプラットフォーム・クライアントの使い方で、配置するファイルを持たない"
+      "reason": null
     },
     {
       "url": "https://code.claude.com/docs/en/hooks-guide.md",
@@ -942,9 +1131,11 @@
       "title": "Deploy managed settings",
       "section": "Administration > Setup and access",
       "kind": "spec",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "組織の管理・ポリシー配布で、canon が生成する設定ファイルの範囲外"
+      "treatment": "detailed",
+      "features": [
+        "settings"
+      ],
+      "reason": null
     },
     {
       "url": "https://code.claude.com/docs/en/server-managed-settings.md",
@@ -1003,6 +1194,15 @@
     {
       "url": "https://code.claude.com/docs/en/claude-platform-on-aws.md",
       "title": "Claude Code on Claude Platform on AWS",
+      "section": "Administration > Deployment",
+      "kind": "spec",
+      "treatment": "out-of-scope",
+      "features": [],
+      "reason": "デプロイ・クラウドプロバイダー・ネットワークの構成で、canon の範囲外"
+    },
+    {
+      "url": "https://code.claude.com/docs/en/claude-models-on-google-cloud-anthropic-managed.md",
+      "title": "Claude Code with Claude Models on Google Cloud (Anthropic managed)",
       "section": "Administration > Deployment",
       "kind": "spec",
       "treatment": "out-of-scope",
@@ -1290,6 +1490,15 @@
       "reason": null
     },
     {
+      "url": "https://code.claude.com/docs/en/auto-mode-classifier-billing.md",
+      "title": "Auto mode classifier request charges",
+      "section": "Configuration > Permissions and sandboxing",
+      "kind": "spec",
+      "treatment": "out-of-scope",
+      "features": [],
+      "reason": "利用状況・費用の監視で、canon の範囲外"
+    },
+    {
       "url": "https://code.claude.com/docs/en/sandboxing.md",
       "title": "Configure the sandboxed Bash tool",
       "section": "Configuration > Permissions and sandboxing",
@@ -1406,6 +1615,15 @@
     {
       "url": "https://code.claude.com/docs/en/advisor.md",
       "title": "Escalate hard decisions with the advisor tool",
+      "section": "Configuration > Model and responses",
+      "kind": "spec",
+      "treatment": "selection-only",
+      "features": [],
+      "reason": null
+    },
+    {
+      "url": "https://code.claude.com/docs/en/code-mode.md",
+      "title": "Run tool calls from code with Code Mode",
       "section": "Configuration > Model and responses",
       "kind": "spec",
       "treatment": "selection-only",
@@ -1665,7 +1883,7 @@
     },
     {
       "url": "https://code.claude.com/docs/en/agent-sdk/streaming-vs-single-mode.md",
-      "title": "Streaming Input",
+      "title": "Send messages to a running agent",
       "section": "Agent SDK > Input and output",
       "kind": "spec",
       "treatment": "out-of-scope",
@@ -1862,231 +2080,6 @@
       "reason": "Agent SDK のアプリ開発で、canon は Claude Code の設定ファイルだけを生成する"
     },
     {
-      "url": "https://code.claude.com/docs/en/whats-new/index.md",
-      "title": "What's new",
-      "section": "What's New",
-      "kind": "version",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "版の決定と新機能の検出にだけ使う（本文の根拠にしない）"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/whats-new/2026-w37.md",
-      "title": "Week 37 · September 7–11, 2026",
-      "section": "What's New",
-      "kind": "version",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "版の決定と新機能の検出にだけ使う（本文の根拠にしない）"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/whats-new/2026-w36.md",
-      "title": "Week 36 · August 31 – September 4, 2026",
-      "section": "What's New",
-      "kind": "version",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "版の決定と新機能の検出にだけ使う（本文の根拠にしない）"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/whats-new/2026-w35.md",
-      "title": "Week 35 · August 24–28, 2026",
-      "section": "What's New",
-      "kind": "version",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "版の決定と新機能の検出にだけ使う（本文の根拠にしない）"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/whats-new/2026-w34.md",
-      "title": "Week 34 · August 17–21, 2026",
-      "section": "What's New",
-      "kind": "version",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "版の決定と新機能の検出にだけ使う（本文の根拠にしない）"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/whats-new/2026-w33.md",
-      "title": "Week 33 · August 10–14, 2026",
-      "section": "What's New",
-      "kind": "version",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "版の決定と新機能の検出にだけ使う（本文の根拠にしない）"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/whats-new/2026-w32.md",
-      "title": "Week 32 · August 3–7, 2026",
-      "section": "What's New",
-      "kind": "version",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "版の決定と新機能の検出にだけ使う（本文の根拠にしない）"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/whats-new/2026-w30.md",
-      "title": "Week 30 · July 20–24, 2026",
-      "section": "What's New",
-      "kind": "version",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "版の決定と新機能の検出にだけ使う（本文の根拠にしない）"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/whats-new/2026-w29.md",
-      "title": "Week 29 · July 13–17, 2026",
-      "section": "What's New",
-      "kind": "version",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "版の決定と新機能の検出にだけ使う（本文の根拠にしない）"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/whats-new/2026-w28.md",
-      "title": "Week 28 · July 6–10, 2026",
-      "section": "What's New",
-      "kind": "version",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "版の決定と新機能の検出にだけ使う（本文の根拠にしない）"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/whats-new/2026-w27.md",
-      "title": "Week 27 · June 29 – July 3, 2026",
-      "section": "What's New",
-      "kind": "version",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "版の決定と新機能の検出にだけ使う（本文の根拠にしない）"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/whats-new/2026-w26.md",
-      "title": "Week 26 · June 22–26, 2026",
-      "section": "What's New",
-      "kind": "version",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "版の決定と新機能の検出にだけ使う（本文の根拠にしない）"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/whats-new/2026-w25.md",
-      "title": "Week 25 · June 15–19, 2026",
-      "section": "What's New",
-      "kind": "version",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "版の決定と新機能の検出にだけ使う（本文の根拠にしない）"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/whats-new/2026-w24.md",
-      "title": "Week 24 · June 8–12, 2026",
-      "section": "What's New",
-      "kind": "version",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "版の決定と新機能の検出にだけ使う（本文の根拠にしない）"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/whats-new/2026-w23.md",
-      "title": "Week 23 · June 1–5, 2026",
-      "section": "What's New",
-      "kind": "version",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "版の決定と新機能の検出にだけ使う（本文の根拠にしない）"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/whats-new/2026-w22.md",
-      "title": "Week 22 · May 25–29, 2026",
-      "section": "What's New",
-      "kind": "version",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "版の決定と新機能の検出にだけ使う（本文の根拠にしない）"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/whats-new/2026-w21.md",
-      "title": "Week 21 · May 18–22, 2026",
-      "section": "What's New",
-      "kind": "version",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "版の決定と新機能の検出にだけ使う（本文の根拠にしない）"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/whats-new/2026-w20.md",
-      "title": "Week 20 · May 11–15, 2026",
-      "section": "What's New",
-      "kind": "version",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "版の決定と新機能の検出にだけ使う（本文の根拠にしない）"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/whats-new/2026-w19.md",
-      "title": "Week 19 · May 4–8, 2026",
-      "section": "What's New",
-      "kind": "version",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "版の決定と新機能の検出にだけ使う（本文の根拠にしない）"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/whats-new/2026-w18.md",
-      "title": "Week 18 · April 27 – May 1, 2026",
-      "section": "What's New",
-      "kind": "version",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "版の決定と新機能の検出にだけ使う（本文の根拠にしない）"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/whats-new/2026-w17.md",
-      "title": "Week 17 · April 20–24, 2026",
-      "section": "What's New",
-      "kind": "version",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "版の決定と新機能の検出にだけ使う（本文の根拠にしない）"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/whats-new/2026-w16.md",
-      "title": "Week 16 · April 13–17, 2026",
-      "section": "What's New",
-      "kind": "version",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "版の決定と新機能の検出にだけ使う（本文の根拠にしない）"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/whats-new/2026-w15.md",
-      "title": "Week 15 · April 6–10, 2026",
-      "section": "What's New",
-      "kind": "version",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "版の決定と新機能の検出にだけ使う（本文の根拠にしない）"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/whats-new/2026-w14.md",
-      "title": "Week 14 · March 30 – April 3, 2026",
-      "section": "What's New",
-      "kind": "version",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "版の決定と新機能の検出にだけ使う（本文の根拠にしない）"
-    },
-    {
-      "url": "https://code.claude.com/docs/en/whats-new/2026-w13.md",
-      "title": "Week 13 · March 23–27, 2026",
-      "section": "What's New",
-      "kind": "version",
-      "treatment": "out-of-scope",
-      "features": [],
-      "reason": "版の決定と新機能の検出にだけ使う（本文の根拠にしない）"
-    },
-    {
       "url": "https://code.claude.com/docs/en/legal-and-compliance.md",
       "title": "Legal and compliance",
       "section": "Resources",
@@ -2102,8 +2095,10 @@
       "title": "Skill authoring best practices",
       "publisher": "Anthropic（Claude Platform Docs）",
       "used_by": [
-        "skills",
-        "quality"
+        "quality",
+        "mcp",
+        "plugins",
+        "skills"
       ]
     },
     {
@@ -2111,25 +2106,21 @@
       "title": "Agent Skills overview",
       "publisher": "Anthropic（Claude Platform Docs）",
       "used_by": [
-        "skills"
+        "plugins"
       ]
     },
     {
       "url": "https://raw.githubusercontent.com/anthropics/skills/main/skills/skill-creator/SKILL.md",
       "title": "skill-creator",
       "publisher": "Anthropic（GitHub anthropics/skills）",
-      "used_by": [
-        "skills",
-        "quality"
-      ]
+      "used_by": []
     },
     {
       "url": "https://www.anthropic.com/engineering/equipping-agents-for-the-real-world-with-agent-skills",
       "title": "Equipping agents for the real world with Agent Skills",
       "publisher": "Anthropic Engineering",
       "used_by": [
-        "skills",
-        "patterns"
+        "skills"
       ]
     },
     {
@@ -2138,8 +2129,11 @@
       "publisher": "Anthropic Engineering",
       "used_by": [
         "claude-md",
-        "selection",
-        "patterns"
+        "hooks",
+        "mcp",
+        "permissions",
+        "rules",
+        "subagents"
       ]
     },
     {
@@ -2148,7 +2142,8 @@
       "publisher": "Anthropic Engineering",
       "used_by": [
         "quality",
-        "patterns"
+        "claude-md",
+        "subagents"
       ]
     },
     {
@@ -2156,8 +2151,7 @@
       "title": "Writing effective tools for agents",
       "publisher": "Anthropic Engineering",
       "used_by": [
-        "mcp",
-        "quality"
+        "mcp"
       ]
     },
     {
@@ -2173,8 +2167,8 @@
       "title": "How we built our multi-agent research system",
       "publisher": "Anthropic Engineering",
       "used_by": [
-        "subagents",
-        "patterns"
+        "patterns",
+        "subagents"
       ]
     },
     {
@@ -2191,8 +2185,7 @@
       "title": "Building effective agent automations",
       "publisher": "claude.dev",
       "used_by": [
-        "patterns",
-        "hooks"
+        "mcp"
       ]
     },
     {
@@ -2298,7 +2291,7 @@
     {
       "file": "workflows/*.js",
       "assigned_to": "selection",
-      "reason": "公式には Claude が書いて /workflows から保存するもので、一から書くものではない。選定ガイドで並列化の選択肢として扱う",
+      "reason": "公式では Claude が書いて /workflows から保存するもので、一から書くものではない。選定ガイドで並列化の選択肢として扱う",
       "source": {
         "url": "https://code.claude.com/docs/en/claude-directory.md",
         "anchor": "#file-reference"
@@ -2334,7 +2327,7 @@
     {
       "file": "keybindings.json",
       "assigned_to": "out-of-scope",
-      "reason": "個人の UI 設定で、プロジェクトに配置するカスタマイズではない",
+      "reason": "個人のキー割り当ての設定で、プロジェクトに配置するカスタマイズではない",
       "source": {
         "url": "https://code.claude.com/docs/en/claude-directory.md",
         "anchor": "#file-reference"
@@ -2343,7 +2336,7 @@
     {
       "file": "themes/*.json",
       "assigned_to": "out-of-scope",
-      "reason": "個人の UI 設定で、プロジェクトに配置するカスタマイズではない",
+      "reason": "個人の配色の設定で、プロジェクトに配置するカスタマイズではない",
       "source": {
         "url": "https://code.claude.com/docs/en/claude-directory.md",
         "anchor": "#file-reference"
@@ -2352,219 +2345,324 @@
   ],
   "unverified": [
     {
-      "where": "data/frontmatter.json",
-      "item": "output-style/name",
-      "what": "frontmatter に name を設定したあとも、ファイル名でスタイルを選べるかが公式に書かれていない"
+      "where": "data/paths.json",
+      "item": "paths:files/project:<subdir>/.claude/CLAUDE.md",
+      "what": "下位ディレクトリの .claude/CLAUDE.md がオンデマンドで読み込まれるかは公式の文面に無い（オンデマンドは CLAUDE.md と CLAUDE.local.md とだけ書かれている）。行を作っていない。"
     },
     {
-      "where": "references/features/output-styles.md",
-      "item": "同名の出力スタイルの優先順位",
-      "what": "managed・user・project に同名のスタイルがあるときの優先順位のうち、managed の位置が公式に書かれていない"
+      "where": "data/paths.json",
+      "item": "paths:files/user:~/.claude/projects/<project>/memory/",
+      "what": "<project> の具体的な命名規則（パスのエンコード方法）は公式の文面に無い。"
     },
     {
-      "where": "references/features/output-styles.md",
-      "item": "プラグインの出力スタイルの名前",
-      "what": "settings の outputStyle にプラグインのスタイルを書くとき <plugin>:<name> の形が要るかが公式に書かれていない"
+      "where": "data/paths.json",
+      "item": "paths:files/*/ の anchor（claude-directory.md）",
+      "what": "claude-directory.md の個別ファイル（CLAUDE.md・~/.claude/CLAUDE.md など）の説明はインタラクティブなエクスプローラーにあり、HTML の id 一覧に個別の anchor が無い。#explore-the-directory で代用した。"
     },
     {
-      "where": "data/frontmatter.json",
-      "item": "rule/paths",
-      "what": "パターンをプロジェクトのルートとルールファイルの位置のどちらを基準に照合するかが明記されていない（表の例から読み取れるだけ）"
+      "where": "references/features/claude-md.md",
+      "item": "V-claude-md-05 の 40,000 文字",
+      "what": "オンデマンド読み込みの上限は 200K コンテキストの値を最小として使った。セッションのコンテキストウィンドウは検査側から分からない。"
     },
     {
-      "where": "references/features/rules.md",
-      "item": "サブディレクトリの .claude/rules/",
-      "what": "入れ子の .claude/rules/ が読み込まれる条件の詳細が公式に書かれていない"
+      "where": "references/features/claude-md.md",
+      "item": "~/.claude/AGENTS.md",
+      "what": "ユーザースコープの AGENTS.md が読まれるかは公式の文面に無い。"
     },
     {
-      "where": "references/features/rules.md",
-      "item": "managed とプラグインのルール",
-      "what": "managed のルール用ディレクトリと、プラグインでルールを配布する手段が、取得した detailed のページに出てこない（無いとは断定しない）"
+      "where": "references/features/claude-md.md",
+      "item": "Project instructions の settings キー",
+      "what": "pluginConfigs の cc-plugin-agents-md@builtin.options.instructionFiles は settings:keys 側（担当外）に載っているか未確認。"
     },
     {
-      "where": "data/statusline.json",
-      "item": "input-fields/prompt_cache.last_miss_cause.causes",
-      "what": "キャッシュが外れた原因名は公式が例を挙げているだけで、全件が列挙されていない"
+      "where": "data/hook-events.json",
+      "item": "events: Interrupt",
+      "what": "CHANGELOG に「Interrupt hook event」の追加があるが、取得した hooks.md・hooks-guide.md の本文（lifecycle の表・Hook events の節・exit 2 の表）に Interrupt が無い。公式の spec ページで確かめられないため events に入れていない。本文に無いことは、存在しないことを意味しない。"
     },
     {
-      "where": "references/features/statusline.md",
-      "item": "statusLine の下位キー",
-      "what": "type・command・padding・refreshInterval・hideVimModeIndicator 以外のキーを拒否するかが明記されていない"
+      "where": "data/hook-events.json",
+      "item": "events[SessionStart, CwdChanged, FileChanged].decision_fields の watchPaths・initialUserMessage の location",
+      "what": "hooks.md は「Return the field」と表で述べるだけで、hookSpecificOutput の中かトップレベルかを示す JSON 例が無い。location を null にしている。"
     },
     {
-      "where": "data/frontmatter.json",
-      "item": "subagent/maxTurns の type",
-      "what": "公式の表に型の明記が無い。説明文から number とした"
+      "where": "data/hook-events.json",
+      "item": "events[PostToolUse].decision_fields の updatedMCPToolOutput の location",
+      "what": "表に載るが JSON 例が無く、location を決められない。null にしている。"
     },
     {
-      "where": "data/frontmatter.json",
-      "item": "subagent/skills・subagent/mcpServers の type",
-      "what": "公式の例は YAML のリストだけで、カンマ区切りの文字列を受け付けるかが書かれていない"
+      "where": "data/hook-events.json",
+      "item": "events[PostToolUseFailure].decision_fields",
+      "what": "「Decision control」の要約表は PostToolUseFailure をトップレベルの decision を使うイベントに含めるが、PostToolUseFailure 自身の節は additionalContext（hookSpecificOutput）だけを挙げ、exit 2 の表も「No」。イベント自身の節に従い、トップレベルの decision は入れていない。"
     },
     {
-      "where": "data/frontmatter.json",
-      "item": "subagent/background・subagent/omitClaudeMd の default",
-      "what": "既定値（false）が明記されていない"
+      "where": "data/hook-events.json",
+      "item": "handler-types[*].fields[*].type（headers・args・input・allowedEnvVars・shell・continueOnBlock・async・asyncRewake）",
+      "what": "公式の表は型を明記していない。説明（key-value pairs・Argument list・Arguments passed to the tool・List of environment variable names・Accepts \"bash\" or \"powershell\"・true/false の値）から推定した。"
     },
     {
-      "where": "data/frontmatter.json",
-      "item": "subagent/initialPrompt・plugin-agent/initialPrompt",
-      "what": "sub-agents の表は「プラグインのサブエージェントでは無視」とするが、同じページの Note は hooks・mcpServers・permissionMode の3つしか挙げていない。表に従った"
+      "where": "data/hook-events.json",
+      "item": "common-input[effort].type",
+      "what": "公式は「Object whose level is …」と述べるだけで、型の表記が無く object と推定した。"
+    },
+    {
+      "where": "references/features/hooks.md",
+      "item": "prompt hook の model がエイリアスを受け付けること、timeout が1秒未満なら1秒になること、prompt/agent hook の同時実行数の上限（24・12）",
+      "what": "CHANGELOG にだけあり、hooks.md の本文で確かめられなかったため本文に書いていない（hooks.md が述べる並列数は「12 件まで同時、残りは順次」まで）。"
     },
     {
       "where": "data/mcp.json",
-      "item": "transports",
-      "what": "type の値の閉じた一覧は公式に無い。インストールの選択肢と sub-agents の列挙から complete と判断した"
+      "item": "mcp-json-fields の command・url の必須性",
+      "what": "公式は command（stdio）・url（リモート）を必須と明記していない。mcp-quickstart の「The fields differ by server type」から推定した。"
     },
     {
       "where": "data/mcp.json",
-      "item": "mcp-json-fields/mcpServers の予約名",
-      "what": "予約されたサーバー名は公式が including で例示しているだけで、全件ではない"
+      "item": "mcp-json-fields の oauth の applies_to（http・sse）",
+      "what": "OAuth フラグは「only apply to HTTP and SSE transports」とあるが、.mcp.json の oauth オブジェクト自体の適用範囲は明記が無く、同じ記述から推定した。"
     },
     {
       "where": "data/mcp.json",
-      "item": "mcp-json-fields/timeout の source",
-      "what": "定義が Tip の中にあり、見出しの anchor は直前の節を指している"
+      "item": "mcp-json-fields の網羅性（complete: false）",
+      "what": "公式は .mcp.json のフィールドを1つの表で列挙していない。各節に現れるフィールド以外（例: プラグイン専用の user_config 置換など）がある可能性を排除できない。"
+    },
+    {
+      "where": "references/features/mcp.md",
+      "item": "CLAUDE_CODE_DISABLE_MCP_TASKS、project 承認の名前の完全一致、claude mcp add --scope project のトップレベル形式の検査、allowedMcpServers・deniedMcpServers の挙動変更",
+      "what": "CHANGELOG にはあるが mcp.md では確認できなかった（managed-mcp.md は担当外で未読）ため本文に入れていない。"
+    },
+    {
+      "where": "references/features/mcp.md",
+      "item": "V-mcp-07 の資格情報変数の一覧",
+      "what": "公式は「such as」で例を挙げるだけで全件を列挙しない。挙げた5つ以外にも空として読まれる変数がある。"
     },
     {
       "where": "data/paths.json",
-      "item": "managed:managed-settings.json",
-      "what": "OS ごとの配置パスが detailed のページに書かれていない（正は out-of-scope の managed-settings ページ）。os_paths は null"
-    },
-    {
-      "where": "data/paths.json",
-      "item": "managed の skills・agents・output-styles",
-      "what": "managed settings directory の OS ごとの実体が detailed のページに書かれていない（skills の Linux の例 /etc/claude-code/ だけ）"
-    },
-    {
-      "where": "data/paths.json",
-      "item": "user:~/.claude/projects/<project>/memory/MEMORY.md の startup_load_limit",
-      "what": "公式の表記は 25KB で、25000 バイトか 25600 バイトかが書かれていない"
-    },
-    {
-      "where": "data/paths.json",
-      "item": "managed:CLAUDE.md",
-      "what": "managed settings directory の中に置くのかが memory に書かれていない"
+      "item": "project:.mcp.json の anchor #file-reference",
+      "what": "claude-directory の .mcp.json の説明は対話型エクスプローラーの内容で専用の id が無く、表のある #file-reference を使った。"
     },
     {
       "where": "data/frontmatter.json",
-      "item": "skill・command の type",
-      "what": "多くのキーで型が明記されておらず、説明文から推定した（hooks を object とした点を含む）"
+      "item": "frontmatter:output-style/name・description の type",
+      "what": "公式は型を明記しておらず、Name・Description の記述から string と推定した"
     },
     {
       "where": "data/frontmatter.json",
-      "item": "skill/description の required",
-      "what": "公式の Required 列は Recommended。required: false と recommended: true で表した"
+      "item": "frontmatter:output-style の source.anchor",
+      "what": "Frontmatter reference の節の id が公開ページの id 一覧に無く（#frontmatter はあるが節の見出しに対応するか確かめられない）、節を含む #create-a-custom-output-style を使った"
     },
     {
-      "where": "data/builtin-commands.json",
-      "item": "commands/plugin-authoring",
-      "what": "公式は built-in plugin が提供する skill と書くが、表に Skill の印が無い"
-    },
-    {
-      "where": "data/builtin-commands.json",
-      "item": "commands",
-      "what": "利用できるかはプラットフォーム・プラン・環境で変わると公式が書いている。表の全行を全件として扱った"
-    },
-    {
-      "where": "data/hook-events.json",
-      "item": "events/PostToolUseFailure の decision_fields",
-      "what": "Decision control の要約表はトップレベルの decision の行に載せるが、個別の節は additionalContext しか挙げていない。節に従った"
-    },
-    {
-      "where": "data/hook-events.json",
-      "item": "events/CwdChanged・events/FileChanged の watchPaths",
-      "what": "hookSpecificOutput の中に置くのかトップレベルに置くのかが書かれていない"
-    },
-    {
-      "where": "data/hook-events.json",
-      "item": "events/Setup の handler_types",
-      "what": "Prompt-based hooks の節は mcp_tool に対応するとし、Setup の節は mcp_tool は常に飛ばされると書いている"
-    },
-    {
-      "where": "data/hook-events.json",
-      "item": "handler-types の fields",
-      "what": "ハンドラーに未知のキーを書いたときの扱い（無視かエラーか）が書かれていない"
+      "where": "data/paths.json",
+      "item": "paths:files の project:.claude/output-styles/ の commit",
+      "what": "公式は「プロジェクトの全員と共有するならここにコミットする」と述べるだけで、コミット必須とは書いていない。commit: true は共有を前提にした値"
     },
     {
       "where": "data/permissions.json",
-      "item": "rule-syntax の Artifact 規則",
-      "what": "permissions は Artifact 規則に触れるが、書式は out-of-scope の artifacts ページにしか無く、収めていない"
+      "item": "rule-syntax の `complete: false`",
+      "what": "公式が全ツールのルール書式を1か所に列挙していないため、permissions.md と tools-reference.md が述べるツールだけを収めた。ここに無いツールの書式は確かめていない"
     },
     {
       "where": "data/permissions.json",
-      "item": "rule-syntax/Bash の applies_to の Monitor",
-      "what": "Monitor(...) と書くのか、Bash(...) が Monitor にも効くのかが本文から読み取れない"
+      "item": "rule-syntax の Write・Glob・Grep・NotebookEdit の『パス付きは照合に使われない』",
+      "what": "permissions.md の該当見出しの id が公開 HTML の id 一覧に無く、source.anchor は #read-and-edit にした。見出しの id を確認できていない"
+    },
+    {
+      "where": "references/features/permissions.md",
+      "item": "V-permissions-07 の allow のツール名 glob の判定",
+      "what": "公式は『サーバー部分に glob を含まない』と述べるが、`mcp__github__get_*` のようにツール部分の glob は許す。照合の細部は実機で確かめていない"
+    },
+    {
+      "where": "data/permissions.json",
+      "item": "sandbox-keys の source",
+      "what": "build.md は根拠を sandboxing と定めるが、キーの全件表は settings-reference.md の sandbox の節にあるため、それを source にした"
+    },
+    {
+      "where": "data/mods.json",
+      "item": "events コレクションの網羅性",
+      "what": "公式の Mods ページは全イベントの一覧を載せず、GitHub の型宣言 `claude-code.d.ts` を参照させる（取得物に型宣言は無い）。CHANGELOG にだけ現れ、spec のページに名前が無いイベント（`session.stop`・`session.load`・`session.state`・`session.measure`・`session.append`・`session.compact`・`prompt.attachment`・`prompt.compose`・`ui.key` の詳細）は data に入れていない。`ui.key`・`prompt.edit`・`config.set`・`session.end` は limits の表や失敗時の節で名前が出るだけで、発火の条件・フィールドは確かめていない。"
+    },
+    {
+      "where": "data/mods.json",
+      "item": "api コレクションの網羅性",
+      "what": "同上の理由で、spec のページに名前が無い API は data に入れていない。CHANGELOG にだけ現れる名前: `$.process.open`・`$.http.stream`・`$.model.stream`・`$.model.classify`・`$.session.load`・`$.session.waitUntil`・`$.session.info`・`$.session.identity`・`$.session.messages` の `id`・`name` 指定・`$.fs.remove`・`$.fs.rename`・`$.fs.copy`・`$.agent.register`・`$.command.register`/`$.tool.register` の `dispose()`・`$.ui.view`・`$.ui.render`（`$.ui.resolve` とは別の描画呼び出し）・`$.prompt.media`・`$.state` の `lasts`・`$.store` の `ifVersion`・`$.ui.toast` の `place`/`key`/`priority`・`$.ui.open` の `wait`・`$.session.usage` の `promptCache` など。"
+    },
+    {
+      "where": "data/mods.json",
+      "item": "render-sites コレクションの CHANGELOG 由来の名前",
+      "what": "CHANGELOG にだけ現れる render site: `Ask`（ツールの権限プロンプトの説明）・`Placeholder`（空のプロンプトの例文）・`CommandRow`（スラッシュメニューの行）。Reference ページの表に無いため data に入れていない。また、各 site の props の全体は型宣言にあり、取得物では確かめられない。"
+    },
+    {
+      "where": "data/mods.json",
+      "item": "elements の spacing の段階名",
+      "what": "`Box` の間隔 props が取る段階名は、Interface ページが `'xs'` から `'xl'` と端だけを述べる。途中の段階名は、このページの本文では列挙されていない。"
+    },
+    {
+      "where": "data/mods.json",
+      "item": "limits コレクションの網羅性",
+      "what": "Reference ページの Limits の表は全行を収めたが、他のページが数値で述べる上限をすべて拾えたかは確かめていない（Interface・API・Gallery・Test から拾ったもの以外にも残りうる）。"
+    },
+    {
+      "where": "references/features/plugin-mods.md",
+      "item": "manifest の `types` フィールド",
+      "what": "mod が `$.state` を使うとき plugin.json に `types`（型宣言ファイルへのパス）を足す。Reference ページの Files の表と Interface ページが述べる。plugin-manifest の `fields` コレクションに `types` があるかは、担当外で確かめていない。"
+    },
+    {
+      "where": "references/features/plugin-mods.md",
+      "item": "管理設定の mod 関連キー",
+      "what": "Overview ページが `disableAllHooks`・`allowManagedModsOnly`・`--safe-mode`・`--bare`、Reference ページが `prependPlugins`・`appendPlugins`・`pluginConfigs`・`CLAUDE_CODE_PLUGIN_DIRS`・`CLAUDE_CODE_PLUGIN_DIR_WATCH` を挙げる。組織管理の詳細は admin ページ（取得物では out-of-scope）にあり、`settings:keys` と `env-vars:vars` にこれらがあるかは担当外で確かめていない。"
+    },
+    {
+      "where": "data/plugin-manifest.json",
+      "item": "fields/optionalDependencies",
+      "what": "CHANGELOG が plugin.json への optionalDependencies の追加を述べるが、公式の manifest-reference・dependencies のページに記述が無く、書式・挙動を確かめられない。data にも本文にも載せていない。"
+    },
+    {
+      "where": "data/paths.json",
+      "item": "plugin スコープの settings.json（プラグインルート）",
+      "what": "CHANGELOG はプラグインの agent 設定の非推奨化に触れるが、公式の plugins 配下のページにプラグインのルートの settings.json の記述が無い。paths の行にも本文にも載せていない。"
     },
     {
       "where": "data/frontmatter.json",
       "item": "plugin-agent/description の required",
-      "what": "プラグインの agent で description を省いたときの扱いが書かれていない"
+      "what": "公式の components ページは description の必須を述べず、subagent のフィールド表は必須（Yes）とする。frontmatter が解析できない agent は説明が既定文になって読み込まれる。subagent の表に従い true とした。"
     },
     {
       "where": "data/frontmatter.json",
-      "item": "plugin-agent/skills・hooks・mcpServers・initialPrompt の type",
-      "what": "値の型が明記されていない"
+      "item": "plugin-agent/name の required",
+      "what": "subagent のフィールド表は必須（Yes）だが、plugins/components は name が無いときファイル名を使うと述べる。plugin agent では false とした。"
     },
     {
-      "where": "data/marketplace.json",
-      "item": "source-types の plugin:url・plugin:git-subdir・plugin:npm・plugin:archive・plugin:command",
-      "what": "必須フィールドが明記されていない"
+      "where": "data/frontmatter.json",
+      "item": "plugin-agent/skills・hooks・mcpServers・permissionMode・initialPrompt の type",
+      "what": "公式が型を明記しない（skills は「skill を先読みする」、mcpServers は「名前かインライン定義」と述べるだけ）。list・object・list・string・string と推定した。"
+    },
+    {
+      "where": "data/frontmatter.json",
+      "item": "plugin-agent/experimental の type",
+      "what": "公式は「実験的オプションの対応」と述べ、cacheTtl キーだけが書かれている。object と推定した。"
     },
     {
       "where": "data/plugin-manifest.json",
-      "item": "fields/commands の entry_fields",
-      "what": "source と content のどちらか一方だけという規則で、個々の必須は決まらない"
+      "item": "fields の type の語",
+      "what": "公式の Type 列の語（String・Object・Path・Array of strings など）を小文字にして写した。Path の中身（文字列か）の型は表に明記されない。"
     },
     {
-      "where": "data/mods.json",
-      "item": "api（documented: false の要素）",
-      "what": "公式の一覧に名前だけが載り、説明が無い"
+      "where": "data/marketplace.json",
+      "item": "source-types の required",
+      "what": "公式が必須と明記するのは「github は repo が必要」だけ（Invalid input on a source の節）。url・git-subdir・npm・archive・command の必須フィールドは、フィールド表はあるが必須と明記する文が無く null とした。"
     },
     {
-      "where": "data/mods.json",
-      "item": "api/$.fs.exists・api/$.fs.stat",
-      "what": "戻り値の形が書かれていない"
-    },
-    {
-      "where": "data/mods.json",
-      "item": "events の interface グループ",
-      "what": "ui.render 以外の hook が返せる値が示されていない"
-    },
-    {
-      "where": "data/mods.json",
-      "item": "events・api",
-      "what": "公式は TypeScript 宣言（spec ページではない）を完全なリファレンスとしている。spec ページの表との差は確かめていない"
-    },
-    {
-      "where": "data/models.json",
-      "item": "aliases の opusplan[1m]",
-      "what": "model-config の opusplan の節では有効な値だが、Model aliases の表に無いので要素にしていない"
-    },
-    {
-      "where": "data/settings.json",
-      "item": "permissions.disableAutoMode",
-      "what": "disableAutoMode の項目と permissions の Type では受け付けると書かれるが、Settings index に行が無い。disableAutoMode の notes_ja に書いた"
-    },
-    {
-      "where": "data/settings.json",
-      "item": "$schema",
-      "what": "settings のページは使い方を説明するが、Settings index に行が無い。キーとしては収めていない"
+      "where": "data/paths.json",
+      "item": "paths:files の user:~/.claude/rules/ と user:~/.claude/rules/*.md の commit",
+      "what": "claude-directory.md の表は rules/*.md を Project and global ともに Commit ✓ としているが、ホームディレクトリはリポジトリの外にあるため false とした。公式の ✓ がユーザースコープでも共有を意味するかは文面から確かめられなかった。"
     },
     {
       "where": "data/frontmatter.json",
-      "item": "command",
-      "what": "skills は commands/*.md が name と paths を除く skill のキーを受け付けるとし、plugins/components は skill と同じ frontmatter とだけ書いている。skills に従った"
+      "item": "frontmatter:rule の paths の type",
+      "what": "公式の表は「YAML のリストまたはカンマ区切りの文字列」とだけ書き、型名は明記しない。type は string | list と推定した。"
+    },
+    {
+      "where": "data/settings.json",
+      "item": "allowedAdminConsoleOrgUUIDs",
+      "what": "CHANGELOG に managed 設定として載るが、公式の settings-reference・managed-settings に節がなく、キーの型・既定値・スコープを確かめられなかったため収めていない"
+    },
+    {
+      "where": "data/settings.json",
+      "item": "strictPluginOnlyCustomization の type",
+      "what": "公式は true または配列と述べる。type は単一の語に限るため list とした。真偽値との union は表せない"
+    },
+    {
+      "where": "data/settings.json",
+      "item": "attribution の type",
+      "what": "公式は object、または false で無効化と述べる。type は object とした"
+    },
+    {
+      "where": "data/settings.json",
+      "item": "scopes（Any file のキーの制限）",
+      "what": "Any file のキーのうち、sandbox 系など project・local の設定に追加の制限が付くものがある。scopes は Scope 欄の語だけから導出し、個別の制限は反映していない"
+    },
+    {
+      "where": "data/env-vars.json",
+      "item": "vars の source.anchor",
+      "what": "公式の env-vars の変数の表の行には個別の id が無いため、anchor は節の #variables にした"
+    },
+    {
+      "where": "data/env-vars.json",
+      "item": "ignored-in-env の網羅性",
+      "what": "公式は Windows の ProgramFiles ファミリーとホスト所有の識別用変数を「such as」で例示する。名前が列挙されないものは収められていない"
+    },
+    {
+      "where": "data/paths.json",
+      "item": "managed の .claude/commands/ と .claude/rules/",
+      "what": "managed 設定ディレクトリの .claude/ 配下に skills・agents・output-styles があることは確かめたが、commands・rules の managed 配置は公式で確かめられなかったため行を置いていない"
+    },
+    {
+      "where": "data/paths.json",
+      "item": "managed の MDM・レジストリ",
+      "what": "macOS の com.anthropic.claudecode ドメインと Windows の HKLM・HKCU レジストリは、ファイルではないため paths:files に置いていない（機能ファイルの本文に記載）"
     },
     {
       "where": "references/features/skills.md",
-      "item": "/goal の条件の中のスラッシュコマンド",
-      "what": "/goal の条件の中のスラッシュコマンドが展開されるかが確かめられていない"
+      "item": "skill ディレクトリ内の SKILL.md 以外の .md（references/ など）が別の skill として扱われないこと",
+      "what": "公式は「Every skill needs a SKILL.md」「SKILL.md (required)」と書き、補助ファイルを「loaded when needed」とするが、補助 .md が別 skill として登録されないことを明示した文は skills.md・claude-directory.md・platform の Skill 文書に見つからなかった。構成の記述からの読みである"
     },
     {
-      "where": "references/features/skills.md",
-      "item": "作業ディレクトリの外にある Skill の補助ファイルの Read",
-      "what": "作業ディレクトリの外にある Skill の補助ファイルの Read に許可が要るかを、公式の文面で確かめていない。canon の claude -p の実測だけがある"
+      "where": "data/builtin-commands.json",
+      "item": "/design を含む同梱 Skill の多くについて、モデルが自分から起動できるか",
+      "what": "公式は一般に「Claude invokes some bundled skills automatically when relevant」としか書かず、/design が Skill ツール経由で起動できるかの個別の記述が無い。commands.md・skills.md・artifacts.md を確認した。model_invocable は /init・/security-review・/claude-api・/plugin-authoring・/workflow-authoring・/code-review のみ true、他は null"
+    },
+    {
+      "where": "data/frontmatter.json",
+      "item": "frontmatter:skill の type の多く（name・description・model・effort・context・agent・license など）",
+      "what": "公式の表は型を明記せず、説明文と例から推定した（boolean は 'Set to true/false'、リストは 'space-separated string or a YAML list' と明記があるもの以外は string と object を推定）"
+    },
+    {
+      "where": "data/frontmatter.json",
+      "item": "frontmatter:skill/effort の allowed_values と context の allowed_values",
+      "what": "effort は公式が 'Options: low, medium, high, xhigh, max; available levels depend on the model' と書くため閉じた一覧として扱った。context は 'Set to fork' とだけあり、fork が唯一の値かは明記が無い"
+    },
+    {
+      "where": "data/frontmatter.json",
+      "item": "frontmatter:command の各フィールド",
+      "what": "公式は 'The skill fields except name and paths' と書くだけで、コマンドファイル固有の挙動（例: argument-hint の表示）の個別記述は無い。skill の説明をそのまま使った"
+    },
+    {
+      "where": "data/paths.json",
+      "item": "skills 関連パスの commit 値",
+      "what": "プロジェクトの .claude/skills・.claude/commands は claude-directory の File reference 表の ✓ に従い true、user スコープは false とした。~/.claude/skills/synced/ と .trash/ の扱いはコミット対象外の推定"
+    },
+    {
+      "where": "data/statusline.json",
+      "item": "input-fields の type",
+      "what": "公式が型を明記しないフィールド（Full JSON schema の例値と説明から string / number / boolean / object / array と推定した）。厳密な型は公式に明記が無い"
+    },
+    {
+      "where": "data/frontmatter.json",
+      "item": "frontmatter:subagent の maxTurns・autoCompactWindow・background・omitClaudeMd・mcpServers・hooks・experimental・initialPrompt・color・effort・isolation・memory・skills・permissionMode・model・name・description の type",
+      "what": "公式の表は型を明記せず（tools と disallowedTools だけが「カンマ区切りの文字列または YAML のリスト」と明記）、例と説明から推定した。"
+    },
+    {
+      "where": "data/models.json",
+      "item": "models:aliases の kind（alias・context-variant・special）",
+      "what": "公式は Model aliases の表に default・opusplan・[1m] 付きを同じ表で並べ、default がエイリアスでないとは明記していない。kind は表の説明文（default は「アカウントの実行時の既定に戻す」、opusplan は「特別なモード」、[1m] は「100万トークンのコンテキスト付き」）に基づく canon の分類。"
+    },
+    {
+      "where": "data/models.json",
+      "item": "models:aliases の in_subagent_model_field",
+      "what": "サブエージェントの model が別名として受け付けると公式が列挙するのは sonnet・opus・haiku・fable の4つ。best・[1m] 付き・opusplan・default を model に書いたときの扱い（受理か拒否か）は公式に記載がない。"
+    },
+    {
+      "where": "data/paths.json",
+      "item": "paths:files の user:~/.claude/agents/ 配下とメモリの commit",
+      "what": "claude-directory.md の表は agents/*.md を Project and global ともに Commit ✓ としているが、ホームディレクトリはリポジトリの外にあるため false とした。公式の ✓ がユーザースコープでも共有を意味するかは文面から確かめられなかった。"
+    },
+    {
+      "where": "data/builtins.json",
+      "item": "builtins:subagents の statusline-setup・claude-code-guide・web-fetch の tools",
+      "what": "公式は Other タブの表でモデルと使われる場面だけを示し、ツール構成を書いていない。web-fetch のモデルの細部は tools-reference.md の節にあり、この担当では読んでいない。"
+    },
+    {
+      "where": "references/features/subagents.md",
+      "item": "plugin のサブエージェントの frontmatter（plugin-agent）との差",
+      "what": "プラグインのサブエージェントで無視されるフィールドは sub-agents.md の記述（hooks・mcpServers・permissionMode）と frontmatter 表の initialPrompt の記述から plugin_ignored を付けた。plugins/components.md の plugin-agent の一覧との突き合わせは別の担当に委ねる。"
     }
   ]
 }

@@ -1,17 +1,17 @@
 {
   "id": "builtins",
-  "description": "Claude Code が組み込みで持つ名前（出力スタイル・サブエージェントの種類・Skill の置換変数）の一覧。",
+  "description": "Claude Code が組込みで持つ出力スタイル・サブエージェントの種類・Skill の置換変数の一覧",
   "collections": {
     "output-styles": {
-      "description": "組み込みの出力スタイル。id は settings の outputStyle に書く名前（大文字小文字を区別する）。`kind: default` はスタイルを選ばない状態で、`/output-style` の一覧には `default` として出る。`kind: builtin` は Default の指示を保ったまま自分の指示を足すスタイル。",
+      "description": "Claude Code が組込みで持つ出力スタイル。Default（スタイル未選択）と、Default の指示を保ったまま独自の指示を足す4つ。outputStyle の値は大文字小文字を区別する（/output-style コマンドは区別しない）。",
       "complete": true,
-      "complete_basis": "公式の Built-in output styles の節が Default と、ほかの4つのスタイルを表で列挙しており、全部を収めた",
+      "complete_basis": "公式の Built-in output styles の節が、Default と4つの組込みスタイルを列挙している",
       "stated_total": null,
       "items": [
         {
-          "id": "Default",
+          "id": "default",
           "kind": "default",
-          "description_ja": "スタイルを選ばない状態。スタイルの指示を足さず、ソフトウェア開発向けの標準のシステムプロンプトで動く。",
+          "description_ja": "出力スタイルを選んでいない状態。スタイルの指示を足さず、ソフトウェアエンジニアリング向けの標準のシステムプロンプトで動く。/output-style の一覧には他のスタイルと並んで出る。",
           "source": {
             "url": "https://code.claude.com/docs/en/output-styles.md",
             "anchor": "#default"
@@ -19,8 +19,8 @@
         },
         {
           "id": "Proactive",
-          "kind": "builtin",
-          "description_ja": "日常的な判断は質問せず妥当な仮定を置いてすぐに作業を始める。頼まれない限り plan mode に入らない。permission mode は変えない。",
+          "kind": "style",
+          "description_ja": "タスクを受けたらすぐ実装に入り、定型の判断は確認せず妥当な仮定で進める。依頼がなければ plan モードに切り替えない。データの削除や共有・本番システムの変更の前は会話で確認するよう指示するが、これは権限プロンプトとは別で、権限モードは変わらない。",
           "source": {
             "url": "https://code.claude.com/docs/en/output-styles.md",
             "anchor": "#proactive"
@@ -28,8 +28,8 @@
         },
         {
           "id": "Concise",
-          "kind": "builtin",
-          "description_ja": "応答の最初の文で結果を述べ、前置き・経過の説明・まとめを省く。依頼された説明と、安全に動くのに要る内容（エラー・失敗したテスト・警告・破壊的な操作の確認）は省かない。",
+          "kind": "style",
+          "description_ja": "応答の最初の1文で結果や答えを述べ、前置き・手順の実況・締めの要約を省く。単純な質問は1〜3文で答える。依頼された説明や、安全に動くために要る内容（エラー報告・失敗したテストの出力・セキュリティ警告・破壊的操作の確認）は省略しない。",
           "source": {
             "url": "https://code.claude.com/docs/en/output-styles.md",
             "anchor": "#concise"
@@ -37,8 +37,8 @@
         },
         {
           "id": "Explanatory",
-          "kind": "builtin",
-          "description_ja": "作業は Default と同じに行い、選択の理由を `Insight` のブロックで会話に足す（ファイルにはコメントとして書かない）。",
+          "kind": "style",
+          "description_ja": "Default と同じようにタスクを行い、選択の理由を述べる短い説明を、コードの前か後に Insight と題したブロックで足す。1ブロックは2〜3点。",
           "source": {
             "url": "https://code.claude.com/docs/en/output-styles.md",
             "anchor": "#explanatory"
@@ -46,8 +46,8 @@
         },
         {
           "id": "Learning",
-          "kind": "builtin",
-          "description_ja": "Explanatory と同じ `Insight` を足し、設計の判断を伴う箇所を `TODO(human)` として利用者に書かせて待つ。",
+          "kind": "style",
+          "description_ja": "Explanatory と同じ Insight ブロックに加え、設計判断のある小さなコード片をユーザーに書かせる。該当箇所に TODO(human) コメントを置き、構築済みの内容・書く内容・考慮点を示す依頼を出して待つ。",
           "source": {
             "url": "https://code.claude.com/docs/en/output-styles.md",
             "anchor": "#learning"
@@ -56,83 +56,92 @@
       ]
     },
     "subagents": {
-      "description": "組み込みのサブエージェントの種類。id は Agent ツールの subagent_type と skill の `agent` に書く名前。`skips_claude_md` は CLAUDE.md と git status のスナップショットを読み込まないもの。 `model_ja` は公式が書くその種類のモデル。",
-      "complete": false,
-      "complete_basis": "公式が全件を列挙していない。Explore・Plan・General-purpose のタブと、Other のタブの補助エージェントの表を収めたが、Other の表が全件だとは書いていない",
+      "description": "Claude Code が組み込みで持つサブエージェントの種類。Agent ツールの subagent_type や `--agent`・permissions.deny の Agent(<name>) で名前を指す。fork（subagent_type: \"fork\"）は会話を引き継ぐ別の仕組みで、この一覧には含めない。",
+      "complete": true,
+      "complete_basis": "公式の Built-in subagents 節が Explore・Plan・General-purpose の各タブと Other タブの表で全種類を列挙している。",
       "stated_total": null,
       "items": [
         {
           "id": "Explore",
-          "description_ja": "読み取り専用で、コードベースの検索と分析に特化する。Write と Edit は拒否される。呼び出し側が quick・medium・very thorough の詳しさを指定する。",
-          "skips_claude_md": true,
-          "model_ja": "メインの会話のモデル。メインが Fable のときは接続の仕方で決まる（Claude のサブスクリプション・Anthropic Console・ANTHROPIC_BASE_URL の LLM gateway では `opus` エイリアスが指すモデル、Bedrock・Google Cloud の Agent Platform・Microsoft Foundry などではメインのモデルのまま）",
+          "model": "親会話のモデル（Fable の親では、接続方法により Opus か Fable）。user・project の同名サブエージェントで上書きでき、その model が使われる",
+          "tools": "Bash と MCP ツールを含み、Edit・Write・NotebookEdit を除く",
+          "description_ja": "コードベースの探索専用の高速なエージェント（ファイル探索・コード検索）。CLAUDE.md と git status のスナップショットを持たずに起動する。Claude は探索の深さを quick・medium・very thorough で指定する。CLAUDE_CODE_DISABLE_EXPLORE_PLAN_AGENTS=1 で Plan とともに無効にできる。",
           "source": {
             "url": "https://code.claude.com/docs/en/sub-agents.md",
-            "anchor": "#built-in-subagents"
+            "anchor": "#explore"
           }
         },
         {
           "id": "Plan",
-          "description_ja": "plan mode で計画を示す前に文脈を集める調査用のエージェント。Write と Edit は拒否される。",
-          "skips_claude_md": true,
-          "model_ja": "メインの会話から継承する（CLAUDE_CODE_SUBAGENT_MODEL を全サブエージェントに強制したときを除く）",
+          "model": "親会話のモデル（CLAUDE_CODE_SUBAGENT_MODEL と CLAUDE_CODE_SUBAGENT_MODEL_FORCE を設定したときはその値）",
+          "tools": "Bash と MCP ツールを含み、Edit・Write・NotebookEdit を除く",
+          "description_ja": "plan モードで計画を示す前にコードベースを調べる調査用エージェント。CLAUDE.md と git status のスナップショットを持たずに起動する。",
           "source": {
             "url": "https://code.claude.com/docs/en/sub-agents.md",
-            "anchor": "#built-in-subagents"
+            "anchor": "#plan"
           }
         },
         {
           "id": "general-purpose",
-          "description_ja": "探索と変更の両方を要る複雑な多段の作業向け。サブエージェントが使えるすべてのツールを持つ。subagent_type を省いた Agent ツールの呼び出しはこれに落ちる。",
-          "skips_claude_md": false,
-          "model_ja": "CLAUDE_CODE_SUBAGENT_MODEL があり、ほかにモデルを決めるものが無ければそれ、無ければメインの会話のモデル",
+          "model": "既定は親会話のモデル（subagent のモデル順序に従う）",
+          "tools": "サブエージェントが使える全ツール",
+          "description_ja": "探索と変更の両方を要する複雑な多段階の作業用。Agent ツールが subagent_type を省略したときのフォールバック先でもある（general-purpose が無いセッションでは subagent_type is required で失敗する）。",
           "source": {
             "url": "https://code.claude.com/docs/en/sub-agents.md",
-            "anchor": "#built-in-subagents"
+            "anchor": "#general-purpose"
           }
         },
         {
           "id": "claude",
-          "description_ja": "より専門のエージェントに当てはまらない作業向けの汎用のエージェント。サブエージェントが使えるすべてのツールを持つ。",
-          "skips_claude_md": false,
-          "model_ja": "自分のモデルを持たず、サブエージェントとして起動されたときはモデルの決まる順に従う",
+          "model": "自身のモデルを持たず、サブエージェントとして起動されたときは subagent のモデル順序に従う",
+          "tools": "サブエージェントが使える全ツール",
+          "description_ja": "より専門のエージェントに合わない作業の包括的な受け皿。ディスパッチしたバックグラウンドセッションの既定のエージェントでもある。",
           "source": {
             "url": "https://code.claude.com/docs/en/sub-agents.md",
-            "anchor": "#built-in-subagents"
+            "anchor": "#other"
           }
         },
         {
           "id": "statusline-setup",
-          "description_ja": "`/statusline` で status line を設定するときに使われる。",
-          "skips_claude_md": false,
-          "model_ja": "Sonnet",
+          "model": "Sonnet",
+          "tools": "（公式に記載なし）",
+          "description_ja": "`/statusline` を実行してステータスラインを設定するときに使われる。",
           "source": {
             "url": "https://code.claude.com/docs/en/sub-agents.md",
-            "anchor": "#built-in-subagents"
+            "anchor": "#other"
           }
         },
         {
           "id": "claude-code-guide",
-          "description_ja": "Claude Code の機能について質問したときに使われる。",
-          "skips_claude_md": false,
-          "model_ja": "Haiku",
+          "model": "Haiku",
+          "tools": "（公式に記載なし）",
+          "description_ja": "Claude Code の機能について質問されたときに使われる。",
           "source": {
             "url": "https://code.claude.com/docs/en/sub-agents.md",
-            "anchor": "#built-in-subagents"
+            "anchor": "#other"
+          }
+        },
+        {
+          "id": "web-fetch",
+          "model": "Haiku。Haiku を使えないときは、起動した会話のモデル",
+          "tools": "（公式に記載なし）",
+          "description_ja": "web-fetch サブエージェントを使うセッションで、Claude が Web ページを読むときに使われる。そのセッションではメイン会話・fork・teammate は WebFetch ツールを持たない。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/sub-agents.md",
+            "anchor": "#other"
           }
         }
       ]
     },
     "skill-substitutions": {
-      "description": "Skill の本文で置換される変数。`scope: all` はすべての Skill、`scope: plugin` はプラグインの Skill でだけ置換される。`${CLAUDE_*}` の変数は本文と allowed-tools の Bash ルールの両方で置換される。",
+      "description": "skill 本文で使える文字列置換。`${CLAUDE_SKILL_DIR}`・`${CLAUDE_PROJECT_DIR}`（プラグイン skill では `${CLAUDE_PLUGIN_ROOT}`・`${CLAUDE_PLUGIN_DATA}` も）は skill の本文と frontmatter `allowed-tools` の Bash ルールの2か所で置換される。引数の値に含まれる `$1` などは展開されずリテラルになる。`\\$1.00` のように直前に1つのバックスラッシュを置くと引数トークンをエスケープできる",
       "complete": true,
-      "complete_basis": "公式の Available string substitutions の表が全件を列挙しており、全部を収めた",
+      "complete_basis": "skills.md「Available string substitutions」の表が全行を列挙している",
       "stated_total": null,
       "items": [
         {
           "id": "$ARGUMENTS",
-          "scope": "all",
-          "description_ja": "呼び出しで渡された引数の全体。どの置換先にも引数が入らないときは、本文の末尾に `ARGUMENTS: <value>` が足される。",
+          "description_ja": "skill 起動時に渡した全引数（入力どおりの文字列）。どのプレースホルダーも引数を受けなかったときは `ARGUMENTS: <value>` が本文の末尾に追記される",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#available-string-substitutions"
@@ -140,8 +149,7 @@
         },
         {
           "id": "$ARGUMENTS[N]",
-          "scope": "all",
-          "description_ja": "0始まりの位置引数。引数はシェルと同じ規則で引用符を解釈して分ける。",
+          "description_ja": "0 始まりの位置で引数を指す（`$ARGUMENTS[0]` が最初）。引数はシェル風の引用が効き、複数語は引用符で囲むと1引数になる",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#available-string-substitutions"
@@ -149,8 +157,7 @@
         },
         {
           "id": "$N",
-          "scope": "all",
-          "description_ja": "`$ARGUMENTS[N]` の略記。対応する引数が無いときは置換されずに残る。",
+          "description_ja": "`$ARGUMENTS[N]` の短縮形（`$0` が最初、`$1` が2番目）。対応する引数が無いときはそのまま本文に残る",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#available-string-substitutions"
@@ -158,8 +165,7 @@
         },
         {
           "id": "$name",
-          "scope": "all",
-          "description_ja": "frontmatter の `arguments` で宣言した名前付きの引数。宣言の順に位置引数へ対応し、引数が無ければ空文字になる。",
+          "description_ja": "frontmatter `arguments` に宣言した名前付き引数。宣言順に位置へ対応する。対応する引数が無いときは空文字列に展開される",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#available-string-substitutions"
@@ -167,8 +173,7 @@
         },
         {
           "id": "${CLAUDE_SESSION_ID}",
-          "scope": "all",
-          "description_ja": "現在のセッションの ID。",
+          "description_ja": "現在のセッション ID。ログやセッション別ファイルの作成に使う",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#available-string-substitutions"
@@ -176,8 +181,7 @@
         },
         {
           "id": "${CLAUDE_EFFORT}",
-          "scope": "all",
-          "description_ja": "現在の effort level（`low`・`medium`・`high`・`xhigh`・`max`）。",
+          "description_ja": "現在の努力レベル（low・medium・high・xhigh・max）。努力設定に合わせて指示を変えるのに使う",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#available-string-substitutions"
@@ -185,8 +189,7 @@
         },
         {
           "id": "${CLAUDE_SKILL_DIR}",
-          "scope": "all",
-          "description_ja": "`SKILL.md` のあるディレクトリ。プラグインの Skill ではプラグインのルートではなく、その Skill のサブディレクトリ。",
+          "description_ja": "skill の SKILL.md を含むディレクトリ。プラグイン skill ではプラグインのルートでなく skill のサブディレクトリ。同梱スクリプトの参照に使う",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#available-string-substitutions"
@@ -194,8 +197,7 @@
         },
         {
           "id": "${CLAUDE_PROJECT_DIR}",
-          "scope": "all",
-          "description_ja": "プロジェクトのルート。hooks と MCP サーバーが受け取る `CLAUDE_PROJECT_DIR` と同じパス。",
+          "description_ja": "プロジェクトのルートディレクトリ。フックと MCP サーバーが CLAUDE_PROJECT_DIR として受け取るのと同じパス",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#available-string-substitutions"
@@ -203,8 +205,7 @@
         },
         {
           "id": "${CLAUDE_PLUGIN_ROOT}",
-          "scope": "plugin",
-          "description_ja": "プラグインのインストール先のディレクトリ。",
+          "description_ja": "プラグインのインストールディレクトリ。プラグイン skill でのみ置換される",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#available-string-substitutions"
@@ -212,8 +213,7 @@
         },
         {
           "id": "${CLAUDE_PLUGIN_DATA}",
-          "scope": "plugin",
-          "description_ja": "プラグインの更新をまたいで残る永続データのディレクトリ。",
+          "description_ja": "プラグインの永続データディレクトリ（更新後も残る）。プラグイン skill でのみ置換される",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#available-string-substitutions"

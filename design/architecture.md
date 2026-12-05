@@ -2,7 +2,7 @@
 title: claude-canon アーキテクチャ（v3）
 purpose: claude-canon v3 の全体像と「なぜそうしたか」を人間向けに書く。経路とゲート、run の置き場所（対象の worktree）、中間文書、決定論のスクリプト、Agent と Skill と model・effort、検査、オーケストレーションの原則を扱う。書式と検査の契約は Skill の references とテストに置き、本書には写さない。
 audience: [human]
-canon_version: 2.1.295
+canon_version: 2.1.336
 ---
 
 # claude-canon アーキテクチャ（v3）

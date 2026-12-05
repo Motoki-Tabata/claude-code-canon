@@ -48,7 +48,7 @@ export function buildReferenceIndex(referenceDir) {
  * 1行から参照を抜き出す。返り値の要素:
  * - `{ type: 'section', file, section }`（`features/x.md §4`・`selection.md §1` など。file は references/ からの相対）
  * - `{ type: 'file', file }`（`canon-reference/references/...md`・`features/x.md`）
- * - `{ type: 'id', id }`（`V-skills-18` など）
+ * - `{ type: 'id', id }`（`V-skills-13` など）
  * - `{ type: 'data', file, collection, item }`（`` `paths:files/<id>` ``。data/ に無いファイル id は参照とみなさない）
  */
 export function extractReferenceRefs(line, index) {

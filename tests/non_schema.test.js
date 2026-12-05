@@ -91,7 +91,7 @@ test('呼び出し側が SSoT（lib/non-schema.js）を import しているこ�
  * 固定名3件のほかに、パターンでしか書けない非スキーマ領域。
  * どちらも「正典が示す形なのに検査が弾く」内部矛盾を防ぐためにある（V1）。
  */
-test('skill パッケージの supporting files は非スキーマ（正典 V-skills-18 が前提にする補助ファイル）', () => {
+test('skill パッケージの supporting files は非スキーマ（正典 V-skills-13 が前提にする補助ファイル）', () => {
   assert.equal(isNonSchemaRel('.claude/skills/y/template.md', 'generated'), true);
   assert.equal(isNonSchemaRel('.claude/skills/y/examples/sample.md', 'generated'), true);
   assert.equal(isNonSchemaRel('skills/y/template.md', 'claude'), true);

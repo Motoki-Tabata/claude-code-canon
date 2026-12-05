@@ -1,85 +1,89 @@
 ---
 feature: output-styles
-sources:
-  - https://code.claude.com/docs/en/output-styles.md
-  - https://code.claude.com/docs/en/claude-directory.md
-  - https://code.claude.com/docs/en/settings-reference.md
-  - https://code.claude.com/docs/en/plugins/components.md
-  - https://code.claude.com/docs/en/plugins/manifest-reference.md
+sources: [https://code.claude.com/docs/en/output-styles.md, https://code.claude.com/docs/en/claude-directory.md, https://code.claude.com/docs/en/plugins/components.md, https://code.claude.com/docs/en/prompt-caching.md]
 ---
 
-# 出力スタイル（Output styles）
+# 出力スタイル（output-styles）
 
 ## 1. 概要
 
 - 出力スタイルは、セッション中のすべての応答について Claude の役割・口調・応答の形式を決める指示の集まりである。[仕様]
   > "An output style is a set of instructions that sets Claude's role, tone, and response format for every response in a session."
-- 組み込みのスタイルと、Markdown ファイルで書くカスタムスタイルがある。カスタムスタイルは frontmatter（メタデータ）と、その後の Claude への指示の本文から成る。[仕様]
-- 読み込みの時期: スタイルのファイルは起動時に読まれる。ターミナルでは、実行中のセッションでファイルを作成・編集しても、Claude Code を再起動するまで反映されない。セッション中にスタイルを切り替えると、次のメッセージから新しいスタイルが使われる。[仕様]
-- コンテキストへの効き方: 有効なスタイルの指示は毎リクエストで送られ、入力トークンを増やす（初回以降はプロンプトキャッシュで軽減される）。[仕様]
-- カスタムスタイルは既定で、完全なシステムプロンプトにある Claude Code 組み込みのソフトウェアエンジニアリングの指示の節（変更の範囲の決め方・コメントの書き方・作業の検証など）を外す。`keep-coding-instructions: true` で残せる。短いシステムプロンプトにはこの節が無いので、そこではこのキーは効かない。[仕様]
-- 適用範囲はメインの会話と fork（親の会話とシステムプロンプトを丸ごと継ぐ）だけで、それ以外の Subagent は自分のシステムプロンプトで動くため、スタイルの影響を受けない。[仕様]
-- スタイルは指示であり、強制はされない。[仕様]
-  > "It's an instruction Claude follows, so nothing enforces it."
+- Claude Code は、アクティブなスタイルの指示を毎リクエストに載せて送る。[仕様]
+- 組込みのスタイルは Default（スタイル未選択）と、Default の指示を保ったまま独自の指示を足す4つ（`builtins:output-styles/Proactive`・`Concise`・`Explanatory`・`Learning`）。自作するときは、Markdown ファイル（frontmatter と指示本文）を置く。[仕様]
+- 自作のスタイルは、完全なシステムプロンプトでは Claude Code の組込みのソフトウェアエンジニアリング指示の節（変更の範囲の決め方・コメントの書き方・作業の検証など）を外す。`keep-coding-instructions: true` で残せる。[仕様]
+- 切り替えは次のメッセージから効く。切り替え後の指示は会話中のメッセージとして届くので、システムプロンプトと過去の会話のキャッシュは保たれる。[仕様]
+- ターミナルでは起動時にスタイルのファイルを読む。作成・編集したら Claude Code を再起動する。[仕様]
+- 出力スタイルは指示であり、強制ではない。[仕様]
+  > "An output style gives Claude instructions to follow. It doesn't guarantee that something always happens or never happens."
 
 ## 2. 使う場面・使わない場面
 
-- **使う**: すべての応答を特定の声・長さ・形式にしたいとき、または Claude をソフトウェアエンジニア以外の役割（文章の補助・データ分析など）にしたいとき。[仕様]
-- **使わない**（公式が別の機能を勧める場面）[仕様]:
-  - プロジェクトの規約・コマンド・構成を知らせたい → CLAUDE.md（どのスタイルでも読み込まれ続ける）。
-  - 特定の種類の作業の手順（リリースのチェックリスト・レビュー手順など） → Skill（呼ばれたときか作業が合うときだけ読み込まれ、無関係な応答に影響しない）。
-  - 例外なく毎回起こるべきこと（編集後の整形・コマンドの阻止） → Hook（Claude が指示に従うかに依存しない）。
-  - 独自の指示・モデル・ツールを持つ補助役 → Subagent（別のコンテキストで動き、要約を返す）。
-  - 起動時に指示を足すだけ → `--append-system-prompt`（何も外さずに追記する）。
-- これらは組み合わせられる。知識は CLAUDE.md、応答の仕方は出力スタイル、保証が要ることは Hook、という分担を公式が例示している。[仕様]
-- 組み込みの Proactive スタイルは permission mode を変えない。どのツール呼び出しを確認なしで実行するかは permission mode が決める。[仕様]
-- 出力スタイルはふつう個人のものなので、多くは `~/.claude/output-styles/` に置く。チームで共有するスタイル（全員が使うレビューモードなど）があるときだけ、プロジェクトの `.claude/output-styles/` に置く。[仕様]
+使う場面（[仕様]）:
+
+- 毎回の応答の口調・長さ・形式を変えたい、または Claude を別の役割（執筆の補助・データ分析など）にしたい。
+- プロンプトごとに同じ依頼を繰り返したくない。
+
+近い機能との違い（[仕様]）:
+
+| 欲しいもの | 使う機能 |
+|---|---|
+| プロジェクトの規約・コマンド・構成を Claude に知らせる | CLAUDE.md（どのスタイルでも読み込まれたまま） |
+| ある種のタスクだけの手順（リリースの手順・レビューの手順） | Skill（呼び出したとき、またはタスクが合うときだけ読み込む。無関係な応答には影響しない） |
+| 毎回例外なく起きるべきこと（編集後の整形・コマンドの遮断） | Hook（Claude Code が実行するので、指示に従うかどうかに依存しない） |
+| 独自の指示・モデル・ツールを持つ、焦点を絞った作業者 | サブエージェント（別のコンテキストで動き、要約を返す） |
+| 起動時に渡すシステムプロンプトへの追記 | `--append-system-prompt`（何も除かずに追記する） |
+
+- これらは組み合わせられる（知らせるのは CLAUDE.md、応答の仕方は出力スタイル、保証は Hook）。[仕様]
+- サブエージェントには効かない。出力スタイルはメイン会話と、親の会話全体とシステムプロンプトを引き継ぐフォークに適用される。それ以外のサブエージェントは自前のシステムプロンプトで動く。[仕様]
 
 ## 3. 仕様の要約
 
-### 配置
+正は `data/` である。判断に要る範囲だけを書く。
 
-- ファイルは Markdown（`output-styles/*.md`）で、コミット対象である。配置先は `paths:files/user:~/.claude/output-styles/*.md` と `paths:files/project:.claude/output-styles/*.md`。[仕様]
-- 置ける階層はユーザー（`~/.claude/output-styles`）・プロジェクト（`.claude/output-styles`）・管理ポリシー（managed settings のディレクトリの中の `.claude/output-styles`）の3つ。[仕様]
-- プロジェクトのスタイルは、作業ディレクトリからリポジトリのルートまでの間にあるすべての `.claude/output-styles/` から読み込まれる。同じ名前のスタイルが複数あれば、作業ディレクトリに最も近いものが使われる。[仕様]
-- ユーザーのスタイルは全プロジェクトで使え、同じ名前のプロジェクトのスタイルが優先する。[仕様]
-- プラグインは `output-styles/<name>.md` に出力スタイルを同梱できる。`/output-style` には `<plugin>:<name>` として現れる。プラグインの manifest の `outputStyles`（`plugin-manifest:fields/outputStyles`）を設定すると、既定の `output-styles/` の走査は行われず、指定したパスに置き換わる。[仕様]
+**配置**（`paths:files/project:.claude/output-styles/*.md`・`paths:files/user:~/.claude/output-styles/*.md`）[仕様]
 
-### frontmatter
+- ファイル名がスタイル名になる（`name` を設定した場合を除く）。ユーザー、プロジェクト、managed policy（managed settings ディレクトリ内の `.claude/output-styles`）の3レベルがある。プラグインは `output-styles/<name>.md` に置き、`/output-style` には `<plugin>:<name>` として出る。
+- プロジェクトのスタイルは、作業ディレクトリからリポジトリのルートまでの各 `.claude/output-styles/` から読む。同名があれば作業ディレクトリに最も近いものを使う。ユーザーとプロジェクトに同名があればプロジェクトのスタイルを使う。
 
-- 正は `frontmatter:output-style`。すべてのキーが任意で、キー名は小文字のハイフン区切り。[仕様]
-- 綴りを誤ったキーはエラーなしで無視される。YAML が解析できないときも、スタイルはファイル名の名前でフィールドなしとして読み込まれる（解析エラーは `claude --debug` で見る）。どちらも黙って意図と違う動きになる。[仕様]
-- スタイル名は `frontmatter:output-style/name` があればその値、無ければファイル名になる。[仕様]
-- `frontmatter:output-style/force-for-plugin` はプラグインのスタイル専用で、ユーザーの `outputStyle` 設定を上書きする。[仕様]
+**frontmatter**（`frontmatter:output-style`）[仕様]
 
-### 選び方
+- 4フィールド（`name`・`description`・`keep-coding-instructions`・`force-for-plugin`）はすべて任意。キーは小文字をハイフンでつなぐ。
+- 綴りを誤ったキーはエラーなしで無視される。YAML がパースできないとき、スタイルはファイル名のままフィールド無しで読み込まれる。原因は `claude --debug` で見る。
+- `keep-coding-instructions` は、完全なシステムプロンプトにだけ効く。短いシステムプロンプトでは効果がない。確実に効かせるには `CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT` を `0` にして完全なプロンプトを選ぶ。
+- `force-for-plugin` はプラグインのスタイルだけで使う。有効な間は自動で適用し、ユーザーの `outputStyle` の設定を上書きする。
 
-- 選ぶ手段は `/output-style <style>` コマンド・`/config` のメニュー・VS Code 拡張のメニュー・settings の `outputStyle`（`settings:keys/outputStyle`）。コマンドとメニューは選択を `.claude/settings.local.json` に保存する。[仕様]
-- `outputStyle` の値は大文字小文字を区別する。スタイル名と完全に一致しない値（例: `explanatory`）は Default スタイルになる。`/output-style` コマンドは大文字小文字を無視する。[仕様]
-- 組み込みのスタイルの名前は `builtins:output-styles` を見る。スタイルを選ばない状態が Default（`builtins:output-styles/Default`）で、`/output-style` の一覧には `default` として出る。[仕様]
-- 全プロジェクトの既定にするには `~/.claude/settings.json` に `outputStyle` を置く。プロジェクトの settings はそれより優先する。[仕様]
+**切り替え**（`builtin-commands:commands/output-style`）[仕様]
 
-### トークン
+- `/output-style <style>` で切り替える。引数なしなら選べるスタイルを一覧し、現在のものに印を付ける。ターミナルの `/config` の **Output style** からも選べる。コマンドとメニューの選択は `.claude/settings.local.json`（ローカルプロジェクトのレベル）に保存される。
+- 設定ファイルの `outputStyle` に直接書いてもよい。この値は大文字小文字を区別する（`Proactive`・`Concise`・`Explanatory`・`Learning`）。一致しない値（例: `explanatory`）は Default になる。`/output-style` コマンドは大文字小文字を区別しない。
+- プロジェクト横断の既定は `~/.claude/settings.json` の `outputStyle` に書く。プロジェクトの設定ファイルがそれより優先する。
+- 非対話モードと Agent SDK のセッションでも `/output-style` は使える。Remote Control 経由（モバイル・Web）では、組込みのスタイルだけを一覧・選択できる。
 
-- スタイルの指示は入力トークンを足す。Explanatory と Learning は設計上 Default より長く応答し、出力トークンを増やす。Concise は短く応答させる。カスタムスタイルの出力トークンは、指示が何を出させるかで決まる。[仕様]
+**組込みスタイルの性質**（`builtins:output-styles`）[仕様]
+
+- Proactive は権限モードを変えない。確認の指示は Claude が従う指示であり、権限プロンプトとは別である。
+- Concise は、依頼された説明と、安全に動くために要る内容を省略しない。
+- Explanatory と Learning は Default より応答が長くなる設計で、出力トークンが増える。Concise は逆に短くする。スタイルの指示は入力トークンを増やすが、最初のリクエスト以降はプロンプトキャッシュが費用を下げる。
 
 ## 4. 設計の指針
 
-- 応答の仕方（役割・口調・形式）だけを出力スタイルに書き、プロジェクトの知識・作業の手順・保証の要る振る舞いはそれぞれ CLAUDE.md・Skill・Hook に分ける。スタイルはセッションの全応答にかかり、しかも強制されないため。[仕様]
-- `keep-coding-instructions` は、スタイルを入れても Claude にソフトウェアエンジニアリングをさせるかで決める。伝え方だけを変えて同じようにコードを書かせたいなら `true`、Claude がソフトウェアエンジニアリングをしないなら省く。[仕様]
-- このキーに頼る構成では、短いシステムプロンプトだと効かない点に注意する。公式は、確実に効かせるには環境変数 `CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT`（`env-vars:vars/CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT`）を `0` にして完全なプロンプトを選ぶよう案内している。[仕様]
-- 配置のスコープ: 個人の好みのスタイルはユーザーに、チームで共有するスタイルだけをプロジェクトに置く。[仕様]
-- Subagent の応答の形式を変えたいときは、出力スタイルではなく Subagent 側の定義で指示する。出力スタイルは fork 以外の Subagent には効かないため。[仕様]
-- `force-for-plugin` はユーザーの選択を上書きし、複数のプラグインが設定すれば最初に読み込まれたものが勝つ。[仕様] そのため canon では、利用者に選ばせる余地を残すべきでない理由が要件にあるときだけ使う（これは canon の規律で、公式の仕様ではない）。
+- **出力スタイルは「応答の仕方」だけに使う。** 保証が要るものは Hook、プロジェクトの知識は CLAUDE.md、特定のタスクの手順は Skill に置く。指示は守られない可能性があるので、必須の振る舞いを出力スタイルだけに頼らない。[仕様]（選び分けは公式の表による。「頼らない」という言い方は canon の規律）
+- **コーディングを続けるなら `keep-coding-instructions: true`、コーディングをしない役割なら省く。** 口調や形式だけを変えるのに指定を省くと、組込みのエンジニアリング指示が外れて作業の質が変わりうる。[仕様]
+- **既存の組込みスタイルで足りるなら自作しない。** 長さなら Concise、確認の少なさなら Proactive、理由の説明なら Explanatory、実習なら Learning が合う。[仕様]
+- **プロジェクトで共有するスタイルは `.claude/output-styles/` にコミットし、個人の好みは `~/.claude/output-styles/` に置く。** 同名ならプロジェクトが勝つので、名前の衝突を避ける。[仕様]（コミットの扱いは claude-directory の記述。使い分けの助言は canon の規律）
+- **プラグインで配るスタイルに `force-for-plugin: true` を付けるのは、そのプラグインの目的がスタイルの適用そのものであるときに限る。** ユーザーの `outputStyle` の設定を上書きし、複数あると最初のものだけが使われるため。[仕様]（限定する助言は canon の規律）
+- **スタイルの指示は短く保つ。** 毎リクエストに載るので、入力トークンを毎回消費する。[仕様]（短く保つ助言は canon の規律）
+- 切り替えのたびのキャッシュの扱いは、`prompt-caching` の Changing output style を参照する。[仕様]
 
 ## 5. 生成の規約
 
-- ファイルは `.claude/output-styles/<name>.md`（プロジェクト）または `~/.claude/output-styles/<name>.md`（ユーザー）、プラグインでは `output-styles/<name>.md` に書く。[仕様]
-- frontmatter には `frontmatter:output-style` のキーだけを書き、YAML として解析できる形にする。[仕様]
-- 本文は Claude への指示として書く。[仕様]
-- スタイルを有効にする設定を生成するときは、`outputStyle` に `name`（無ければファイル名）を大文字小文字まで一致させて書く。[仕様] チームで共有するなら `.claude/settings.json`、個人なら `~/.claude/settings.json` か `.claude/settings.local.json` に置く（スコープの対応付けは canon の判断で、公式はそれぞれのファイルに置けることを示している）。
+- ファイルは `.claude/output-styles/<name>.md`（ユーザー用は `~/.claude/output-styles/<name>.md`、プラグインは `output-styles/<name>.md`）に置く。
+- frontmatter は `---` で囲んだ YAML で、使うキーは `frontmatter:output-style` の4つだけにする。`name` を省くとファイル名が名前になる。
+- 本文は Claude への指示として書く。何を・どの形式で・どの条件で出すかを具体的にし、守る範囲を明示する。
+- `outputStyle` に自作のスタイルを指定するときは、`name`（省略時はファイル名）と大文字小文字まで一致させる。
 
-最小の例（公式の例から見出し以降を省いたもの。伝え方を変えつつコーディングの振る舞いは残す）[仕様]:
+最小の例（公式の例を元にしたもの）:
 
 ```markdown
 ---
@@ -89,41 +93,49 @@ keep-coding-instructions: true
 ---
 
 When explaining code, architecture, or data flow, start with a Mermaid diagram showing the structure, then explain in prose.
+
+## Diagram conventions
+
+Use `flowchart TD` for control flow and `sequenceDiagram` for request paths. Keep diagrams under 15 nodes.
 ```
+
+組込みのスタイルを既定にする設定の例:
 
 ```json
 {
-  "outputStyle": "Diagrams first"
+  "outputStyle": "Explanatory"
 }
 ```
 
 ## 6. 検証ルール
 
-- **V-output-styles-01**: `output-styles/*.md` の frontmatter の各キーは `frontmatter:output-style` のいずれかの `id` と一致する。[仕様]
-- **V-output-styles-02**: `output-styles/*.md` の frontmatter は YAML として解析できる。[仕様]
-- **V-output-styles-03**: `frontmatter:output-style/keep-coding-instructions` と `frontmatter:output-style/force-for-plugin` の値は、それぞれの `allowed_values`（真偽値）のいずれかである。[仕様]
-- **V-output-styles-04**: `frontmatter:output-style/force-for-plugin` は、`applies_to` に含まれるスコープ（プラグイン）のスタイルファイルにだけ現れる。[仕様]
-- **V-output-styles-05**: プロジェクト・ユーザーの出力スタイルのファイルは `paths:files/project:.claude/output-styles/*.md` か `paths:files/user:~/.claude/output-styles/*.md` の `path` に一致する場所にあり、拡張子が `.md` である。[仕様]
-- **V-output-styles-06**: プラグインの出力スタイルは、プラグインのルートの `output-styles/` にあるか、manifest の `plugin-manifest:fields/outputStyles` に列挙したパスにある。`outputStyles` を設定したときは既定の `output-styles/` は走査されないので、`output-styles/` だけに置いたファイルは読まれない。[仕様]
-- **V-output-styles-07**: 生成した settings の `settings:keys/outputStyle` の値は、組み込みのスタイル名（`builtins:output-styles` の `kind: builtin` の `id`）か、同じ生成物にあるカスタムスタイルの名前（`frontmatter:output-style/name` の値、無ければ拡張子を除いたファイル名）のいずれかと、大文字小文字まで完全に一致する。[仕様]
+- **V-output-styles-01**: 出力スタイルの frontmatter のキーは `frontmatter:output-style` のいずれかの `id` と一致する。一致しないキーは無視される。[仕様]
+- **V-output-styles-02**: frontmatter が `---` で囲まれた YAML として構文エラーなくパースできる。パースできないと、フィールド無しの状態で読み込まれる。[仕様]
+- **V-output-styles-03**: `keep-coding-instructions` と `force-for-plugin` の値は真偽値（`frontmatter:output-style/keep-coding-instructions`・`frontmatter:output-style/force-for-plugin` の `type`）である。[仕様]
+- **V-output-styles-04**: `force-for-plugin` は、プラグインの `output-styles/` にあるファイルにだけ書く。プロジェクト・ユーザーの出力スタイルには書かない。[仕様]
+- **V-output-styles-05**: 出力スタイルのファイルは、`.claude/output-styles/`（`paths:files/project:.claude/output-styles/*.md`）・`~/.claude/output-styles/`（`paths:files/user:~/.claude/output-styles/*.md`）・プラグインの `output-styles/` のいずれかの直下にある `.md` ファイルである。[仕様]
+- **V-output-styles-06**: settings の `outputStyle` が組込みのスタイルを指すときは、`builtins:output-styles` の `id`（`default` を除く）と大文字小文字まで一致する。一致しない値は Default になる。自作のスタイルを指すときは、そのスタイルの `name`（省略時はファイル名）と一致する。[仕様]
+- **V-output-styles-07**: 同じスコープ（同じ `.claude/output-styles/`）に、同じ名前（`name`、省略時はファイル名）のスタイルを2つ置かない。[仕様]（同名の扱いは公式。1スコープ内の重複禁止は canon の規律）
 
 ## 7. 品質基準
 
-- **Q-output-styles-01**: スタイルの本文が、全応答に効く役割・口調・形式の指示に限られている。プロジェクトの知識（→ CLAUDE.md）、特定の作業の手順（→ Skill）、例外なく起こるべき振る舞い（→ Hook）が混ざっていない。[仕様]
-- **Q-output-styles-02**: `keep-coding-instructions` の有無が、そのスタイルで Claude にソフトウェアエンジニアリングをさせるかと一致している。コードを書かせる用途なのに省いて、変更の範囲や検証についての組み込みの指示を落としていない。[仕様]
-- **Q-output-styles-03**: 安全や必須の手順をスタイルの指示だけに頼っていない。スタイルは強制されないため、保証が要ることは Hook や permissions で担保している。[仕様]
-- **Q-output-styles-04**: Subagent（fork を除く）の応答をスタイルで変えられる前提で設計していない。[仕様]
-- **Q-output-styles-05**: 配置のスコープが用途に合っている。個人の好みのスタイルをプロジェクトに置いてチームに押し付けていない。[仕様]
-- **Q-output-styles-06**: `force-for-plugin: true` を使うとき、ユーザーの `outputStyle` を上書きしてよい理由が要件にある。[仕様]（上書きの事実は仕様。理由を求めるのは canon の規律）
-- **Q-output-styles-07**: スタイルの指示が出させる応答の長さが用途に見合っている。長い応答を常に求めるスタイルは出力トークンを増やす。[仕様]
+- **Q-output-styles-01**: 要件が「応答の口調・長さ・形式・役割」であり、出力スタイルが合っている。保証が要るなら Hook、知識なら CLAUDE.md、特定のタスクなら Skill、焦点を絞った作業者ならサブエージェントを選んでいる。[仕様]
+- **Q-output-styles-02**: 組込みのスタイルで要件を満たせないことを確かめてから自作している。[仕様]（確かめる手順は canon の規律）
+- **Q-output-styles-03**: `keep-coding-instructions` の指定が、そのスタイルの役割（コーディングを続けるか、別の役割か）と整合している。[仕様]
+- **Q-output-styles-04**: 本文が Claude への具体的な指示（何を・どの形式で・どの条件で）になっており、毎リクエストに載るコストに見合う短さである。[仕様]（短さの基準は canon の規律）
+- **Q-output-styles-05**: 必須の振る舞いを出力スタイルの指示だけに頼っていない。[仕様]
+- **Q-output-styles-06**: サブエージェントの応答を変える目的で出力スタイルを使っていない（効かない）。サブエージェントの応答はそのサブエージェントの指示で決める。[仕様]
+- **Q-output-styles-07**: `force-for-plugin: true` が、ユーザーの `outputStyle` を上書きしてよいほどそのプラグインの中心の機能になっている。[仕様]（「中心の機能」という基準は canon の規律）
 
 ## 8. 出典
 
-- spec
-  - https://code.claude.com/docs/en/output-styles.md
-  - https://code.claude.com/docs/en/claude-directory.md
-  - https://code.claude.com/docs/en/settings-reference.md
-  - https://code.claude.com/docs/en/plugins/components.md
-  - https://code.claude.com/docs/en/plugins/manifest-reference.md
-- insight
-  - （なし）
+**spec**
+
+- https://code.claude.com/docs/en/output-styles.md
+- https://code.claude.com/docs/en/claude-directory.md
+- https://code.claude.com/docs/en/plugins/components.md
+- https://code.claude.com/docs/en/prompt-caching.md
+
+**insight**
+
+- なし

@@ -1,11 +1,11 @@
 {
   "id": "plugin-manifest",
-  "description": "プラグインの manifest（.claude-plugin/plugin.json）のトップレベルのフィールドと、プラグインのコンポーネントの既定の配置の一覧。",
+  "description": "プラグインの manifest（plugin.json）のフィールドと構成要素の一覧",
   "collections": {
     "fields": {
-      "description": "plugin.json のトップレベルのキー（experimental の子キーを含む）。マーケットプレイスのエントリも、ディレクトリ掲載用のフィールド以外はこれらを受け付ける。",
-      "complete": true,
-      "complete_basis": "公式の Fields 表が plugin.json のトップレベルのキーを全件列挙しており、全部を収めた",
+      "description": "plugin.json の最上位キー。experimental の下の themes・monitors・evals は experimental.<名前> の id で持つ。author・commands・dependencies・userConfig・channels・lspServers・experimental.monitors は、中身の書式を sub_fields に持つ。strict が true のものは未知のキーがエラーになる。default_location と combine は、コンポーネントのキーが既定の場所とどう組み合わさるか（replaces・adds・merges）を表す。",
+      "complete": false,
+      "complete_basis": "公式の Fields 表は plugin.json の最上位キーを載せる表だが、全件を列挙するとは述べていない。載っている全行（experimental の下の3キーを含む）を収めた。",
       "stated_total": null,
       "items": [
         {
@@ -13,7 +13,7 @@
           "type": "string",
           "required": false,
           "default": null,
-          "description_ja": "エディタの補完用の JSON Schema の URL。Claude Code は読み込み時に無視する。",
+          "description_ja": "エディタの補完用の JSON Schema URL。Claude Code は読み込み時に無視する。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#fields"
@@ -24,20 +24,8 @@
           "type": "string",
           "required": true,
           "default": null,
-          "description_ja": "プラグインの識別子で、唯一の必須キー。kebab-case にする。空でなく、空白・`@`・`:`・パス区切り・制御文字・双方向書式文字を含めない。すべてのコンポーネントがこの名前で名前空間化される（例: `deploy-tools:reviewer`）。`claude-`・`anthropic-` などで始まる名前は `claude plugin validate` がエラーにする。",
-          "reserved_prefixes": [
-            "claude-",
-            "anthropic-",
-            "anthropics-",
-            "cc-plugin-"
-          ],
-          "reserved_values": [
-            "claude",
-            "anthropic",
-            "anthropics",
-            "claude-code",
-            "claude-mods"
-          ],
+          "description_ja": "プラグインの識別子（必須）。kebab-case にする。空でなく、空白・@・:・パス区切り・制御文字・双方向書式文字を含めない。全コンポーネントがこの名前の名前空間に入る。",
+          "reserved_name_rules": "claude-・anthropic-・anthropics-・cc-plugin- で始まる名前、claude・anthropic・anthropics・claude-code・claude-mods そのもの、official を claude か anthropic の隣に置く名前は validate がエラーにする。claude・anthropic・anthropics を単語として含む他の名前は警告。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#name"
@@ -48,7 +36,7 @@
           "type": "string",
           "required": false,
           "default": null,
-          "description_ja": "UI で `name` の代わりに表示する名前。空白や大文字を含んでよく、名前空間や検索には使われない。マーケットプレイスのエントリの `displayName` が優先する。",
+          "description_ja": "UI で name の代わりに表示する名前。空白や大文字小文字を使える。名前空間や検索には使われない。marketplace エントリの displayName が優先する。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#displayname"
@@ -59,7 +47,7 @@
           "type": "string",
           "required": false,
           "default": null,
-          "description_ja": "版の文字列（semver の検査はしない）。設定すると、変更するまで利用者はその版に留まる。",
+          "description_ja": "バージョン文字列（semver の検査はされない）。設定すると、変更するまで利用者をそのバージョンに留める。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#version"
@@ -81,7 +69,27 @@
           "type": "object",
           "required": false,
           "default": null,
-          "description_ja": "`name`（必須）と、任意の `email`・`url` を持つ。",
+          "description_ja": "作者。name は必須、email と url は任意。",
+          "sub_fields": [
+            {
+              "id": "name",
+              "type": "string",
+              "required": true,
+              "description_ja": "作者名"
+            },
+            {
+              "id": "email",
+              "type": "string",
+              "required": false,
+              "description_ja": "連絡先メール"
+            },
+            {
+              "id": "url",
+              "type": "string",
+              "required": false,
+              "description_ja": "作者の URL"
+            }
+          ],
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#fields"
@@ -92,7 +100,7 @@
           "type": "string",
           "required": false,
           "default": null,
-          "description_ja": "ドキュメントの URL。URL として解釈できないとプラグインは読み込みに失敗する。",
+          "description_ja": "ドキュメントの URL。URL として解析できる必要がある。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#fields"
@@ -114,7 +122,7 @@
           "type": "string",
           "required": false,
           "default": null,
-          "description_ja": "SPDX 識別子（例: `MIT`・`Apache-2.0`）。",
+          "description_ja": "SPDX 識別子（MIT・Apache-2.0 など）。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#fields"
@@ -136,7 +144,7 @@
           "type": "object",
           "required": false,
           "default": null,
-          "description_ja": "利用者独自のデータを入れる自由形式のオブジェクト。Claude Code は読まない。",
+          "description_ja": "独自データ用の自由形式オブジェクト。Claude Code は読まない。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#metadata"
@@ -147,7 +155,7 @@
           "type": "string",
           "required": false,
           "default": null,
-          "description_ja": "Anthropic のディレクトリの掲載用アイコン（プラグイン内の画像ファイルのパス）。Claude Code は読まない。`plugin.json` にだけ書く（マーケットプレイスのエントリでは不明なフィールドとして警告される）。",
+          "description_ja": "Anthropic のディレクトリの掲載用アイコン（プラグイン内の画像ファイルのパス）。Claude Code は読まない。plugin.json にだけ置く。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#directory-listing-fields"
@@ -158,7 +166,7 @@
           "type": "string",
           "required": false,
           "default": null,
-          "description_ja": "Anthropic のディレクトリの掲載用ドキュメントリンク（`https://` の URL）。Claude Code は読まない。`plugin.json` にだけ書く。",
+          "description_ja": "ディレクトリ掲載用のドキュメントのリンク（https）。Claude Code は読まない。plugin.json にだけ置く。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#directory-listing-fields"
@@ -169,7 +177,7 @@
           "type": "string",
           "required": false,
           "default": null,
-          "description_ja": "Anthropic のディレクトリの掲載用サポートリンク（`https://` の URL）。Claude Code は読まない。`plugin.json` にだけ書く。",
+          "description_ja": "ディレクトリ掲載用のサポートのリンク（https）。Claude Code は読まない。plugin.json にだけ置く。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#directory-listing-fields"
@@ -180,7 +188,7 @@
           "type": "string",
           "required": false,
           "default": null,
-          "description_ja": "Anthropic のディレクトリの掲載用プライバシーポリシーのリンク（`https://` の URL）。Claude Code は読まない。`plugin.json` にだけ書く。",
+          "description_ja": "ディレクトリ掲載用のプライバシーポリシーのリンク（https）。Claude Code は読まない。plugin.json にだけ置く。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#directory-listing-fields"
@@ -191,7 +199,7 @@
           "type": "string",
           "required": false,
           "default": null,
-          "description_ja": "Anthropic のディレクトリの掲載用利用規約のリンク（`https://` の URL）。Claude Code は読まない。`plugin.json` にだけ書く。",
+          "description_ja": "ディレクトリ掲載用の利用規約のリンク（https）。Claude Code は読まない。plugin.json にだけ置く。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#directory-listing-fields"
@@ -202,10 +210,21 @@
           "type": "boolean",
           "required": false,
           "default": true,
-          "description_ja": "利用者が `enabledPlugins` で設定していないときに有効で始まるか。有効なプラグインが依存するプラグインは値に関わらず有効で始まる。マーケットプレイスのエントリの同じフィールドが優先する。一度書かれた `enabledPlugins` は更新後も保たれる。",
+          "description_ja": "利用者が enabledPlugins に設定していないとき、プラグインが有効で始まるか。marketplace エントリ側の同名フィールドが優先する。enabledPlugins の項目が一度書かれると、以後の更新で既定を変えても既存の利用者には効かない。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#defaultenabled"
+          }
+        },
+        {
+          "id": "engines",
+          "type": "object",
+          "required": false,
+          "default": null,
+          "description_ja": "プラグインが動く Claude Code の版を、claude-code キーの semver 範囲で示す（例: { \"claude-code\": \">=2.1.400\" }）。範囲外の版では install・update・load されない。古い版はこのキーで manifest を拒否する。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
+            "anchor": "#fields"
           }
         },
         {
@@ -213,21 +232,41 @@
           "type": "array of strings or objects",
           "required": false,
           "default": null,
-          "description_ja": "このプラグインが動くために有効でなければならないプラグイン。各要素は `\"name\"`・`\"name@marketplace\"`・`{ \"name\", \"marketplace\", \"version\" }` のいずれか。素の名前は自分のマーケットプレイスで解決される。",
+          "description_ja": "このプラグインが動くために有効である必要がある他のプラグイン。各要素は \"name\"・\"name@marketplace\"・{ name, marketplace, version } のいずれか。名前だけのものは、このプラグイン自身の marketplace で解決する。",
+          "sub_fields": [
+            {
+              "id": "name",
+              "type": "string",
+              "required": true,
+              "description_ja": "依存先プラグインの名前（marketplace エントリの名前）"
+            },
+            {
+              "id": "version",
+              "type": "string",
+              "required": false,
+              "description_ja": "semver 範囲（~2.1.0・^2.0・>=1.4・=2.1.0 など）。プレリリースには ^2.0.0-0 のように明示して選ぶ"
+            },
+            {
+              "id": "marketplace",
+              "type": "string",
+              "required": false,
+              "description_ja": "別の marketplace で name を解決する。許可リスト（allowCrossMarketplaceDependenciesOn）に載る必要がある"
+            }
+          ],
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#dependencies"
           }
         },
         {
-          "id": "settings",
+          "id": "network",
           "type": "object",
           "required": false,
           "default": null,
-          "description_ja": "プラグインが有効な間に適用する設定。効くのは `agent` と `subagentStatusLine` だけで、他のキーは読み込み時に捨てられる。プラグインのルートの `settings.json` がこのキーより優先する。",
+          "description_ja": "プラグインが通信するホストの宣言（\"network\": { \"hosts\": [...] }。sandbox.network.allowedDomains と同じ書式）。claude plugin validate が一覧表示するだけで、許可も拒否もしない。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
-            "anchor": "#settings"
+            "anchor": "#fields"
           }
         },
         {
@@ -235,11 +274,14 @@
           "type": "object",
           "required": false,
           "default": null,
-          "description_ja": "プラグインを有効にしたときに利用者に入力を求める値。キーは英数字とアンダースコアで数字で始まらない識別子。各値は strict なオブジェクト（`type`・`title`・`description` が必須）。",
-          "option_fields": [
+          "description_ja": "プラグインを有効にするとき Claude Code が利用者に尋ねる値。キーは英数字と下線で、数字で始めない。各値は strict オブジェクトで、未知のキーはエラー。",
+          "strict": true,
+          "sub_fields": [
             {
               "id": "type",
+              "type": "string",
               "required": true,
+              "description_ja": "string・number・boolean・directory・file のいずれか",
               "allowed_values": [
                 "string",
                 "number",
@@ -250,42 +292,59 @@
             },
             {
               "id": "title",
-              "required": true
+              "type": "string",
+              "required": true,
+              "description_ja": "設定ダイアログのラベル"
             },
             {
               "id": "description",
-              "required": true
+              "type": "string",
+              "required": true,
+              "description_ja": "欄の下に出るヘルプ文"
             },
             {
               "id": "required",
-              "required": false
+              "type": "boolean",
+              "required": false,
+              "description_ja": "true なら設定ダイアログは空の値を受け付けない"
             },
             {
               "id": "default",
-              "required": false
+              "type": "string | number | boolean | array of strings",
+              "required": false,
+              "description_ja": "利用者が何も入れないときの値"
             },
             {
               "id": "options",
-              "required": false
+              "type": "array of strings",
+              "required": false,
+              "description_ja": "string 型で、受け付ける値の固定一覧（/config で選択肢になる）。multiple・sensitive の欄には使えない。各要素は1〜64文字。default はその中の値にするか、required: true にする。宣言すると古い版の利用者は読み込めない"
             },
             {
               "id": "multiple",
-              "required": false
+              "type": "boolean",
+              "required": false,
+              "description_ja": "string 型で、文字列の配列を許す"
             },
             {
               "id": "sensitive",
-              "required": false
+              "type": "boolean",
+              "required": false,
+              "description_ja": "true なら入力を伏せ、値を settings.json でなく安全な保管先に保存する"
             },
             {
               "id": "min",
-              "required": false
+              "type": "number",
+              "required": false,
+              "description_ja": "number 型の下限"
             },
             {
               "id": "max",
-              "required": false
+              "type": "number",
+              "required": false,
+              "description_ja": "number 型の上限"
             }
           ],
-          "strict": true,
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#user-configuration"
@@ -296,7 +355,7 @@
           "type": "path",
           "required": false,
           "default": null,
-          "description_ja": "mod の `$.state` の値と `$` の名詞を宣言する `.d.ts` ファイル。",
+          "description_ja": "Mod の $.state の値と $ の名詞を宣言する .d.ts ファイル。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#fields"
@@ -307,22 +366,28 @@
           "type": "array of objects",
           "required": false,
           "default": null,
-          "description_ja": "プラグインが提供するメッセージチャネル。各要素は strict なオブジェクトで、`server`（`mcpServers` のキー）が必須。",
-          "entry_fields": [
+          "description_ja": "プラグインが提供するメッセージチャネル。各エントリは strict オブジェクトで、プラグインの MCP サーバーの1つに結びつく。",
+          "strict": true,
+          "sub_fields": [
             {
               "id": "server",
-              "required": true
+              "type": "string",
+              "required": true,
+              "description_ja": "このプラグインの mcpServers のキーのうち、チャネルが結びつくもの"
             },
             {
               "id": "displayName",
-              "required": false
+              "type": "string",
+              "required": false,
+              "description_ja": "設定ダイアログの題に出る名前。既定はサーバー名"
             },
             {
               "id": "userConfig",
-              "required": false
+              "type": "object",
+              "required": false,
+              "description_ja": "尋ねるオプション。トップレベルの userConfig と同じ形で、保存値は サーバーの env の ${user_config.KEY} に代入される"
             }
           ],
-          "strict": true,
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#channels"
@@ -333,14 +398,9 @@
           "type": "path or array of paths",
           "required": false,
           "default": null,
-          "description_ja": "skill を探すディレクトリ。`<name>/SKILL.md` のフォルダを並べたディレクトリか、`SKILL.md` を直接持つフォルダ。`\".\"` はプラグインのルートを指す。既定の `skills/` の走査に加わる。",
-          "component_relation": {
-            "value": "adds",
-            "source": {
-              "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
-              "anchor": "#how-each-key-combines-with-its-default-location"
-            }
-          },
+          "description_ja": "skill を走査するディレクトリ（<name>/SKILL.md のフォルダを並べたディレクトリ、または SKILL.md を直接持つ1フォルダ）。\".\" はプラグインのルート。既定の skills/ の走査に追加される。",
+          "default_location": "skills/",
+          "combine": "adds",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#fields"
@@ -351,41 +411,47 @@
           "type": "path, array of paths, or object",
           "required": false,
           "default": null,
-          "description_ja": "フラットな `.md` のコマンドファイル、そのディレクトリ、またはコマンド名から `source`/`content` へのオブジェクトマップ。既定の `commands/` の走査を置き換える。",
-          "component_relation": {
-            "value": "replaces",
-            "source": {
-              "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
-              "anchor": "#how-each-key-combines-with-its-default-location"
-            }
-          },
-          "entry_fields": [
+          "description_ja": "フラットな .md コマンドファイル・そのディレクトリ・コマンド名から source か content への対応のオブジェクト。既定の commands/ の走査を置き換える。",
+          "default_location": "commands/",
+          "combine": "replaces",
+          "sub_fields": [
             {
               "id": "source",
-              "required": null
+              "type": "string",
+              "required": false,
+              "description_ja": "コマンドの Markdown ファイルへのパス（プラグインのルートからの相対）。source か content のどちらか1つだけを置く"
             },
             {
               "id": "content",
-              "required": null
+              "type": "string",
+              "required": false,
+              "description_ja": "source の代わりにコマンド本文をインラインで書く。source か content のどちらか1つだけを置く"
             },
             {
               "id": "description",
-              "required": false
+              "type": "string",
+              "required": false,
+              "description_ja": "コマンドの説明"
             },
             {
               "id": "argumentHint",
-              "required": false
+              "type": "string",
+              "required": false,
+              "description_ja": "コマンド名の後ろに出す引数のヒント（例: [file]）"
             },
             {
               "id": "model",
-              "required": false
+              "type": "string",
+              "required": false,
+              "description_ja": "コマンドの既定のモデル"
             },
             {
               "id": "allowedTools",
-              "required": false
+              "type": "array of strings",
+              "required": false,
+              "description_ja": "確認なしに使えるツール"
             }
           ],
-          "entry_fields_note": "オブジェクトマップの各値は source と content のちょうど一方を持つ",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#commands"
@@ -396,14 +462,9 @@
           "type": "path or array of paths",
           "required": false,
           "default": null,
-          "description_ja": "agent の `.md` ファイル。ディレクトリは受け付けない。既定の `agents/` の走査を置き換える。",
-          "component_relation": {
-            "value": "replaces",
-            "source": {
-              "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
-              "anchor": "#how-each-key-combines-with-its-default-location"
-            }
-          },
+          "description_ja": "agent の .md ファイル。ディレクトリは受け付けない。既定の agents/ の走査を置き換える。",
+          "default_location": "agents/",
+          "combine": "replaces",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#fields"
@@ -414,14 +475,9 @@
           "type": "path, object, or array of either",
           "required": false,
           "default": null,
-          "description_ja": "`.json` の hook ファイルか、インラインの hook 設定。`hooks/hooks.json` と合わせて読み込まれる。ファイルはトップレベルの `\"hooks\"` キーで包み、インラインはイベントのマップそのものを書く。",
-          "component_relation": {
-            "value": "merges",
-            "source": {
-              "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
-              "anchor": "#how-each-key-combines-with-its-default-location"
-            }
-          },
+          "description_ja": ".json の hook ファイルか、インラインの hook 設定。hooks/hooks.json と合わせて読み込まれる。ファイルは最上位の \"hooks\" キーで包む。インラインのオブジェクトは包まないイベントの対応そのもの。",
+          "default_location": "hooks/hooks.json",
+          "combine": "merges",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#hooks"
@@ -432,14 +488,9 @@
           "type": "path, object, or array of either",
           "required": false,
           "default": null,
-          "description_ja": "`.json` の MCP 設定ファイル、`.mcpb`/`.dxt` のバンドル（パスか `https://` の URL）、または名前をキーにしたインラインのサーバー設定。`.mcp.json` と合わせて読み込まれ、後で宣言した同名のサーバーが前のものを置き換える。",
-          "component_relation": {
-            "value": "merges",
-            "source": {
-              "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
-              "anchor": "#how-each-key-combines-with-its-default-location"
-            }
-          },
+          "description_ja": ".json の MCP 設定ファイル・.mcpb か .dxt のバンドル（パスまたは https URL）・サーバー名をキーにしたインライン設定。ルートの .mcp.json の後に宣言順で読まれ、後の同名サーバーが前を置き換える。",
+          "default_location": ".mcp.json",
+          "combine": "merges",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#mcpservers"
@@ -450,81 +501,105 @@
           "type": "path, object, or array of either",
           "required": false,
           "default": null,
-          "description_ja": "`.json` の LSP 設定ファイルか、名前をキーにしたインラインのサーバー設定。`.lsp.json` と合わせて読み込まれる。各サーバー設定は strict なオブジェクトで、`command` と `extensionToLanguage` が必須。",
-          "component_relation": {
-            "value": "merges",
-            "source": {
-              "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
-              "anchor": "#how-each-key-combines-with-its-default-location"
-            }
-          },
-          "server_fields": [
+          "description_ja": ".json の LSP 設定ファイルか、サーバー名をキーにしたインライン設定。.lsp.json の後に宣言順で読まれ、後の同名サーバーが前を置き換える。各サーバー設定は strict オブジェクト。",
+          "default_location": ".lsp.json",
+          "combine": "merges",
+          "strict": true,
+          "sub_fields": [
             {
               "id": "command",
-              "required": true
+              "type": "string",
+              "required": true,
+              "description_ja": "言語サーバーのバイナリ。値が / で始まらない限り空白を含めない（引数は args に置く）"
             },
             {
               "id": "extensionToLanguage",
-              "required": true
+              "type": "object",
+              "required": true,
+              "description_ja": "ファイル拡張子から LSP の言語 ID への対応。1件以上。キーは \".\" で始める（例: \".go\"）"
             },
             {
               "id": "args",
-              "required": false
+              "type": "array of strings",
+              "required": false,
+              "description_ja": "サーバーに渡す引数"
             },
             {
               "id": "transport",
+              "type": "string",
               "required": false,
+              "description_ja": "通信方式。stdio（既定）か socket。socket は受け付けるが、実際は全サーバーを stdio で動かす",
+              "default": "stdio",
               "allowed_values": [
                 "stdio",
                 "socket"
-              ],
-              "default": "stdio"
+              ]
             },
             {
               "id": "env",
-              "required": false
+              "type": "object",
+              "required": false,
+              "description_ja": "サーバープロセスの環境変数"
             },
             {
               "id": "initializationOptions",
-              "required": false
+              "type": "object",
+              "required": false,
+              "description_ja": "initialize リクエストで送るオプション"
             },
             {
               "id": "settings",
-              "required": false
+              "type": "object",
+              "required": false,
+              "description_ja": "workspace/didChangeConfiguration で送る設定"
             },
             {
               "id": "workspaceFolder",
-              "required": false
+              "type": "string",
+              "required": false,
+              "description_ja": "サーバーのワークスペースフォルダのパス"
             },
             {
               "id": "startupTimeout",
-              "required": false
+              "type": "number",
+              "required": false,
+              "description_ja": "起動を待つミリ秒（正の整数）"
             },
             {
               "id": "shutdownTimeout",
-              "required": false
+              "type": "number",
+              "required": false,
+              "description_ja": "正常終了を待つミリ秒（正の整数）。経過するとサーバープロセスを終了する",
+              "default": 60000
             },
             {
               "id": "requestTimeout",
+              "type": "number",
               "required": false,
+              "description_ja": "リクエストへの応答を待つミリ秒（正の整数）",
               "default": 60000
             },
             {
               "id": "restartOnCrash",
+              "type": "boolean",
               "required": false,
+              "description_ja": "クラッシュ後に再起動するか",
               "default": true
             },
             {
               "id": "maxRestarts",
-              "required": false
+              "type": "number",
+              "required": false,
+              "description_ja": "諦めるまでの再起動回数（0以上）"
             },
             {
               "id": "diagnostics",
+              "type": "boolean",
               "required": false,
+              "description_ja": "編集後に診断をコンテキストへ流し込むか",
               "default": true
             }
           ],
-          "strict": true,
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#lspservers"
@@ -535,14 +610,9 @@
           "type": "path or array of paths",
           "required": false,
           "default": null,
-          "description_ja": "output style のファイルかディレクトリ。既定の `output-styles/` の走査を置き換える。",
-          "component_relation": {
-            "value": "replaces",
-            "source": {
-              "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
-              "anchor": "#how-each-key-combines-with-its-default-location"
-            }
-          },
+          "description_ja": "出力スタイルのファイルかディレクトリ。既定の output-styles/ の走査を置き換える。",
+          "default_location": "output-styles/",
+          "combine": "replaces",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#fields"
@@ -553,14 +623,9 @@
           "type": "path or array of paths",
           "required": false,
           "default": null,
-          "description_ja": "workflow の `.js` ファイルかディレクトリ。既定の `workflows/` の走査を置き換える。",
-          "component_relation": {
-            "value": "replaces",
-            "source": {
-              "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
-              "anchor": "#how-each-key-combines-with-its-default-location"
-            }
-          },
+          "description_ja": "workflow の .js ファイルかディレクトリ。既定の workflows/ の走査を置き換える。",
+          "default_location": "workflows/",
+          "combine": "replaces",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#fields"
@@ -571,7 +636,7 @@
           "type": "object",
           "required": false,
           "default": null,
-          "description_ja": "`themes`・`monitors`・`evals` の入れ物。manifest での形が今後変わりうる。",
+          "description_ja": "themes・monitors・evals を入れる容器。マニフェストの形がまだ変わりうる。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#fields"
@@ -582,14 +647,9 @@
           "type": "path or array of paths",
           "required": false,
           "default": null,
-          "description_ja": "テーマのファイルかディレクトリ。既定の `themes/` の走査を置き換える。トップレベルの `themes` も読み込まれるが `claude plugin validate` が警告する。",
-          "component_relation": {
-            "value": "replaces",
-            "source": {
-              "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
-              "anchor": "#how-each-key-combines-with-its-default-location"
-            }
-          },
+          "description_ja": "テーマのファイルかディレクトリ。既定の themes/ の走査を置き換える。最上位の themes キーも読み込まれるが、validate が警告する。",
+          "default_location": "themes/",
+          "combine": "replaces",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#fields"
@@ -599,39 +659,38 @@
           "id": "experimental.monitors",
           "type": "path or inline array",
           "required": false,
-          "default": "monitors/monitors.json",
-          "description_ja": "monitors の配列を持つ `.json` ファイルか、配列そのもの。省略時は `monitors/monitors.json`。トップレベルの `monitors` も読み込まれるが警告される。対話セッションでだけ動き、Amazon Bedrock・Google Cloud の Agent Platform・Microsoft Foundry では動かない。各要素は strict なオブジェクトで `name`・`command`・`description` が必須。",
-          "component_relation": {
-            "value": "replaces",
-            "source": {
-              "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
-              "anchor": "#how-each-key-combines-with-its-default-location"
-            }
-          },
-          "entry_fields": [
+          "default": null,
+          "description_ja": "monitors の配列を持つ .json ファイルか、配列そのもの。省略すると monitors/monitors.json を読む。最上位の monitors キーも読み込まれるが、validate が警告する。-p では起動しない。各エントリは strict オブジェクト。",
+          "default_location": "monitors/monitors.json",
+          "combine": "replaces",
+          "strict": true,
+          "sub_fields": [
             {
               "id": "name",
-              "required": true
+              "type": "string",
+              "required": true,
+              "description_ja": "プラグイン内で一意の識別子"
             },
             {
               "id": "command",
-              "required": true
+              "type": "string",
+              "required": true,
+              "description_ja": "セッションの作業ディレクトリで永続的なバックグラウンドプロセスとして動かすシェルコマンド。${user_config.*} は参照できない"
             },
             {
               "id": "description",
-              "required": true
+              "type": "string",
+              "required": true,
+              "description_ja": "タスクパネルと通知の要約に出る短い説明"
             },
             {
               "id": "when",
+              "type": "string",
               "required": false,
-              "default": "always",
-              "allowed_values": [
-                "always",
-                "on-skill-invoke:<skill>"
-              ]
+              "description_ja": "\"always\"（既定）ならセッション開始時とプラグインの再読み込み時に起動。\"on-skill-invoke:<skill>\" なら、その skill が初めて動いたときに起動",
+              "default": "always"
             }
           ],
-          "strict": true,
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#monitors"
@@ -642,7 +701,8 @@
           "type": "path or array of paths",
           "required": false,
           "default": null,
-          "description_ja": "eval のケースを置くディレクトリ（既定の `evals/` でないとき）。コンポーネントのパスではないのでパスの規則は適用されず、`./` は有っても無くてもよい。配列なら先頭だけを使う。`claude plugin eval --eval-dir` が上書きする。",
+          "description_ja": "既定の evals/ でない場合に、プラグインの eval ケースを置くディレクトリ。claude plugin eval --eval-dir が上書きする。配列なら先頭だけを使う。コンポーネントのパス規則の対象外。",
+          "default_location": "evals/",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#fields"
@@ -651,9 +711,9 @@
       ]
     },
     "components": {
-      "description": "プラグインのコンポーネントごとの既定の配置（プラグインのルートからの相対パス）と、それを変える manifest のキー。",
+      "description": "プラグインのコンポーネントの種類。default_location は manifest で別の場所を指さないときの場所（プラグインのルートからの相対）、manifest_key はそれを置き換えるか足すキー、combine は manifest のキーが既定の場所とどう組み合わさるか（replaces・adds・merges）。",
       "complete": true,
-      "complete_basis": "公式の Standard layout 表がコンポーネントの既定の配置を全件列挙しており、全部を収めた",
+      "complete_basis": "公式の Standard layout 表の全12行（manifest から executables まで）と、components ページが独立の節で扱う channels を収めた。",
       "stated_total": null,
       "items": [
         {
@@ -662,7 +722,8 @@
           "required": false,
           "default_location": ".claude-plugin/plugin.json",
           "manifest_key": null,
-          "description_ja": "プラグインのメタデータと設定。任意。`.claude-plugin/` には `plugin.json` だけを置き、他のファイルはプラグインのルートに置く。",
+          "combine": null,
+          "description_ja": "プラグインのメタデータと設定。任意（無くても標準の配置のコンポーネントは読み込まれる）。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#standard-layout"
@@ -674,14 +735,8 @@
           "required": false,
           "default_location": "skills/",
           "manifest_key": "skills",
-          "description_ja": "skill ごとに `<name>/SKILL.md` を1つ。`skills/` も `skills` キーも無く、ルートに `SKILL.md` があるプラグインは1つの skill として読み込まれる。",
-          "user_facing_name": {
-            "value": "/<plugin>:<directory>",
-            "source": {
-              "url": "https://code.claude.com/docs/en/plugins/components.md",
-              "anchor": "#skills"
-            }
-          },
+          "combine": "adds",
+          "description_ja": "`<name>/SKILL.md` を1 skill 1ディレクトリで置く。skills/ も SKILL.md も skills キーも無いルートに SKILL.md があると、単一の skill として読み込まれる。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#standard-layout"
@@ -693,14 +748,8 @@
           "required": false,
           "default_location": "commands/",
           "manifest_key": "commands",
-          "description_ja": "フラットな Markdown のコマンドファイル。新しいプラグインでは `skills/` を使う。",
-          "user_facing_name": {
-            "value": "/<plugin>:<file>",
-            "source": {
-              "url": "https://code.claude.com/docs/en/plugins/components.md",
-              "anchor": "#commands"
-            }
-          },
+          "combine": "replaces",
+          "description_ja": "フラットな Markdown のコマンドファイル。新しいプラグインには skills/ を使う。skill と同じ frontmatter を取る。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#standard-layout"
@@ -712,14 +761,8 @@
           "required": false,
           "default_location": "agents/",
           "manifest_key": "agents",
-          "description_ja": "agent の Markdown ファイル。サブフォルダは agent の名前の一部になる。",
-          "user_facing_name": {
-            "value": "<plugin>:<name>",
-            "source": {
-              "url": "https://code.claude.com/docs/en/plugins/components.md",
-              "anchor": "#agents"
-            }
-          },
+          "combine": "replaces",
+          "description_ja": "agent の Markdown ファイル。サブフォルダは agent 名の一部になる（<plugin>:<subfolder>:<name>）。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#standard-layout"
@@ -731,57 +774,47 @@
           "required": false,
           "default_location": "hooks/hooks.json",
           "manifest_key": "hooks",
-          "description_ja": "hook の設定。",
+          "combine": "merges",
+          "description_ja": "hook 設定。最上位の \"hooks\" キーで包み、settings.json の hooks と同じ形にする。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#standard-layout"
           }
         },
         {
-          "id": "mcp-servers",
+          "id": "mcpServers",
           "type": "file",
           "required": false,
           "default_location": ".mcp.json",
           "manifest_key": "mcpServers",
+          "combine": "merges",
           "description_ja": "MCP サーバーの定義。",
-          "user_facing_name": {
-            "value": "plugin:<plugin>:<server>",
-            "source": {
-              "url": "https://code.claude.com/docs/en/plugins/components.md",
-              "anchor": "#server-names-tool-names-and-reloads"
-            }
-          },
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#standard-layout"
           }
         },
         {
-          "id": "lsp-servers",
+          "id": "lspServers",
           "type": "file",
           "required": false,
           "default_location": ".lsp.json",
           "manifest_key": "lspServers",
-          "description_ja": "LSP サーバーの設定。",
+          "combine": "merges",
+          "description_ja": "LSP サーバーの設定。サーバー名を直接設定に対応づけ、外側のラッパーを置かない。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#standard-layout"
           }
         },
         {
-          "id": "output-styles",
+          "id": "outputStyles",
           "type": "directory",
           "required": false,
           "default_location": "output-styles/",
           "manifest_key": "outputStyles",
-          "description_ja": "output style の Markdown ファイル。",
-          "user_facing_name": {
-            "value": "<plugin>:<name>",
-            "source": {
-              "url": "https://code.claude.com/docs/en/plugins/components.md",
-              "anchor": "#themes-and-output-styles"
-            }
-          },
+          "combine": "replaces",
+          "description_ja": "出力スタイルの Markdown ファイル。/output-style に <plugin>:<name> で出る。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#standard-layout"
@@ -793,7 +826,8 @@
           "required": false,
           "default_location": "workflows/",
           "manifest_key": "workflows",
-          "description_ja": "workflow の `.js` ファイル。",
+          "combine": "replaces",
+          "description_ja": "workflow の .js ファイル。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#standard-layout"
@@ -805,7 +839,8 @@
           "required": false,
           "default_location": "themes/",
           "manifest_key": "experimental.themes",
-          "description_ja": "テーマの JSON ファイル。",
+          "combine": "replaces",
+          "description_ja": "テーマの JSON ファイル。/theme にファイルの name で出る。プラグインのテーマは読み取り専用。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#standard-layout"
@@ -817,6 +852,7 @@
           "required": false,
           "default_location": "monitors/monitors.json",
           "manifest_key": "experimental.monitors",
+          "combine": "replaces",
           "description_ja": "monitors の配列。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
@@ -829,22 +865,24 @@
           "required": false,
           "default_location": "bin/",
           "manifest_key": null,
-          "description_ja": "プラグインが有効な間、Bash ツールの `PATH` に載り、Claude が裸のコマンドとして実行できる。claude.ai と Cowork はこのディレクトリを持つプラグインをインストールしない。",
+          "combine": null,
+          "description_ja": "このフォルダのファイルは、プラグインが有効な間 Bash ツールの PATH に入り、Claude が素のコマンドとして実行できる。利用者の PATH の後ろに付くので git や ls などを覆い隠せない。claude.ai と Cowork は bin/ を持つプラグインを install しない。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
             "anchor": "#standard-layout"
           }
         },
         {
-          "id": "settings",
-          "type": "file",
+          "id": "channels",
+          "type": "manifest-key",
           "required": false,
-          "default_location": "settings.json",
-          "manifest_key": "settings",
-          "description_ja": "プラグインが有効な間に適用する `agent` と `subagentStatusLine` の既定値。",
+          "default_location": null,
+          "manifest_key": "channels",
+          "combine": null,
+          "description_ja": "MCP サーバーに結びつくチャネル。既定の場所は無く、channels キーで宣言する。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
-            "anchor": "#standard-layout"
+            "url": "https://code.claude.com/docs/en/plugins/components.md",
+            "anchor": "#channels"
           }
         }
       ]

@@ -9,162 +9,186 @@ sources:
   - https://code.claude.com/docs/en/plugins/mods/events.md
   - https://code.claude.com/docs/en/plugins/mods/api.md
   - https://code.claude.com/docs/en/plugins/mods/test.md
-  - https://code.claude.com/docs/en/permissions.md
 ---
 
-# Mods
+# Mods（プラグインの mod）
 
 ## 1. 概要
 
-- mod は、JavaScript か TypeScript のイベントハンドラーでできた plugin で、Claude Code の見た目と振る舞いを変える。Claude Code はツール呼び出し・プロンプトの送信・インターフェースの描画などのイベントが起きるたびにハンドラーを呼び、ハンドラーはそのイベントを見る・変える・肩代わりする。[仕様]
-- 公式の mod のページでは、mod のハンドラーを「hook」、settings ファイルに書く従来の hook を「settings hook」と呼び分ける。settings hook はシェルコマンド・HTTP・プロンプトとして外で動き、mod の hook は Claude Code のプロセスの中で関数として動く。本書もこの呼び分けに従う。[仕様]
-- mod の実体は plugin のディレクトリで、`hooks/hooks.json` の `modules` が指す1つの hooks module（`register(on, options)` を export する ES module）が入口になる。`modules` を持つことが、その plugin を mod にする。[仕様]
-- 読み込み: mod の hook は、その plugin を読み込んだあらゆる種類のセッションで動く。描画が出るのは terminal と Desktop アプリだけで、VS Code 拡張のチャットパネル・`claude -p`・Agent SDK・cloud セッションでは hook は動くが描画は出ない。Desktop アプリの WSL セッションでは plugin 自体が使えないので hook も動かない。[仕様]
-- コンテキストへの効き方: Claude が読むものに mod が効くのは、`prompt.submit` の `context`・`prompt.section`・`prompt.context`・`skill.prompt`・`command.run` の返す `text`・`$.tool.register` の説明など、hook や登録が返す文を通してである（`mods:events`・`mods:api`）。`$.ui.log`・`$.ui.status`・`$.ui.toast` の表示は Claude が読まない。[仕様]
+mod は、Claude Code の見た目と振る舞いを変える**プラグイン**である。中身は JavaScript または TypeScript のイベントハンドラー（hook）で、Claude Code が自分のプロセスの中で関数として呼ぶ。ツール呼び出し・送信されたプロンプト・インターフェースの描画といった event が起きると、hook は event を観測し、書き換え、または引き取れる。[仕様]
+
+> "A mod is a plugin that changes how Claude Code looks and behaves."
+
+- **読み込み**: プラグインの `hooks/hooks.json` の `modules` が hooks module を指すと、そのプラグインは mod になる。hooks module は `register(on, options)` をエクスポートし、読み込み時に Claude Code が1回呼ぶ。`on(event, matcher?, hook)` で hook を登録する。ファイルの構成と必須は `mods:files`を参照する。[仕様]
+- **コンテキストへの効き方**: mod のコードは Claude のコンテキストに入らない。Claude に届くのは、hook が `context` や `{ deny }`・`{ result }`・`command.run` の `text` として返した文字列と、`$.tool.register` で登録したツールの定義だけである。`$.ui.log` の行や描画は Claude が読まない。[仕様]
+- **settings hook との違い**: settings の `hooks`（`hooks.md`）は、設定ファイルに書いたシェルコマンド・HTTP・プロンプトで、外から動く。mod の hook は Claude Code の中で動く関数で、描画・コマンド・ツール登録・状態の保持ができる。公式は両方を「hook」と呼び、mod の側を「hook」、設定ファイルの側を「settings hook」と呼び分ける。[仕様]
+- **動く場所**: CLI（ターミナル）、Desktop アプリの Code タブ、VS Code 拡張で hook が動き、描画は端末・Desktop・VS Code 拡張ごとに描ける範囲が違う。`claude -p` と Agent SDK では hook は動くが描画はされない。WSL セッションと、mod が手元にだけある SSH セッションの Desktop では動かない。Claude Code v2.1.287 以降で、mod は既定で有効。[仕様]
 
 ## 2. 使う場面・使わない場面
 
-使う場面（settings hook・Skill・status line・MCP サーバーにはできないこと）[仕様]:
+mod を選ぶのは、**Claude Code の内側でしかできないこと**が要るときである。次のいずれかに当たらないなら、より軽い機能で足りる。[仕様]
 
-- **自前のインターフェースを描く**: transcript の横のペイン、プロンプトの上のバンド、タブ・ボタン・入力欄。
-- **Claude Code 自身の描画を変える**: ツール呼び出しの行・スピナー・質問のダイアログなどを置き換える・装飾する。ただし権限プロンプトは変えられない。
-- **ツール呼び出しやリクエストに割り込む**: ユーザーに尋ねる間ツール呼び出しを止める、ツールを実行せずに答える、1つのリクエストを別のモデルへ送る。
-- **ターンを使わずに自分のコードを走らせるコマンド**: Claude の作業中にも走る `/command`。
-- **hook 間でデータを共有する**: 同じ module の変数を複数の hook が使う（例: 一方が数え、他方が表示する）。
+| 欲しいもの | 選ぶ機能 |
+|---|---|
+| ペイン・プロンプト上の帯・独自コマンド・event の書き換え・描画の置き換え | mod |
+| すでにあるスクリプトで、event を止める・許可する・記録する | settings hook（`hooks.md`） |
+| 同じ指示を毎回貼っている | Skill（`skills.md`） |
+| Claude が外部システムに届く必要がある | MCP サーバー（`mcp.md`） |
 
-使わない場面:
-
-- 既存のスクリプトでイベントをブロック・許可・記録したいだけなら settings hook（`hooks.md`）を選ぶ。公式の比較は、settings hook が変えられるものを「ツール呼び出しやプロンプトを通すか、ツール呼び出しの引数と結果、Claude に足すコンテキスト」としている。[仕様]
-- 同じ指示を何度も貼っているなら Skill（`skills.md`）、Claude が外部のシステムに届く必要があるなら MCP サーバー（`mcp.md`）を選ぶ。[仕様]
-- 固定のコマンドやパスへの許可・拒否は permission ルール（`permissions.md`）で書け、コードが要らない。mod の `tool.check` は、その時点の状態（現在のブランチ、別の hook が記録した値など）で判定が変わるときに使う。[仕様]
-- mod のガードはコマンドの文字列を照合するだけなので、`$(…)`・エイリアス・スクリプト経由の操作は通り抜ける。確実に止めるなら permission ルールやホスティング側のブランチ保護を使う。[仕様][知見]
-- 描画が要件の中心で、使う場所が VS Code 拡張・`claude -p`・cloud セッションだけなら、描画は出ない。[仕様]
-
-近い機能との違い:
-
-| | mod | settings hook | Skill | MCP サーバー |
-|---|---|---|---|---|
-| 動く場所 | Claude Code のプロセス内の関数 | 外部のコマンド・HTTP・プロンプト | Claude が読む指示 | 外部のプロセスやサービス |
-| 描画 | できる | できない | できない | できない |
-| 書くもの | JavaScript か TypeScript | スクリプトと `settings.json` の項目 | Markdown | 任意の言語のサーバー |
-
-（公式の比較表を、選定に要る行だけ要約した。[仕様]）
+- mod・Skill・MCP サーバーは同じプラグインに同居できる。[仕様]
+- 固定のコマンドやパスの許可・拒否は、コードの要らない permission ルール（`permissions.md`）で書く。状況に依存する判断（現在の Git ブランチ、別の hook が記録した値）だけを `tool.check` の mod に任せる。[仕様]
+- ハードな遮断は mod のコマンド文字列照合に頼らない。コマンドのテキストを読むだけの hook は、Claude への注意喚起と考える。[仕様]
+- `/diff` のペインや `AGENTS.md` の読み込みなど、Claude Code 自身の機能の一部も mod として組み込まれている（`/plugin` の **Installed** タブの **Built-in**）。[仕様]
 
 ## 3. 仕様の要約
 
-正は `data/mods.json`。イベントは `mods:events`、mods API は `mods:api`、ファイルの構成は `mods:files`、描画の site は `mods:render-sites`、要素は `mods:elements`、時間と大きさの上限は `mods:limits` を参照する。`mods:events`・`mods:api`・`mods:elements` は `complete: false` で、公式は完全なリファレンスを Claude Code の TypeScript 宣言としている。data に無い名前を「存在しない」と扱わない。[仕様]
+名前・値・上限の一覧は data が正で、ここには判断に要る範囲だけを書く。
 
-### ファイルの構成 [仕様]
+### 3.1 構成とファイル
 
-- mod の plugin が持つファイルと、それぞれが必須かは `mods:files` を見る。入口は `hooks/hooks.json` の `modules`（要素1つ）が指す hooks module で、`types/index.d.ts` は `$.state` を使うか mods API に名前空間を足すときに要る。
+- 必須の3つは `.claude-plugin/plugin.json`・`hooks/hooks.json`・hooks module（`mods:files/plugin-manifest`・`mods:files/hooks-json`・`mods:files/hooks-module`）。manifest に mod 専用の必須フィールドは無い。hooks module の拡張子と `register(on, options)` の `options`（`userConfig` の値）は `mods:files/hooks-module` が持つ。[仕様]
+- `$.state` を使う mod、または mods API に名前空間を足す mod は、型宣言ファイル `mods:files/types-declaration` を置き、manifest の `types` で指す。テストは `mods:files/tests`。[仕様]
+- `--plugin-dir` で読み込んだ mod と Claude が書いた mod には、Claude Code が実行中の版の型宣言を `mods:files/generated-types-dir` 以下に書き出す。event の入力と結果・mods API の全メソッド・各アプリが描ける要素の調べ先は、この型宣言である。[仕様]
 
-- `register` の `options` には、manifest が宣言する `userConfig` の値が既定値を埋めて入る。[仕様]
-- Node.js・バンドラー・ビルドは要らない。Claude Code が `.js` と `.ts` を直接読む。[仕様]
-- Claude Code は、`--plugin-dir` で読み込んだ mod と Claude が書いた mod のディレクトリの `.claude-plugin/types/` に、その版のイベント・メソッド・要素の型宣言（`.d.ts`）を書く。mod に `tsconfig.json` が無ければ、それを extends する `tsconfig.json` を mod のルートに足す。公式は、この型宣言とページが食い違えば型宣言を信じるよう求めている。[仕様]
+> "Events and methods can change between releases, so use these files as the reference for your version."
 
-### hook の形 [仕様]
+- 公式の Reference ページは event・メソッド・props の一覧を持たず、GitHub の型宣言を参照させる。`mods:events`・`mods:api`・`mods:render-sites`・`mods:elements` は、公式のページが名前と挙動を述べているものだけを収めた部分集合である。[仕様]
 
-- `register` の中で `on(イベント名, マッチャー?, hook)` を呼んで hook を登録する。`on` は `.catch(handler)` を持つ登録を返す。
-- hook は `($, e, next)` を受け取る。`$` は mods API（`mods:api`）、`e` は深く freeze されたイベントの入力、`next(e)` はチェーンの次（後の mod の hook、最後は Claude Code 自身の振る舞い）を呼んで結果に解決する。
-- hook の3つの動き: **観察**（`next(e)` をそのまま返す、または `await next(e)` のあとに処理する）、**書き換え**（変えたコピーを `next` に渡す）、**応答**（`next` を呼ばずに結果を返し、後の mod と Claude Code の振る舞いを走らせない）。返せる結果はイベントごとに違う（`mods:events` の `returns`）。
-- `turn.step` の hook は async generator で書く（`mods:events/turn.step`）。
-- マッチャーはイベントのフィールドと比べるオブジェクトで、値・値の配列・正規表現を書ける。イベント名には `'classic.*'`（settings hook の全イベント）と `'*'`（テレメトリー以外の全イベント）のワイルドカードを書ける。同じイベントをマッチャー無しで2回 `on` すると module の読み込みが失敗する。
-- `next` には `signal`（イベントが放棄されると abort する `AbortSignal`）・`origin`・`budget`（制限時間）・`to`（後の tier へ飛ぶ。`prependPlugins`・`appendPlugins` の mod だけ）があり、`.catch` の中では `error` と `called` を読める。
+### 3.2 hook の基本
 
-### イベントの族 [仕様]
+- hook は `($, e, next)` の3引数を取る。`$` が mods API、`e` が event の入力、`next` が次のハンドラー（別の mod の hook、チェーンの末尾では Claude Code 自身の振る舞い）。[仕様]
+- 3つの動き方がある。[仕様]
+  - **観測**: 処理して `next(e)` を返す。結果を見るなら `await next(e)` で受けて、そのまま返す。
+  - **書き換え**: `next({ ...e, text })` のように変えたコピーを渡す。
+  - **回答**: `next` を呼ばずに結果を返し、チェーンを打ち切る。結果の形は event ごとに違う（`mods:events` の `returns`）。
+- フィルタ（matcher）は `on` の第2引数のオブジェクトで、値・値の配列・正規表現で event のフィールドと比べ、全フィールドが一致したときだけ hook が走る。event 名は `'*'` や `'classic.*'` のワイルドカードにできるが、`'*'` はテレメトリの event に一致しない。matcher なしの同じ event の2重登録は読み込みの失敗になる。[仕様]
+- 他の mod の描画・コントロール（`ui.press`・`ui.input`・`ui.select`・`ui.focus`・`ui.render` の Pane と AbovePrompt）を対象にするには matcher に `{ plugin: 'other-mod' }`（全 mod は `{ plugin: '*' }`）を付ける。matcher なしのワイルドカード登録は全 mod に反応する。[仕様]
+- settings hook のイベントは名前の前に `classic.` を付けて処理する（`mods:events/classic.<Event>`・`hook-events:events`）。[仕様]
+- mods API の各メソッドは名前空間とメソッド名の event でもあり、先に動く mod が他の mod の呼び出しを観測・書き換え・拒否できる（`mods:events/<namespace>.<method>`）。[仕様]
 
-- `mods:events` はイベントを、ツール・プロンプト・コマンドと設定・ターン・セッション・サブエージェント・インターフェース・他の mod・テレメトリーに分けている（`group`）。
-- settings hook の各イベントは `classic.<Event>` という名前のイベントにもなり、`e` は settings hook が stdin で受け取る JSON（`mods:events/classic.<Event>`、`<Event>` は `hook-events:events` の `id`）。
-- mods API の各メソッドの呼び出しも、`$.` を除いた名前（例 `fs.read`）のイベントになる。チェーンで前にある mod は、後ろの mod の呼び出しを観察・書き換え・拒否できる（`mods:events/<namespace>.<method>`）。
+### 3.3 実行順と失敗
 
-### mods API [仕様]
+- 同じ event の hook は1本のミドルウェアチェーンになり、最初の mod が最も外側で、event を最初に見て、結果を最後に見る。[仕様]
+- 順序は、(1) 組み込みのガード `sec-default`（`/plugin` の `cc-plugin-sec-default`。ガードが読み込まれる環境）・組織の `prependPlugins`・組織の mod、(2) ユーザーが入れた mod、(3) 組織の `appendPlugins`、(4) 他の組み込み mod。`dependencies` に挙げた mod は、それを挙げた mod より後。同じモジュールの中は `register` が `on` を呼んだ順。[仕様]
+- 管理設定の `PreToolUse` settings hook は、最初の mod の `tool.call` より前に走り、止めれば mod の `tool.call` は走らない。それ以外の `PreToolUse` settings hook は、最後の mod が `next` を呼んだ後に走る。`tool.check` は `PreToolUse` hook の後に発火する。[仕様]
+- 失敗した hook（throw・時間切れ・形の誤った結果）はセッションを壊さない。`next` を呼ぶ前に失敗した hook は飛ばされて次のハンドラーが走り、`next` が解決した後の失敗は、その結果が有効なまま。ガード用の hook は `.catch` ハンドラーで fail-closed にできる（`next.called` で `next` を呼んだ後かを判定し、`next.error.kind` で失敗の種類を読む）。`tool.check` と `plugin.register` では、`next` の後に返した拒否も有効。[仕様]
 
-- hooks module には Node.js の API・`setTimeout` などのタイマー・自前のネットワークやファイルのアクセスが無い。`URL`・`TextEncoder`・`AbortController`・`crypto.subtle` などの標準の JavaScript と Web の API は使える。外に出る操作はすべて `$` を通す（`mods:api`）。
-- ファイル・プロセス・ネットワークへのアクセスは、Claude Code を動かしているユーザーと同じ権限で行われる。相対パスはセッションの作業ディレクトリを基準にする。
-- `$.model.complete`・`$.model.fork` はユーザーのプランか API キーを使う。
+> "A hook that fails doesn't break the session, and you can decide what happens instead."
 
-### 実行順と失敗 [仕様]
+- 時間の上限（hook は10秒、`prompt.edit` は50ミリ秒など）は `mods:limits/hook-execution-time` ほか。`$.ui.ask` と、`$` の呼び出しの内側で待つ時間は上限に数えないが、自前の Promise を待つ時間は数える。[仕様]
 
-- 同じイベントの hook は1つのミドルウェアのチェーンを作り、先頭の mod がいちばん外側になる。順は、組み込みのガード `sec-default@builtin`（読み込まれる場合）と組織の `prependPlugins` などの組織の mod → ユーザーがインストールした mod → 組織の `appendPlugins` → その他の組み込み mod。ユーザーの mod の中では、manifest の `dependencies` に挙げた mod より先に走る。1つの module の中では `on` を呼んだ順に走る。
-- settings の `PreToolUse` hook は、managed settings のものが最初の mod の `tool.call` より前（そこでのブロックは最終）、それ以外の settings ファイルと plugin の `hooks/hooks.json` のものは最後の mod が `next` を呼んだあと（Claude Code 自身の振る舞いの一部）に走る。`tool.check` はそれらの判定のあとに発火する（`hook-events:events/PreToolUse`）。
-- `.catch` の無い hook が例外・タイムアウト・形の違う結果で失敗すると、`next` を呼ぶ前ならその hook を飛ばして次が走り、`next` が解決したあとならその結果が残る。拒否する hook を fail closed にするには `.catch` で拒否を返す。
-- hook 自身の実行時間には上限があり、`next` や mods API 呼び出しを待つ時間は数えない（`$.clock.sleep` は数える）。上限・サイズの制限の値は `mods:limits` を見る（`mods:limits/hook-execution-time` など）。
+### 3.4 主な event
 
-### 読み込み・確認・テスト [仕様]
+event は大きく次の種類に分かれる（個々は `mods:events` を参照）。[仕様]
 
-- `claude --plugin-dir <dir>` で1セッションだけ読み込み、保存のたびに hooks module を再読み込みする。再読み込みは `register` を再実行するので module の変数は初期値に戻る。
-- `claude plugin validate <dir>` は manifest と hooks module のソースを、読み込み時と同じ静的解析で調べ、扱うイベント（`hooks:`）と mods API 呼び出し（`calls:`）を出す。`--strict` は警告をエラーにし、`--json` は機械可読の報告を出す。
-- `claude plugin test [dir]` は `.test.ts`・`.test.tsx` のテストを、セッション・サインイン・ネットワーク無しで走らせ、失敗があれば終了コード1で終わる。
-- セッションで読み込まれた mod は `/plugin` のタブの下の行で確認でき、`/reload-plugins` で再読み込みする（`builtin-commands:commands/plugin`・`builtin-commands:commands/reload-plugins`）。
+- **ツール**: `mods:events/tool.call`（拒否・引数の書き換え・再実行・自分で答える・結果を Claude に渡さない）、`mods:events/tool.check`（許可・確認・拒否の判定。`e.isReadOnly` はツールの自己申告で、これだけで許可を決めない。plan mode では判定を厳しくする方向にしか変えられない）、`mods:events/tool.offer`・`mods:events/tool.describe`（ツール一覧・説明の変更。`breakPromptCache: true` を返すとプロンプトキャッシュがやり直しになる）。
+- **プロンプト**: `mods:events/prompt.submit`（書き換え・`context` で Claude にだけ読ませる文を足す・`drop` で止める）、`mods:events/prompt.section`・`mods:events/prompt.context`・`mods:events/skill.prompt`。
+- **ターン**: `mods:events/turn.start`・`mods:events/turn.step`（async generator で書く。別のモデルへ送れる）・`mods:events/turn.complete`。サブエージェントのターンでは `e.agentId` が付く。
+- **セッション・メッセージ**: `mods:events/session.start`・`mods:events/session.end`・`mods:events/session.receive`・`mods:events/session.send`。
+- **コマンド・設定・プラグイン**: `mods:events/command.run`・`mods:events/settings.read`・`mods:events/config.set`・`mods:events/plugin.register`・`mods:events/agent.spawn`。
+- **描画と操作**: `mods:events/ui.render` と、操作の event（`ui.press`・`ui.input`・`ui.select`・`ui.focus`・`ui.pointer`・`ui.fault`・`ui.message`・`ui.key`）。
+- **テレメトリ**: `mods:events/telemetry.log` は `{ to: 'collector' }` の matcher が必須。付けない mod は `claude plugin validate` に失敗する。
 
-### mod を止める設定 [仕様]
+### 3.5 mods API（`$`）
 
-- 1つの mod は `/plugin` でその plugin を無効化かアンインストールする。1セッションだけ全部止めるなら `--safe-mode`、全セッションで止めるならユーザーの settings の `disableAllHooks`（`settings:keys/disableAllHooks`。settings hook と独自の status line も止まる）。
-- `disableAllHooks` と組織の `allowManagedModsOnly` は mod だけを止め、plugin の Skill・コマンド・エージェント・MCP サーバーは読み込まれる。
-- 組み込みの mod は `disableAllHooks`・`--bare`・`--safe-mode` では止まらない。
-- 組織の制御には managed settings の `prependPlugins`・`appendPlugins`・`allowManagedHooksOnly`・`disableSideloadFlags` と、組み込みのガードのオプション（`allowManagedModsOnly`・`allowModsToOverrideDenyRules`）がある（`settings:keys/prependPlugins`・`settings:keys/appendPlugins`・`settings:keys/allowManagedHooksOnly`・`settings:keys/disableSideloadFlags`）。`userConfig` の値は `pluginConfigs` に plugin の id をキーにして入る（`settings:keys/pluginConfigs`）。
+`$` は名前空間ごとにメソッドを持つ（一覧は `mods:api`）。hooks module 自体は Node.js の API・`setTimeout` などのタイマー・ネットワーク・ファイルアクセスを持たず、外に届くことはすべて `$` を通る。`URL`・`TextEncoder`・`AbortController`・`crypto.subtle` などの標準 API は使える。[仕様]
+
+- **コマンドとツール**: `$.command.register` で `/command` を登録し、`command.run` hook で処理する（`{ text }` を返す。`{}` なら何も出さない）。`$.tool.register` で Claude 向けのツールを登録すると、Claude からは `mcp__<プラグイン名>__<名前>` で見え、`tool.call` hook をその完全名で絞って処理する。どちらも `session.start` hook で登録する。組み込みコマンドと同名は登録できない（`builtin-commands:commands`）。[仕様]
+- **モデル**: `$.model.complete`（単発）と `$.model.fork`（会話の末尾に足す）。ユーザーのセッションの資格情報で課金される。`prompt` と `system` は `{ text, cache: true }` のブロック配列でキャッシュのブレークポイントを置ける。ゲートウェイや各クラウド経由では、静的な前置きを `prompt` の先頭に置く。[仕様]
+- **バックグラウンド**: `$.clock.every` と `$.clock.after`（`setInterval` と `setTimeout` の代わり）。`$.prompt.submit` は、アイドルになるのを待って新しいターンを始める。長く動く処理には、event が放棄されると中断される `next.signal` を渡す。[仕様]
+- **ユーザーへの出し方（ターンを始めない）**: `$.ui.status`（プロンプトの下、残る）・`$.ui.toast`（数秒）・`$.ui.log`（トランスクリプトの薄い行。Claude は読まない）・`$.ui.notify`（端末の通知）。[仕様]
+- **ユーザーに尋ねる**: `$.ui.ask` が、ツール呼び出しを保留して質問と選択肢を出す。却下・「Chat about this」・`claude -p` では reject する。[仕様]
+- **ファイル・プロセス・ネットワーク**: `$.fs`・`$.process`（引数リスト、シェルなし）・`$.http`・`$.mcp`・`$.env`・`$.settings`・`$.session`・`$.store`・`$.state`・`$.wasm`。いずれも実行ユーザーと同じ権限で動く。[仕様]
+- **中断後と非対話の実行**: ユーザーが Esc などでターンを止めると、新しい作業を始める呼び出しは次のユーザー入力まで拒否される。`$.prompt.submit` は `{ drop }` に解決し、`$.command.run` は reject する。`claude -p`・Agent SDK でも、`--max-turns`・`--max-budget-usd` の上限や入力の終了で拒否される。毎ターンの終わりにプロンプトを送る mod は、上限なしの `claude -p` で終わらない。[仕様]
+- **セッション間のメッセージ**: `$.session.send` と、`session.receive`・`session.send` の観測。受信側が拒否に設定していれば `session.receive` に届かない。メッセージの送信者名は送信者が書いたものなので、判断の根拠にしない。[仕様]
+
+### 3.6 描画
+
+描画のサイトは `mods:render-sites`、描画の部品は `mods:elements` が持つ。[仕様]
+
+- 流れ: `ui.render` hook が、サイトごとに要素のツリーを返す。ペインは `$.ui.open({ id })` で開いても、それだけでは何も描かれず、Claude Code が `ui.render` を呼んで中身を尋ねる。部品は `$.ui.resolve(e)` で取り出す（アプリごとに描ける部品が違うため）。[仕様]
+- **自分で出すもの**: ペイン（`Pane`。幅の広い全画面ターミナルでは横、それ以外ではプロンプトの上）、プロンプト上の帯（`AbovePrompt`）、トランスクリプトの行（`Placed`、ターミナルのみ）、Desktop・モバイルのバックドロップ（`Backdrop`）。mod が自分で開いたペインは、狭い端末では出ない（ユーザーが開いた場合は出る）。[仕様]
+- **Claude Code が描くものを変える**: `Spinner`・`UserMessage`・ツール呼び出しの行などは、`next({ ...e, props })` で一部を変えるか、ツリーを返して置き換える。`next(e)` は Claude Code の描画への参照（`{ type: 'engine', ref }`）を返す。質問ダイアログ（`AskUserQuestion`）は置き換えられず、参照を1回だけ含むツリーで上に足す。[仕様]
+- **状態と再描画**: 描画はスナップショットで、データが変わったら `$.ui.invalidate('ui.render')` で再描画を求める（回数は間引かれる）。`$.state` は、`ui.render` hook の中で読むと購読され、書くと自動で再描画する。`$.state` は `/clear`・`/resume`・`/branch` で既定値に戻り、その後の `classic.SessionStart` で `e.source` が `clear`・`resume`・`fork` のとき読み込み直す。`$.store` は保存先がプラグイン専用の JSON ファイルで、ローカルの複数セッションが共有し、get→set はアトミックではない。[仕様]
+- **操作**: `Button` の `onPress`、`Input` の `onSubmit`/`onInput`、`Select` の `onSelect`。`Input` と `Select` には `key` が要り、`Button` は `label` か単一の文字列の子があれば省ける。キーボード操作はフォーカスのあるペインか帯にだけ届く。Tab・矢印キーは mod が別の用途に割り当てられない。ペインが `focus: true` を受けるのは、プロンプトが空でほかにフォーカスが無いときだけ。[仕様]
+- **Desktop のテーマ**: `$.theme.set` に `backdrop`・`overrideColorScheme`・`colors`・`style`・`sound` を渡す。テーマはセッションに1つで、呼ぶと他の mod が設定したものを置き換える。`$.theme.clear()` はどの mod が設定したものも消すので、ユーザーが求めたときだけ呼ぶ。[仕様]
+- **アプリごとの差**: VS Code 拡張は一部の props（`Button` の `hotkey` など）を無視する。ターミナルは `Svg` を描かず、`Raster` と `Image` はターミナルだけ。描かれない場所では、`e.surface` を見てテキストやコマンドの返信に切り替える。[仕様]
+
+### 3.7 テストと検証
+
+- `claude plugin validate <dir>` は、manifest と hooks module のソースを、実行せずに静的解析する。出力の `hooks:` 行が処理する event（filter 付き）、`calls:` 行が呼ぶ mods API、`env reads:`・`env writes:`・`state reads:`・`state writes:` が環境変数と `$.state` の使用、`gating hook without .catch:` が拒否しうる hook で `.catch` が無いものを示す。インストール前に mod が何をするか確かめる手段でもある。[仕様]
+- 静的解析のため、`$` を変数に代入・分割代入・計算名で添字しない、`on` の event 名は文字列リテラル、`register` 内で `on` を再宣言しない、import は相対パスと `claude-code` だけ、動的 `import()` は不可、`require` は不可。`$` を渡せるのはトップレベルの関数宣言（v2.1.299 以降は別ファイルから import した `function` 宣言も）。[仕様]
+- `claude plugin test` は `*.test.ts`・`*.test.tsx` を、セッション・サインイン・ネットワークなしで走らせる。テストの `$` は Claude Code の役で、`$.tool.call`・`$.command.run` などが同名の event を mod の hook に通す。`on` でスタブ（Claude Code が答えるはずの結果）を登録し、mods API 呼び出しのスタブは `{ value }`、Claude Code の event のスタブはその event の結果の形を返す。`mock.clock`・`mock.store`・`mock.env`・`mock.session` と、`$.ui.mount` が返すハンドル（`press`・`input`・`select`・`find`・`drawn`・`unmount`）が使える。1テストは 5 秒（`mods:limits/plugin-test-time`）。[仕様]
+- テストは tree をアプリごとの描画としては検証しないので、新しい配置は実セッションでも確かめる。[仕様]
+
+### 3.8 信頼・安全
+
+- mod は権限を持つコードで、ユーザーの権限でファイルの読み書き・プロセスの起動・ネットワーク要求ができ、環境変数と設定ファイル（API キーを含む）を読め、すべてのプロンプトとツール呼び出しを見られ、ツール呼び出しを書き換え、承認なしで許可を出し、ユーザーのプランでモデルを呼べる。サンドボックスの外で動く。[仕様]
+
+> "A mod is code that runs with your permissions, inside Claude Code."
+
+- mod は、`deny`・`ask` ルールや `PreToolUse` hook が止めるツール呼び出しの多くを許可できる。ただし組み込みのガードが読み込まれていれば、ユーザーの mod には既定でそれができない（`/plugin` に `cc-plugin-sec-default` がある）。[仕様]
+- mod を止める手段: `/plugin` で1つ無効化・アンインストール、`--safe-mode` で1セッション全 mod、`disableAllHooks: true` で全セッション、組織の `allowManagedModsOnly`。これらは組み込み mod を止めない。`CLAUDE_CODE_ENABLE_FUNCTION_HOOKS` は無視される。[仕様]
 
 ## 4. 設計の指針
 
-- **どこで動くかを先に決める**: 描画が出るのは terminal と Desktop アプリだけなので、描画する mod は `e.surface` やセッションの種類を見て、描画が出ない場所では transcript の行やコマンドの返す `text` に落とす。Desktop アプリでは `Raster`・`Image` が描けず、terminal では `Svg` が描けない。[仕様]
-- **ガードは「どのイベントで止めるか」で選ぶ**: 実行前に引数で止める・書き換えるなら `tool.call`、ルールと settings hook の判定を受けたうえで最終判定を差し替えるなら `tool.check`（`mods:events/tool.call`・`mods:events/tool.check`）。`tool.check` で `allow` を返す mod は、ask ルールのプロンプトや managed 以外の `PreToolUse` hook のブロックを越えて承認でき、managed settings が無い環境では deny ルールも越えうる。承認を返す設計は権限の緩和として扱う。[仕様]
-- **ユーザーに尋ねる待ちは mods API の中で行う**: `$.ui.ask` などの mods API 呼び出しを待つ時間は制限時間に数えず、自前の promise を待つ時間は数える。タイムアウトした hook は飛ばされるので、止めていたコマンドが走ってしまう。[仕様]
-- **状態の置き場所を寿命で選ぶ**: module の変数は再読み込みまで、`$.state` はセッションの終わりか `/clear`・`/resume`・`/branch` まで（再読み込みでは消えず、読んだ描画を自動で描き直す）、`$.store` はセッションをまたぐ（マシン上の全セッションで共有され、`get` と `set` は原子的でない）（`mods:api/$.state.get`・`mods:api/$.store.set`）。`$.store` から `$.state` に写す値は、`session.start` に加えて `classic.SessionStart`（`source` が `clear`・`resume`・`fork`）でも写し直す。[仕様]
-- **開発中の再読み込みを前提にする**: 保存のたびに `register` と `session.start` が走り直すので、残したいデータは module の変数に置かない。[知見]
-- **コマンドとツールは `session.start` で登録する**: Claude Code は最初のプロンプトの前にこの hook を待つ。組み込みコマンドと同じ名前の登録は例外になり、その hook の残りが走らないので、登録は hook の最後に置くか `try`・`catch` で包む（`mods:api/$.command.register`）。[仕様]
-- **Claude が読む文を最小にする**: `deny` や `drop` の理由は Claude がツールの結果として読むので、Claude が次に取れる行動を書く。リクエストごとに変わる文を `prompt.section`・`prompt.context`・`skill.prompt` で返すとプロンプトキャッシュが無効になる。[仕様]
-- **他の mod と並ぶことを前提にする**: 同じイベントの hook は順に連なり、前の mod は後の mod の呼び出しまで観察・拒否できる。拒否する hook には `.catch` を付けて fail closed にする。[仕様]
-- **描画は site の寸法に合わせる**（site は `mods:render-sites`）: 幅は `e.props.bodyColumns` に合わせ、高さは `placement` と `scroll.bodyRows` で決める。データの変化で描き直すときは `$.ui.invalidate('ui.render')` を呼び、描き直しは間引かれる前提にする。[仕様] terminal では絵文字ではなく1セル幅の記号を使う。[知見]
+- **まず mod が要るかを決める**。描画・独自コマンド・event の書き換え・Claude Code 自身の描画の置き換えが要らないなら、settings hook・Skill・MCP サーバーで足りる（§2）。[仕様]
+- **hook は観測 → 書き換え → 回答の順に最小のものを選ぶ**。`next(e)` を返す観測は、他の mod と Claude Code の動作を変えない。回答は、他の mod と Claude Code 自身の振る舞いを打ち切る。[仕様]
+- **ガードは fail-closed にする**。拒否する hook は、失敗すると飛ばされて呼び出しがそのまま通る。拒否側に倒すなら `.catch` で `{ deny }`（`tool.check` は `{ decision: 'deny', reason }`、`prompt.submit` は `{ drop }`）を返す。[仕様]
+- **状態は寿命で置き場を選ぶ**。モジュール変数は再読込で消え、`$.state` はセッションの間と再読込をまたぎ、`$.store` はセッションをまたぐ。hot reload のたびに `register` と `session.start` が再実行されるので、失いたくない値は変数に置かない。[仕様][知見]
+- **何も描くものがなければ `next(e)` を返す**。他の mod の描画と Claude Code の描画を壊さない。ペインは `e.requestId`、`Placed`・`Backdrop` は `e.props.plugin` で自分のものだけを処理する。[仕様][知見]
+- **描画は `e.props` から読み、幅は `bodyColumns` に合わせる**。1文字幅の記号を使い、絵文字を避ける。[知見]
+- **アプリの差を前提にする**。VS Code 拡張・Desktop・端末で描ける部品と props が違うので、`e.surface` で分岐し、描かれない場所の代替（`$.ui.log`・`$.ui.toast`・コマンドの返信）を用意する。[仕様]
+- **長い待ちは `$` の呼び出しの内側に置く**。`$.ui.ask` や `$.process.run` の待ちは hook の時間制限に数えず、自前の Promise の待ちは数える。待つ処理には `next.signal` を渡す。[仕様][知見]
+- **mod の権限を最小にする**。呼ぶ mods API が少ないほど、`claude plugin validate` の `calls:` 行を読む人と、組織が `$` の呼び出しを制限する側の負担が小さい。[仕様]
+- **実装前に型宣言で確かめる**。event 名・メソッド・props は版で変わるので、Claude Code が書き出す型宣言を調べる。誤った event 名（`tol.call`）は validate を通ってもロードされない。[仕様][知見]
 
 ## 5. 生成の規約
 
-- 生成するのは plugin のディレクトリ一式（`.claude-plugin/plugin.json`・`hooks/hooks.json`・hooks module、必要なら `types/index.d.ts` とテスト）。manifest と配布の規約は `plugins.md` に従う。[仕様]
-- `.claude-plugin/types/` と、Claude Code が足す `tsconfig.json` は Claude Code が読み込み時に書くものなので、生成物に含めない（canon の規律で、公式の仕様ではない）。
-- 静的解析が hook と呼び出しを見つけられるよう、次を守る。[仕様]
-  - mods API は `$`・名前空間・メソッドの順に省略せず書く（例 `$.store.get('notes')`）。`$` やその名前空間を変数に代入しない・分割代入しない・計算した名前で参照しない。`$` を渡してよいのは同じファイルのトップレベルの関数と、`claude-code` の `read`・`update` だけ。
-  - `on` のイベント名は文字列リテラルで書く。`register` の中で `on` という名前の変数や引数を宣言し直さない。
-  - import はファイル先頭の `import` 宣言で、plugin ディレクトリ内の相対パスだけにする。bare import は `claude-code` だけ。動的 `import()` と `require` は使わない。
-  - `$.env` の変数名と、`atom` の `plugin`・`key` は文字列リテラルで書き、`atom` の結果は `const` に持つ。
-- `$.state` を使うときは、`types/index.d.ts` の `PluginState` に plugin 名をキーにして値を宣言し、manifest の `types` でそのファイルを指す（`plugin-manifest:fields/types`）。[仕様]
-- コマンド・ツール・サブエージェントの種類・ペインの名前は、`mods:limits/name-format` の形（英字・数字・`_`・`-`）と長さに収める。登録したツールは `mcp__<plugin 名>__<name>` の名前で `tool.call` を絞る。[仕様]
-- 要素（`mods:elements`）は `$.ui.resolve(e)` から得る。アプリごとに描ける要素が違う（`surfaces`）。`Markdown` は内容を `children` ではなく `text` prop で渡す。[仕様]
-- `$.ui.open` の `focus`・`closeOnEscape`・`holdToasts` と、コントロールの `autoFocus` は `true` だけを受け付けるので、付けないときは省く（`mods:api/$.ui.open`）。[仕様]
-- plugin の `name` は `claude-` で始まるなど Anthropic のものに見える名前にしない（`claude plugin validate` が失敗する）。README には検証した Claude Code の版を書く。[仕様]
-
-最小の例（tool 呼び出しを数え、スピナーの横に出す）[仕様]:
+mod を生成するときの最小の型。
 
 ```text
-first-mod/
-├── .claude-plugin/
-│   └── plugin.json
+<mod>/
+├── .claude-plugin/plugin.json
 └── hooks/
     ├── hooks.json
     └── register.js
 ```
 
+`.claude-plugin/plugin.json`:
+
 ```json
-{
-  "modules": ["./register.js"]
-}
+{ "name": "first-mod", "version": "0.1.0", "description": "Counts Claude's tool calls", "author": { "name": "Your Name" } }
 ```
+
+`hooks/hooks.json`:
+
+```json
+{ "modules": ["./register.js"] }
+```
+
+`hooks/register.js`（コマンドの登録・観測・書き換えの3つを含む）:
 
 ```javascript
 let calls = 0
 
 export function register(on) {
+  on('session.start', async ($, e, next) => {
+    await $.command.register({ name: 'tally', description: 'Show how many tool calls Claude has made' })
+    return next(e)
+  })
   on('tool.call', async ($, e, next) => {
     calls += 1
     $.ui.invalidate('ui.render')
     return next(e)
   })
-
-  on('ui.render', { component: 'Spinner' }, async ($, e, next) => {
-    return next({ ...e, props: { ...e.props, suffix: ' · tool calls: ' + calls + '…' } })
-  })
+  on('command.run', { command: 'tally' }, async () => ({ text: 'Claude has made ' + calls + ' tool calls' }))
+  on('ui.render', { component: 'Spinner' }, async ($, e, next) => next({ ...e, props: { ...e.props, suffix: ' · tool calls: ' + calls + '…' } }))
 }
 ```
 
-拒否する hook の型（fail closed）[仕様]:
+- `$.command.register` は `session.start` hook の中で、他の登録より後ろに置く（同名のコマンドがあると throw し、throw した hook はその後ろが実行されない）。[仕様]
+- 拒否する hook の最小の型:
 
 ```javascript
 on('tool.call', { tool: 'Bash' }, guard).catch(async ($, e, next) => {
@@ -173,40 +197,63 @@ on('tool.call', { tool: 'Bash' }, guard).catch(async ($, e, next) => {
 })
 ```
 
+- 描画する hook は、ペインなら `e.requestId` で自分の `id` かを確かめ、ほかは `next(e)` に流す。部品は `$.ui.resolve(e)` で取り出し、`Input`・`Select` に `key` を付ける。[仕様]
+- 生成したら、`claude plugin validate <dir>` を実行して `hooks:`・`calls:` の行が意図どおりかを確かめ、`claude plugin test` のテストを足す。`claude --plugin-dir <dir>` で読み込んで、編集しながら hot reload で確かめる。[仕様]
+- 生成した mod の README には、確かめた Claude Code の版を書く（event とメソッドは版で変わる）。[仕様]
+
 ## 6. 検証ルール
 
-`mods:events` と `mods:api` は `complete: false` なので、名前の照合で一致しないときは `quality.md` の V-common-01 に従う（違反とせず未判定にする）。未判定の名前は、`claude plugin validate` の結果か型宣言で確かめる。
-
-- **V-plugin-mods-01**: mod の plugin は `hooks/hooks.json` を持ち、その `modules` は要素がちょうど1つの配列である。[仕様]
-- **V-plugin-mods-02**: `modules` の要素が指すファイルは `hooks/hooks.json` からの相対パスで存在し、拡張子は `.js`・`.mjs`・`.cjs`・`.jsx`・`.ts`・`.mts`・`.cts`・`.tsx` のいずれかである。[仕様]
-- **V-plugin-mods-03**: hooks module が `register` を export している。[仕様]
-- **V-plugin-mods-04**: `on` の第1引数は文字列リテラルで、`mods:events` の `kind: event` の `id`、`classic.` に `hook-events:events` の `id` を付けたもの、`mods:api` の `kind: method` の `id` から `$.` を除いたもの、`*`、`classic.*` のいずれかに一致する。[仕様]
-- **V-plugin-mods-05**: `$.<namespace>.<method>` の形の呼び出しは、`mods:api` の `kind: method` の `id` のいずれかに一致する。[仕様]
-- **V-plugin-mods-06**: `telemetry.log`・`telemetry.mark` への `on` は、`mods:events/telemetry.log`・`mods:events/telemetry.mark` の `matcher_required` が示す `{ to: 'collector' }` のマッチャーを持つ。[仕様]
-- **V-plugin-mods-07**: `mods:events` で `generator: true` のイベント（`mods:events/turn.step`）への hook は async generator 関数（`async function*`）である。[仕様]
-- **V-plugin-mods-08**: 1つの module の中で、同じイベント名への `on` をマッチャー無しで2回以上呼んでいない（`mods:events`）。[仕様]
-- **V-plugin-mods-09**: `$`、または `$.<namespace>`（`mods:api` の `namespace`）を変数に代入・分割代入していない。[仕様]
-- **V-plugin-mods-10**: `$.ui.open` の引数で `focus`・`closeOnEscape`・`holdToasts` に `false` を渡していない（`mods:api/$.ui.open`）。[仕様]
-- **V-plugin-mods-11**: `mods:api/$.state.get`・`mods:api/$.state.set` か `mods:api/atom` を使う mod は、manifest に `types`（`plugin-manifest:fields/types`）を持ち、その指すファイルが存在する。[仕様]
-- **V-plugin-mods-12**: `$.tool.register` に渡した `name` を持つ mod では、そのツールを処理する `tool.call` hook のマッチャーの `tool` が `mcp__<plugin の name>__<name>` である（`mods:api/$.tool.register`）。[仕様]
-- **V-plugin-mods-13**: `$.command.register`・`$.tool.register` に渡す `name` と、`$.ui.open` の `id` は、`^[A-Za-z0-9_-]{1,64}$` に一致する（`mods:limits/name-format`・`mods:api/$.command.register`・`mods:api/$.tool.register`・`mods:api/$.ui.open`）。[仕様]
-- **V-plugin-mods-14**: 生成物に `.claude-plugin/types/` が含まれていない（canon の規律で、公式の仕様ではない）。
-- **V-plugin-mods-15**: `claude plugin validate <dir>` が終了コード0で終わる。[仕様]
+- **V-plugin-mods-01**: `hooks/hooks.json` が存在し、`modules` が配列でパスをちょうど1つ持つ。パスは `hooks.json` からの相対（`mods:files/hooks-json`）。[仕様]
+- **V-plugin-mods-02**: `modules` のパスが指すファイルの拡張子は `mods:files/hooks-module` の `extensions` のいずれかで、ES module（`import`・`export`）として書かれ、`register` をエクスポートする。[仕様]
+- **V-plugin-mods-03**: `.claude-plugin/plugin.json` が存在し、`name` が `claude-` で始まらない（Anthropic 自身のものに見える名前は `claude plugin validate` が失敗にする）。[仕様]
+- **V-plugin-mods-04**: `on` の第1引数は文字列リテラルである。変数や、名前のリストをループして渡す書き方は不可。[仕様]
+- **V-plugin-mods-05**: `on` の第1引数は、`mods:events` の `id`、`'classic.'` + `hook-events:events` の `id`、`'*'`・`'<名前空間>.*'` のワイルドカード、`mods:api` の `<名前空間>.<メソッド>` のいずれかに一致する。[仕様]
+- **V-plugin-mods-06**: 同じ event（同じ matcher を含めて）を matcher なしで2回以上 `on` で登録しない。[仕様]
+- **V-plugin-mods-07**: `telemetry.log`（`mods:events/telemetry.log`）の hook は、matcher に `{ to: 'collector' }` を持つ。[仕様]
+- **V-plugin-mods-08**: `$` を変数に代入・分割代入・計算名で添字しない。mods API の呼び出しは `$.<名前空間>.<メソッド>(…)` の完全形で書く。[仕様]
+- **V-plugin-mods-09**: `register` の中で `on` を宣言し直さない（変数・引数）。[仕様]
+- **V-plugin-mods-10**: import はプラグイン内の相対パスか、`claude-code`（と、テストでは `claude-code/testing`）だけ。動的 `import()`・`require` を使わない。[仕様]
+- **V-plugin-mods-11**: `$` を渡す関数は、hooks module のトップレベルの `function` 宣言である（メソッド・hook の内側で定義した関数・別ファイルのアロー関数は不可）。[仕様]
+- **V-plugin-mods-12**: `$.command.register` の `name` は、`builtin-commands:commands` のどの `id` とも一致しない。[仕様]
+- **V-plugin-mods-13**: コマンド・ツール・サブエージェント種別・ペインの名前、`$.ui.place` の `id`、バックドロップの `scene` は、英数字・`_`・`-` の 64 文字以内（`mods:limits/name-format`）。[仕様]
+- **V-plugin-mods-14**: `$.ui.open` の `focus`・`closeOnEscape`・`holdToasts` は `true` か省略で、`false` を渡さない。[仕様]
+- **V-plugin-mods-15**: `Input` と `Select` は `key` を持ち（`mods:elements/Input`・`mods:elements/Select`）、`Button` は `label` か単一の文字列の子か `key` を持つ。同じツリーの `key` は重複しない。[仕様]
+- **V-plugin-mods-16**: `Box` の `borderStyle` は `mods:elements/Box` の `border_styles` のいずれか。[仕様]
+- **V-plugin-mods-17**: `Button` の `hotkey` は数字1桁か小文字1字。[仕様]
+- **V-plugin-mods-18**: `Markdown` の内容は `children` でなく `text` に渡す（`mods:elements/Markdown`）。[仕様]
+- **V-plugin-mods-19**: `ui.render` が返すツリーは、入れ子 32 段・要素 20,000・`Link` の `href` 2,048 文字・`Svg` の `source` 131,072 文字の上限内（`mods:limits/tree-nesting-depth`・`mods:limits/tree-elements`・`mods:limits/link-href`・`mods:limits/svg-source`）。[仕様]
+- **V-plugin-mods-20**: `$.state` を使う mod は、`PluginState` に値を宣言した型宣言ファイル（`mods:files/types-declaration`）を持ち、manifest の `types` がそれを指す。`atom` の `plugin` と `key` は文字列リテラルで、`const` に代入する。[仕様]
+- **V-plugin-mods-21**: `$.theme.set` の `style` の `fontFamily` は、`sans`・`serif`・`mono`・`cursive`・`code` のどれか1つだけの1要素のリスト。[仕様]
+- **V-plugin-mods-22**: テストファイルは `mods:files/tests` に合う名前で、`test()` を1つ以上持つ。[仕様]
+- **V-plugin-mods-23**: `claude plugin validate <dir>` が `Validation passed` を出力する。[仕様]
 
 ## 7. 品質基準
 
-- **Q-plugin-mods-01**: mod を選んだ理由が、描画・Claude Code 内部のイベントの書き換え・ターンを使わないコマンドのどれかにあり、settings hook・Skill・MCP サーバー・permission ルールで足りる要件に mod を使っていない。[仕様]
-- **Q-plugin-mods-02**: ツール呼び出しを拒否する mod を、確実な制御として扱っていない。コマンド文字列の照合は迂回できるので、確実に止める要件は permission ルールやホスティング側の保護で満たしている。[仕様][知見]
-- **Q-plugin-mods-03**: 拒否・中止を返しうる hook（`mods:events` の `can_block: true`）のうちガードの役目を持つものに `.catch` があり、失敗したときに fail closed になる。[仕様]
-- **Q-plugin-mods-04**: `deny`・`drop`・`tool.call` の `result` の文が、Claude が次に取る行動を示す指示になっている。[仕様]
-- **Q-plugin-mods-05**: `tool.check` で `allow` を返す箇所が要件で正当化されている。ask ルール・`PreToolUse` hook のブロック・auto mode の分類器・（環境によっては）deny ルールを越えることを踏まえている。[仕様]
-- **Q-plugin-mods-06**: 状態の寿命の要件に合う置き場所（module の変数・`$.state`・`$.store`）を選び、`$.store` から `$.state` に写す値は `/clear`・`/resume`・`/branch` のあとにも写し直している。複数のセッションが書く値は、キーを分けるか書く直前に読み直している。[仕様]
-- **Q-plugin-mods-07**: 描画する mod が、描画が出ない場所（VS Code 拡張・`claude -p`・cloud セッション）と、アプリが描けない要素（`mods:elements` の `surfaces` が片方だけのもの）について代わりの出力を持つ。[仕様]
-- **Q-plugin-mods-08**: hook の中で長く待つ処理が mods API 呼び出しの中にあり、自前の promise の待ちで制限時間を使い切って hook が飛ばされる経路が無い。長い処理には `next.signal` を渡している。[仕様]
-- **Q-plugin-mods-09**: リクエストごとに変わる文を `prompt.section`・`prompt.context`・`skill.prompt` で返していない（返すならキャッシュの無効化を受け入れる理由がある）。[仕様]
-- **Q-plugin-mods-10**: mod が届く範囲（ファイル・プロセス・ネットワーク・秘密・Claude のモデル呼び出しによる利用量）が要件に必要な範囲に限られ、`claude plugin validate` の `calls:` の行が要件から説明できる。[仕様]
-- **Q-plugin-mods-11**: 主要な hook に `claude plugin test` のテストがあり、外部への呼び出し（モデル・store・プロセス）を stub している。[仕様]
-- **Q-plugin-mods-12**: 描画が site の幅（`e.props.bodyColumns`）と高さに収まり、terminal では1セル幅の記号を使っている。[仕様][知見]
+- **Q-plugin-mods-01**: mod にする理由が、settings hook・Skill・MCP サーバーでできないこと（描画・独自コマンド・event の書き換え・Claude Code の描画の置き換え）に当たっている。[仕様]
+- **Q-plugin-mods-02**: 配布する mod の README が、呼ぶ mods API と処理する event、必要な Claude Code の版を示し、利用者が `claude plugin validate` の `hooks:`・`calls:` で内容を確かめられる。mod は権限を持つコードなので、信頼できる配布元から入れる前提で説明している。[仕様]
+- **Q-plugin-mods-03**: 呼ぶ mods API と処理する event が、目的に必要な最小限である。[仕様]
+- **Q-plugin-mods-04**: 拒否・ブロックを担う hook に `.catch` があり、失敗時に拒否側へ倒れる。許可を決める判定が、ツールの自己申告（`e.isReadOnly`）だけに頼っていない。[仕様]
+- **Q-plugin-mods-05**: `{ deny }` の理由は、Claude が次の行動に使える指示として書かれている（何が禁止で、代わりに何をするか）。[仕様]
+- **Q-plugin-mods-06**: ハードな遮断が必要な規則を、mod のコマンド文字列の照合だけで担わせていない。permission ルール・ホスト側の保護を併用している。[仕様][知見]
+
+> "It's a safety net, not a permission system. It reads the command text, so $(…), aliases and scripts that call rm get past it. Use permission rules for a hard block."（claude.dev のチュートリアルが Blast Radius について述べた箇所）
+
+- **Q-plugin-mods-07**: 値の寿命に合う置き場を使っている（再読込で失ってよい値だけをモジュール変数に、再読込・`/clear` をまたぐ値は `$.state`、セッションをまたぐ値は `$.store`）。`/clear`・`/resume`・`/branch` の後に `$.store` から `$.state` を読み込み直している。複数セッションが書く値は、項目ごとにキーを分け、書く直前に読み直している。[仕様][知見]
+
+> "Plan for hot reload. Every save runs register and session.start again, so keep data in $.state, not in module variables."
+
+- **Q-plugin-mods-08**: 描画する hook が、何も描かないときに `next(e)` を返し、他の mod のペイン・行・バックドロップを `e.requestId`・`e.props.plugin` で見分けている。[仕様][知見]
+- **Q-plugin-mods-09**: 描画が `e.props`（`bodyColumns` など）から読んだ値に合わせたサイズで、1文字幅の記号を使い、絵文字に頼っていない。[知見]
+- **Q-plugin-mods-10**: アプリの差（VS Code 拡張が無視する props、ターミナルだけの `Raster`・`Image`、Desktop だけの `Shader`）を `e.surface` で分け、描かれない場所の代替（`$.ui.log`・`$.ui.toast`・コマンドの返信）がある。[仕様]
+- **Q-plugin-mods-11**: 長い待ちが `$.ui.ask`・`$.process.run` などの `$` の呼び出しの内側にあり、自前の Promise の待ちで hook の時間制限（10 秒）を超えない。長く動く処理は `next.signal` で止まる。[仕様][知見]
+- **Q-plugin-mods-12**: ユーザーに見せるだけの行（`$.ui.log`・`isTextDisplayOnly`）と、Claude に読ませる文（`context`・`command.run` の `text`・`{ result }`・`{ deny }`）が意図どおりに分かれている。[仕様]
+- **Q-plugin-mods-13**: `claude -p`・Agent SDK で動く mod が、ターンごとにプロンプトを送り続けて終わらない設計になっていない。ユーザーの中断後に拒否された呼び出しは、必要なら `turn.complete` で再試行している。[仕様]
+- **Q-plugin-mods-14**: Desktop のテーマは1回の `$.theme.set` に全部を渡し、`$.theme.clear()` をユーザーが求めたとき以外は呼ばない。[仕様]
+- **Q-plugin-mods-15**: `$.model.*` を呼ぶ mod が、課金されることを前提に、小さいモデル・`maxTokens`・`timeoutMs` を明示し、共通の長い前置きにキャッシュのブレークポイントを置いている。[仕様]
+- **Q-plugin-mods-16**: 描画・タイマー・モデル呼び出しを、スタブと `mock.clock` で `claude plugin test` に載せ、新しい配置は実セッションでも確かめている。[仕様]
+- **Q-plugin-mods-17**: event 名・メソッド・props を、実行中の版の型宣言（`.claude-plugin/types/`）で確かめて書いている。[仕様][知見]
+
+> "Lean on the types Claude Code writes for you."
 
 ## 8. 出典
 
@@ -220,7 +267,6 @@ spec:
 - https://code.claude.com/docs/en/plugins/mods/events.md
 - https://code.claude.com/docs/en/plugins/mods/api.md
 - https://code.claude.com/docs/en/plugins/mods/test.md
-- https://code.claude.com/docs/en/permissions.md
 
 insight:
 

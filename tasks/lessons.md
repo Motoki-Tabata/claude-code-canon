@@ -68,11 +68,6 @@ claude-canon 本体（`.claude/**`・`lib/`・`tools/`・`design/`・`guide/`）
 - 確度: 実物で確認（`canon-build/SKILL.md` に該当の記述が無いことを grep で確かめた）
 - 提案: `canon-build/SKILL.md` 構築2の3に、「違反の原因が canon の検査の誤検出なら、台帳に起票してユーザーに『canon を直す』か『対象の変更を外す』かを尋ねる。canon を直すときは別コミットにし、差分のゲートの提示に載せる」を足す。
 - 再発（run 20261122_132204・build）: 構築2の verify が V1 6件（`specs/`・`tasks/README.md`・`docs/decisions/` の文書の .md）と V6 1件（`tasks/README.md:25` の「変える」の行が、文面の同じ行を差分が別の位置に照合して「変わっていない」と判定）で不合格になり、同じ経路で、手順に無い問いをユーザーに出して canon を直した（canon の commit 7898978。V1 は `.claude/` の外で種別の慣用句を持たない .md を非スキーマにし、V6 は空行で区切る同じまとまりの変更を直したと見なす）。手順に経路が無いまま2回目になった。
-## 2026-10-27 正典に組込みの /design の起動の条件と展開の挙動が無い（run 20261027_111036・plan）
-- 種別: 欠陥修正
-- 何が起きたか: 対象の台帳の論点（/design の起動のしかた）を investigator が正典で確かめようとしたが、`data/builtin-commands.json` は /design を Skill として列挙するだけで、起動の条件と展開の挙動が無かった。公式（artifacts.md「Draft a design canvas」・skills.md「Run a skill」）には「brief からキャンバスを作り Claude Design の artifact として公開する」「メッセージの先頭に置けば実行し、平文の後では実行しない」がある（`work/20261027_111036/investigation/official-check.md` の R1）。
-- 確度: 実物で確認（正典のデータと公式の原文）
-- 提案: `canon-reference` の組込み Skill の説明（`/design` の項）に、展開の結果と「先頭に置くと実行・文中では許可のみ」を出典付きで足す。モデルが起動できるかは公式に記述が無いので、無いことを書く。
 ## 2026-10-27 セッション履歴の分析の対象が20件を超えると、1メッセージでの並列起動が上限で失敗する（run 20261027_111036・plan）
 - 種別: 規律昇華
 - 何が起きたか: 対象の25セッションを `session-analyst` で1件1体として1メッセージで起動したところ、21件目から「Concurrent subagent limit reached（20）」で失敗した。残りの5件は、先に起動した分析が終わるたびに1件ずつ起動した。`interview.md`「過去のセッション履歴の分析」と canon-plan の起動規則は「1つのメッセージで並列に起動」とだけ書き、上限を超えたときの扱いが無い。
@@ -96,18 +91,6 @@ claude-canon 本体（`.claude/**`・`lib/`・`tools/`・`design/`・`guide/`）
 - 確度: 実物で確認（この build セッションの操作）
 - 提案: canon-build の構築3に「1〜2行の機械的な修正はメインが直接直してよい。ただし差し戻しの欄に直した箇所を書く」か「必ず builder」かを決めて書く。行き先は .claude/skills/canon-build/SKILL.md 構築3の3。コミットの文言を直す amend は worktree サブコマンドに足すか、禁じるかを決める。
 - 未決: 直接編集を許す線をどこに引くか（行数か、スクリプトか文書か）
-
-## 2026-11-22 正典に /model の切り替えとプロンプトキャッシュの関係が無い（run 20261122_132204・plan）
-- 種別: 欠陥修正
-- 何が起きたか: 参照元の flow-workflow の「途中で /model を切り替えるとキャッシュが効かず履歴を全部読み直す」を investigator が正典で確かめられず、unverified に残った（work/20261122_132204/investigation/facts.md の unverified C5）。prompt-caching のページは sources.json:85 に登録があるが、本文の索引は selection.md:151 の1行だけ。
-- 確度: 実物で確認
-- 提案: `canon-reference/references/selection.md` のモデル割当の節に、/model の切り替えとキャッシュの関係を公式の原文で足す（公式の確認の結果は同 run の investigation/official-check.md）。
-
-## 2026-11-22 正典に Skill の補助 .md が Skill として扱われないことの明記が無い（run 20261122_132204・plan）
-- 種別: 欠陥修正
-- 何が起きたか: `.claude/skills/<name>/references/*.md` が別の Skill として一覧に載らないことを、investigator が正典で確かめられなかった（facts.md の unverified C2。skills.md:26,229 は補助ファイルの読み方だけ、paths.json:214 は SKILL.md だけを列挙）。
-- 確度: 実物で確認
-- 提案: `canon-reference/references/features/skills.md` の配置の節に、Skill として認識されるのは SKILL.md だけで補助の .md は対象外であることを公式の原文で足す（公式の確認の結果は同 run の investigation/official-check.md）。
 
 ## 2026-11-22 ワーカーの起動規則の run_in_background: false が、この環境の Agent ツールで指定できない（run 20261122_132204・plan）
 - 種別: 欠陥修正
