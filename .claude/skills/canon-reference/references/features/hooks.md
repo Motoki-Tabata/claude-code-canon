@@ -3,111 +3,153 @@ feature: hooks
 sources:
   - https://code.claude.com/docs/en/hooks.md
   - https://code.claude.com/docs/en/hooks-guide.md
-  - https://code.claude.com/docs/en/tools-reference.md
 ---
 
 # Hooks
 
 ## 1. 概要
 
-- Hook は、Claude Code のライフサイクルの決まった時点で自動的に動く、利用者が定義したハンドラーである。ハンドラーはシェルコマンド・HTTP エンドポイント・MCP ツール・LLM へのプロンプト・サブエージェントのどれかにできる（`hook-events:handler-types`）。[仕様]
-- 狙いは決定的な制御である。[仕様]
-  > "which gives you deterministic control: certain actions always happen rather than relying on the LLM to choose to run them."
-- 設定は3段の入れ子になる。イベント（`hook-events:events`）→ matcher group（いつ発火するかの絞り込み）→ ハンドラー（`hooks` 配列の要素）。[仕様]
-- 置き場所は settings の `hooks`（`settings:keys/hooks`。`paths:files/user:~/.claude/settings.json`・`paths:files/project:.claude/settings.json`・`paths:files/local:.claude/settings.local.json`・managed policy settings）、プラグインの `hooks/hooks.json`、skill の frontmatter（`frontmatter:skill/hooks`）、subagent の frontmatter（`frontmatter:subagent/hooks`）である。settings ファイルを直接編集すると、通常はファイル監視が自動で拾う。[仕様]
-- コンテキストへの効き方: Hook の出力のうち Claude のコンテキストに入るのは、`additionalContext`（system reminder として、Hook が発火した位置に差し込まれる）と、`UserPromptSubmit`・`UserPromptExpansion`・`SessionStart`・`PostModelSwitch` で exit 0 のときの平文の stdout だけである。そのほかのイベントでは、stdout は debug log に書かれるだけでトランスクリプトに出ない。`additionalContext`・`systemMessage`・`initialUserMessage`・平文の stdout は、それぞれ 10,000 文字が上限である。超えた分はファイルに保存され、Claude にはパスと先頭 2,000 文字までのプレビューが渡る。[仕様]
+Hook は、Claude Code のライフサイクルの決まった時点で自動的に実行される、ユーザー定義のハンドラーである。ハンドラーはシェルコマンド・HTTP エンドポイント・MCP ツール呼び出し・LLM プロンプト・サブエージェントのいずれか。[仕様]
+
+- **3段の入れ子**: 設定は「イベント → matcher グループ → hook handler」の3段で書く。イベントが発火して matcher が一致すると、イベントの JSON が handler に渡る（command は stdin、http は POST ボディ）。handler は exit code・stdout の JSON・HTTP のレスポンスで結果を返す。[仕様]
+- **コンテキストへの効き方**: hook はモデルの判断を介さず、Claude Code（ハーネス）が毎回実行する。コンテキストに入るのは `additionalContext` と平文 stdout が system reminder になる場合だけで、書かなければ何も入らない。[仕様]
+- **mod との関係**: プラグインが JavaScript の関数として登録する hook は mod の機能で、この機能の対象外。この機能の hook は mod と並んで動く。[仕様]
+- イベントの一覧は `hook-events:events`、handler の type は `hook-events:handler-types`、共通フィールドは `hook-events:handler-common-fields`、入出力は `hook-events:common-input`・`hook-events:common-output`、exit code は `hook-events:exit-codes` が正である。
 
 ## 2. 使う場面・使わない場面
 
-使う場面:
+- **使う**: 例外のない規則をモデルの判断に任せず強制したいとき、ツール実行の前後・ターン終了・セッション開始などに決定論的な処理を挟みたいとき。[知見]
+  > "If you keep adding emphasis to a CLAUDE.md line and Claude still misses it"
 
-- LLM の判断に任せず、必ず起こしたい処理（編集後の整形、保護したファイルの編集のブロック、入力待ちの通知、コンパクション後のコンテキストの再注入、設定変更の監査、ディレクトリ移動時の環境の読み直し、特定の許可プロンプトの自動承認）。[仕様]
-- 判断が要る条件には、`prompt` ハンドラー（入力だけで判断できるとき）または `agent` ハンドラー（コードベースの実際の状態を確かめる必要があるとき）を使う。[仕様]
-- permission mode に関係なく効くポリシー。`PreToolUse` は permission mode の判定より前に、すべての mode（`dontAsk` を含む）で発火する。Hook が `permissionDecision: "deny"` を返すと、`bypassPermissions` mode や `--dangerously-skip-permissions` のときでもツールはブロックされる。[仕様]
-
-使わない場面と、近い機能との違い:
-
-- 変わらない指示や静的なプロジェクトの規約は、Hook ではなく CLAUDE.md に書く（claude-md の機能ファイル）。[仕様]
-  > "For instructions that never change, prefer CLAUDE.md. It loads without running a script and is the standard place for static project conventions."
-- 許可と拒否を確実に強制するには、permission rules を使う（permissions の機能ファイル）。`if` の絞り込みはベストエフォートである。また Hook の `"allow"` は settings の deny rules を越えられない。Hook は制限を強めることはできても、permission rules が許す範囲より緩めることはできない。[仕様]
-  > "Because the `if` filter is best-effort, use the permission system rather than a hook to enforce a hard allow or deny."
-- プロンプトで `@` 参照したファイルはツール呼び出しを経ずに読み込まれるので、`PreToolUse` は発火しない。このパスを止めるには `Read` の deny rule を使う。[仕様]
-- 特定のファイルの変更を、何が書いたかによらず捉えたいときは、`Edit|Write` に matcher を付けた `PostToolUse` ではなく `FileChanged` を使う。Bash や外部のプロセスによる書き換えでは `PostToolUse` は動かない。[仕様]
-- skills は Claude に追加の指示と実行できるコマンドを与え、subagents は分離したコンテキストでタスクを動かし、plugins は拡張をまとめて配る。[仕様]
-- プラグインが JavaScript の関数として登録するフック（画面に描画もできる）は mod であり、plugin-mods の機能ファイルで扱う。本ファイルの Hook は mod と並んで動き続ける。[仕様]
+  の続きは、その行は hook に属する、である。[知見]
+- **使わない**: 好みにすぎないものに hook を置かない。同じ資料が「hooks for things that are only preferences」は消してモデルに任せるよう述べる。[知見]
+- **CLAUDE.md・Rules との違い**: CLAUDE.md は指示で、モデルが従う保証はない。hook は harness が毎回実行する。静的な規約は CLAUDE.md に置く（`additionalContext` は動的な状態向け）。[仕様][知見]
+- **permissions との違い**: hook の `"allow"` は deny ルールを越えられず、`"deny"` は `bypassPermissions` を含む全モードでツールを止める。厳密な許可・拒否の強制は permission システムを使う。`if` フィルタは best-effort である。[仕様]
+- **PreToolUse と近いイベント**: skill の注入コマンドは PreToolUse で発火せず `PreSkillShellCommand` を使う。ユーザーが直接 `/skill名` と打つ経路は `UserPromptExpansion` を使う。ファイルが何によって書き換わったかを問わず反応するには `FileChanged` を使う（`Edit|Write` の matcher は Bash による書き換えを拾わない）。[仕様]
 
 ## 3. 仕様の要約
 
-イベントと matcher:
+### 3.1 設定の置き場所と効く範囲
 
-- イベントごとの発火の時点、matcher の対象、ブロックできるか、イベント固有の入力と出力、使えるハンドラーの種別は `hook-events:events` を見る。ブロックできるかは `can_block` で、exit 2 の効果は `exit2_effect_ja` で引く。[仕様]
-- matcher の評価規則は次のとおりである。[仕様]
-  - `"*"`・`""`・省略は、すべてに一致する。
-  - 英数字・`_`・`-`・空白・`,`・`|` だけの値は、完全一致（`|` か `,` で区切った一覧）として扱う。
-  - それ以外の文字を含む値は、アンカー無しの JavaScript の正規表現として扱う。`Edit.*` は `NotebookEdit` にも一致する。
-  - 大文字と小文字を区別する。
-  - `FileChanged` と `StopFailure` では、完全一致として扱う文字が英数字・`_`・`|` だけに狭まる。
-- matcher に対応しないイベント（`matcher_target` が `null`）に `matcher` を書くと、黙って無視される。[仕様]
-- MCP のツールは `mcp__<server>__<tool>` という名前になる。サーバーのツールを全部対象にするには `mcp__memory__.*` のように `.*` が要る。`mcp__memory` は完全一致として扱われ、どのツールにも一致しない。プラグインに同梱されたサーバーのツールは `mcp__plugin_<plugin-name>_<server-name>__<tool>` になる。[仕様]
-- matcher には括弧の付いたルールの書式ではなく、括弧の無いツール名（`tools:tools` の `id`）を書く。[仕様]
-- ハンドラーの `if` は permission rule の構文（`Bash(git *)`・`Edit(*.ts)`）でツール名と引数を絞る。規則は1つしか書けない。`if` が効くのは `if_supported` が `true` のツールのイベントだけで、ほかのイベントで書くとそのハンドラーは動かない。[仕様]
+[仕様]
 
-ハンドラー:
+| 場所 | 範囲 |
+|---|---|
+| `~/.claude/settings.json` | 自分の全プロジェクト |
+| `.claude/settings.json` | プロジェクト（コミットして共有できる） |
+| `.claude/settings.local.json` | プロジェクト（共有しない） |
+| managed policy settings | 組織全体 |
+| プラグインの `hooks/hooks.json` | プラグインが有効な間 |
+| skill の frontmatter | skill が使われている間 |
+| サブエージェントの frontmatter | そのサブエージェントが動いている間（`Stop` は `SubagentStop` に変換される） |
 
-- すべての種別に共通のフィールドは `hook-events:handler-common-fields` を、種別ごとのフィールドと既定のタイムアウトは `hook-events:handler-types` を見る。どの種別を使えるかはイベントごとに違う（`hook-events:events` の `handler_types`）。`agent` は experimental である。[仕様]
-- 一致したハンドラーはすべて並列に動く。同じハンドラーを複数の settings ファイルに書いても1回しか動かない。設定のレベルをまたいで、Hook の定義は置き換わらずにマージされる。[仕様]
-- `command` ハンドラーは、`args` があれば exec form（シェルを通さず直接起動する）で、無ければ shell form（macOS と Linux では `sh -c`）で動く。パスのプレースホルダー `${CLAUDE_PROJECT_DIR}`・`${CLAUDE_PLUGIN_ROOT}`・`${CLAUDE_PLUGIN_DATA}` はどちらの形でも使え、環境変数としても渡る。[仕様]
-- `async: true` の command ハンドラーはバックグラウンドで動く。決定のフィールドは効かず、結果は次のターンで届く。[仕様]
+- 設定ファイル間では hook が加算でマージされ、置き換えにならない。同じ handler を複数の設定ファイルに書くと1回だけ走る。プラグインや skill の同じ handler は別扱い。
+- 設定ファイル・managed settings・プラグインの hook はサブエージェントの中でも走り、入力に `agent_id`・`agent_type` が入る。
+- `allowManagedHooksOnly`（managed settings）はユーザー・プロジェクト・ローカル・プラグインの hook を止める。`disableAllHooks` は managed の hook を、managed レベルの設定でしか止められない。個別の hook だけを無効化する手段は無く、削除するしかない。
+- 設定ファイルの hook は、対話セッションではワークスペースの信頼ダイアログを承認するまで走らない。`-p`・SDK ではダイアログが出ず信頼済みとして扱うので、信頼していないリポジトリの `.claude/settings.json` の hook が走る。
 
-入力と出力:
+### 3.2 matcher の評価規則
 
-- 入力は、`hook-events:common-input` に、イベント固有の `input_fields` を足したものである。command には stdin で、http には POST の本文で渡る。[仕様]
-- exit code の意味は `hook-events:exit-codes` を見る。要点を挙げる。[仕様]
-  - それだけでブロックできる exit code は 2 だけで、exit 1 は非ブロックのエラーとして処理が進む。
-  - exit 2 のブロックは JSON で覆せない。
-  - exit 0 以外でも、スキーマに合う JSON があれば JSON で決まる。
-- JSON 出力のトップレベルのフィールドは `hook-events:common-output` を、イベント固有のフィールドとその置き場所（`location`）は `hook-events:events` の `decision_fields` を見る。[仕様]
-  - stdout は、`{` で始まり `}` で終わるときだけ JSON として解釈される。
-  - フィールドを誤った階層に置くと（例: `permissionDecision` を `hookSpecificOutput` の外に置く）、エラー無しで無視される。
-- 複数の `PreToolUse` が違う決定を返したときは、`deny` > `defer` > `ask` > `allow` の順で強い方が勝つ。`additionalContext` は全フックの分が Claude に渡る。[仕様]
+[仕様] `matcher` はイベントごとに照合対象が違う（対象は `hook-events:events` の `matcher_target`、値の一覧は `matcher_values`）。評価は matcher の文字で決まる。
 
-有効化と信頼:
+| matcher の値 | 評価 |
+|---|---|
+| `"*"`・`""`・省略 | 全件に一致（そのイベントの発火のたびに走る） |
+| 英数字・`_`・`-`・空白・`,`・`\|` だけ | 完全一致。`\|` または `,`（前後の空白可）で区切った完全一致の列でもよい |
+| それ以外の文字を含む | JavaScript の正規表現（`RegExp.prototype.test`）。アンカーなしで、値のどこかに一致すれば成功 |
 
-- `disableAllHooks`（`settings:keys/disableAllHooks`）ですべての Hook を止められる。ただし managed settings の Hook を止められるのは、managed settings に書いた `disableAllHooks` だけである。個々の Hook だけを無効にする方法は無い。[仕様]
-- `allowManagedHooksOnly`（`settings:keys/allowManagedHooksOnly`）があると、user・project・local・プラグインの Hook はブロックされる。HTTP の Hook は `allowedHttpHookUrls`（`settings:keys/allowedHttpHookUrls`）と `httpHookAllowedEnvVars`（`settings:keys/httpHookAllowedEnvVars`）で制限される。[仕様]
-- 対話セッションでは、workspace trust のダイアログを受け入れるまで、settings ファイルの Hook は動かない。`-p` と SDK のセッションではダイアログが出ず、フォルダーは信頼済みとして扱われる。このため、リポジトリにコミットされた `.claude/settings.json` の Hook がそのまま動く。[仕様]
-- subagent の frontmatter に書いた Hook は、そのサブエージェントが動いている間だけ有効である（`Stop` は `SubagentStop` に変換される）。skill の frontmatter に書いた Hook は、skill を呼んだ後、セッションの終わりまで有効である。[仕様]
+- 正規表現の経路は部分一致で、`Edit.*` は `Edit` にも `NotebookEdit` にも一致する。全体一致が必要なら `^Edit$` と書く。
+- `FileChanged` と `StopFailure` の完全一致の文字集合は狭く、英数字・`_`・`|` だけ。ハイフン・空白・`,` を含めると正規表現の経路になり、区切りは `|` だけ。
+- `FileChanged` の matcher は2つの役を持つ。(1) `|` で区切った各片がワーキングディレクトリのリテラルのファイル名として監視リストに登録される。正規表現は意味を成さず、`*` も `*` という名前のファイルを監視する。(2) 変更されたファイルの basename に対して、通常の matcher 規則でどの hook グループを走らせるかを絞る。動的に決めるグループの matcher は省略する（省略は全一致で、監視リストには何も足さない）。
+- マッチャーを持たないイベント（`hook-events:events` で `matcher_target` が null）に書いた `matcher` は、黙って無視される。
+- **MCP ツール**: 名前は `mcp__<server>__<tool>`。`mcp__memory` のように英数字と `_`・`-` だけの値は完全一致で扱われ、何にも一致しない。サーバーの全ツールには `mcp__memory__.*` と `.*` を付ける。プラグイン同梱の MCP サーバーのツールは `mcp__plugin_<plugin-name>_<server-name>__<tool>` で、素のサーバー名で書いた matcher は一致しない。
+- **プラグインのサブエージェント**: agent type が `my-plugin:reviewer` 形式で、`:` が正規表現の経路に載せる。完全一致には `^my-plugin:reviewer$` と書く。
+- **Monitor**: `PreToolUse`・`PermissionRequest` の `Bash` matcher は Monitor ツールのシェルコマンドにも走るが、`allow` と `updatedInput` は効かない。`Bash|Monitor`・`.*`・matcher 省略なら Monitor の入力を受けて `allow`・`updatedInput` も効く。`PostToolUse` の `Bash` matcher は Monitor では走らない。
+- **モデル切り替え**: `PreModelSwitch`・`PostModelSwitch` は、切り替え先のモデルの canonical name（`[1m]` を除く。エイリアス・日付付き ID・プロバイダー固有 ID は同じ名前に解決される）と照合する。canonical name を決められないとき（例: LLM ゲートウェイだけが知るカスタム ID）は matcher に関係なく全 hook が走るので、ブロックする hook は入力の `to_model` を自分でも確かめる。
+- `SubagentStop` で `agent_type` が空文字になる場合がある（内部エージェント）。agent type を名指しする matcher は空に一致せず、省略・`""`・`"*"`、または空文字に一致する正規表現は一致する。
+
+### 3.3 `if` フィルタ
+
+[仕様] handler の `if`（`hook-events:handler-common-fields/if`）は permission rule 構文で1ルールだけ書き、ツール名と引数をまとめて照合する。
+
+- 評価されるのは `PreToolUse`・`PostToolUse`・`PostToolUseFailure`・`PermissionRequest`・`PermissionDenied`・`PreSkillShellCommand` だけ。それ以外のイベントで `if` を持つ hook は走らない。
+- 複数条件の `&&`・`||`・リストは無い。条件ごとに別の handler を書く。1つの `if` が指せるツールは1つで、`Bash` と `PowerShell` の両方を絞るなら handler を2つ書く。
+- Bash パターンは行頭の `VAR=value` を取り除き、サブコマンドごとに（`&&` で繋いだ各部、`$()`・バッククォートの中も）照合する。コマンド名より多くを指定したパターン（例: `Bash(git push *)`）は、`$()`・バッククォート・`$VAR` を含むコマンドでも hook を走らせる。入力を分解できないときもパターンに関係なく走る。
+- ファイルツールの `dir/**`（例: `Edit(src/**)`）は作業ディレクトリ直下の `src` だけに一致する。どの深さの `src` にも一致させるには `Edit(**/src/**)` と書く。
+- `if` は絞り込みであり、強制の手段ではない。厳密な許可・拒否は permission システムで行う。
+
+### 3.4 handler の type と共通フィールド
+
+[仕様] type は5つ（`hook-events:handler-types`）。共通フィールドは `hook-events:handler-common-fields`。
+
+- `command`: `args` を指定すると shell なしで実行ファイルを直接起動する（exec form）。省略すると shell に渡す（shell form）。パスのプレースホルダー（`${CLAUDE_PROJECT_DIR}`・`${CLAUDE_PLUGIN_ROOT}`・`${CLAUDE_PLUGIN_DATA}`）を使う hook は exec form を優先する。shell form ではプレースホルダーを二重引用符で囲む。exec form の `command` は実行ファイル名またはパスだけで、空白を含む裸の名前に `args` を併記すると起動に失敗する。
+- Windows の exec form では `command` が実体の実行ファイルでなければならず、`.cmd`・`.bat` は shell なしで起動できない。
+- プラグインの hook は exec form でだけ `${user_config.*}` を置換できる。shell form の `command` に書くとエラーで走らない（shell form では `$CLAUDE_PLUGIN_OPTION_<KEY>` 環境変数を読む）。
+- `http`: ヘッダー値の環境変数は `allowedEnvVars` に挙げたものだけが展開される。`allowedHttpHookUrls` が定義されていれば、一致する URL の handler だけが走る。
+- `mcp_tool`: `SessionStart`（起動時）と `Setup` では MCP サーバーがまだ使えないので実行されない（起動時に必要なものは `command` で書く）。判定や結果を変えられるイベントでは、接続中のサーバーを `MCP_TIMEOUT` の範囲で待つ。
+- `prompt`・`agent`: プロンプトに `$ARGUMENTS` で入力 JSON を埋め込む。応答は `{ "ok": true|false, "reason", "impossible" }`。`ok: false` の効果はイベントごとに違う（`Stop`・`SubagentStop` は続行、`PreToolUse` は既定でターンを終える、`PermissionRequest` は何もしない、`PermissionDenied` は効果なし）。より細かい制御が要るときは command hook を使う。agent hook は experimental。
+- `async`: `async: true` の command hook はバックグラウンドで走り、判定（`decision`・`permissionDecision`・`continue`）は効かない。`timeout` も適用されない。出力は次のターンに届く。`asyncRewake` は exit 2 で Claude を起こす。
+- 同じイベントで一致した hook は並列で走る。prompt・agent の hook が12件を超えると、12件まで同時に走り残りは順次。1つが `deny` を返しても同じイベントの他の hook は最後まで走る。
+- 実行ディレクトリが消えているときは、起動時のディレクトリ・プロジェクトルート・ホーム・一時ディレクトリの順に最初に存在するものを使う。
+- `once` は skill の frontmatter の hook だけで有効。
+
+### 3.5 入力と出力
+
+[仕様]
+
+- **共通入力**: `hook-events:common-input`。イベント固有のフィールドは `hook-events:events` の `input_fields`。`model` は `SessionStart` だけが受け取りうる。モデルの変化は `PostModelSwitch` の `to_model` で追う。
+- **JSON 出力**: `hook-events:common-output`。`hookSpecificOutput` は `hookEventName` にイベント名を入れる必要がある。トップレベルに置くべきでないフィールドをトップレベルに置くと、エラーなしで無視される。
+- 判定の型はイベントで違う（置き場所は `hook-events:events` の `decision_fields` の `location`）。(a) トップレベルの `decision: "block"` と `reason`（`UserPromptSubmit`・`UserPromptExpansion`・`PostToolUse`・`PostToolBatch`・`Stop`・`SubagentStop`・`ConfigChange`・`PreCompact` ほか）、(b) `hookSpecificOutput.permissionDecision`（`PreToolUse`・`PreModelSwitch`・`PreSkillShellCommand`）、(c) `hookSpecificOutput.decision.behavior`（`PermissionRequest`）、(d) コンテキストだけ（`SessionStart`・`SubagentStart`・`PostModelSwitch`）、(e) 判定なし。値は `"block"` だけで、許可するときは `decision` を省略する。`PreToolUse` のトップレベルの `decision`/`reason` は非推奨で、`approve`・`block` は `allow`・`deny` に読み替えられる。
+- **書き換え**: `PreToolUse` の `updatedInput`（入力全体を置き換える）、`PermissionRequest` の `decision.updatedInput`、`PostToolUse` の `updatedToolOutput`（Claude が見る結果だけを置き換える。ツールはすでに実行済み）。`UserPromptSubmit` はプロンプトを置き換えられず、`additionalContext` を足せるだけ。複数の `PreToolUse` hook が `updatedInput` を返すと、どれが適用されるかは保証されない。1つのツールの入力を書き換える hook は1つにする。
+- **`additionalContext`**: system reminder として挿入される。複数の hook の値は全て Claude に渡る。1つの値は10,000文字で打ち切られ、超えた分はファイルに保存されてパスとプレビュー（先頭2,000文字）に置き換わる。`additionalContext`・`systemMessage`・`initialUserMessage` と平文 stdout が対象（`PreCompact` の stdout は除く）。事実の叙述として書く。命令調だとプロンプトインジェクションの防御に反応し、ユーザーに見せられてしまうことがある。
+- **平文 stdout がコンテキストになるイベント**: `UserPromptSubmit`・`UserPromptExpansion`・`SessionStart`・`PostModelSwitch`。`PreCompact` では圧縮サマリーへの指示になる。stdout は JSON オブジェクト1つだけを（前後に空白以外を付けずに）出す。シェルの起動スクリプトが echo する行があると JSON として読まれない。
+- **`terminalSequence`**: `/dev/tty` に書けない hook が、デスクトップ通知・ウィンドウタイトル・ベルを出す手段。対話セッションで async でない hook だけで有効。tmux・GNU screen の中ではパススルーの設定が要る。
+- **`CLAUDE_ENV_FILE`**: `SessionStart`・`Setup`・`CwdChanged`・`FileChanged` の hook でだけ使え、Claude が後で実行する Bash コマンドのための `export` を書く。PowerShell で動く hook には無い。追記（`>>`）で他の hook の変数を残す。
+
+### 3.6 exit code と失敗の扱い
+
+[仕様] 分類は `hook-events:exit-codes`。
+
+- **exit 0**: 成功。JSON のフィールドが適用される。
+- **exit 2**: ブロッキングエラー。ブロックできるイベント（`hook-events:events` の `can_block: true`）で操作を止める。理由は stderr（JSON が blocking の判定を返していればその reason）。`PreToolUse` は JSON が `allow` や `continue: false` を返してもブロックされたまま。`PermissionRequest` は exit 2 を判定として読まず、`decision` オブジェクトで拒否する。ブロックできないイベントでの効果は公式の per-event の表に従い、`can_block: false` のイベントでは操作を止めない（`PostToolUse` は stderr が Claude に届く、`SessionStart` などは stderr がユーザーにだけ見える、`Notification`・`Setup`・`InstructionsLoaded` は無視される）。
+- **それ以外**: 非ブロックのエラーで、操作は続行する。**exit 1 は強制の手段ではない**。ポリシーを強制するには exit 2 を使う。
+- **`onFailure: "block"`**: `command`・`http`・`mcp_tool` の hook に付けると、起動失敗・exit 0/2 以外・HTTP エラー・MCP の失敗・タイムアウト・不正な出力を失敗として扱い、そのイベントの exit 2 と同じ効果にする（`PermissionRequest` は deny）。`Stop`・`SubagentStop`・`TaskCompleted`・`TeammateIdle` と、`async`・`asyncRewake` の hook には効かない。`PreToolUse` でタイムアウトした hook は、`onFailure` が無ければブロックしない。
+- `WorktreeCreate`: 非ゼロ exit は全て作成の失敗。`WorktreeRemove`: ディレクトリが残っていれば非ゼロ exit は削除の失敗。`Elicitation`・`ElicitationResult`: exit 0 のときだけ `hookSpecificOutput` が適用される。`StopFailure` のように出力を破棄するイベントは `terminalSequence` 以外を無視する。
+- Windows で Git Bash が無いと、`PreToolUse`・`PermissionRequest`・`PreSkillShellCommand` の shell form の command hook は、`onFailure` 未設定でも 0・2 以外の exit を失敗としてブロックしうる。`shell: "powershell"` を明示し、`onFailure` も明示する。
+- 背景プロセスを起こす hook は、判定を先に出力してから起こし、そのプロセスの stdout・stderr をリダイレクトする。
+
+### 3.7 イベントの要点
+
+[仕様] 全イベントの一覧・matcher・入力・判定のフィールドは `hook-events:events` に従う。判断に要る要点だけを書く。
+
+- 3つの周期: セッション単位（`hook-events:events/SessionStart`・`hook-events:events/SessionEnd`）、ターン単位（`hook-events:events/UserPromptSubmit`・`hook-events:events/Stop`・`hook-events:events/StopFailure`）、エージェントループ内のツール呼び出し単位（`hook-events:events/PreToolUse`・`hook-events:events/PostToolUse`。`EndConversation` はどちらも発火しない）。
+- `PreToolUse` は全権限モードより先に走り、`"deny"` は `bypassPermissions` でも効く。`"allow"` は deny ルールを越えず、`always_ask` のツールや network path の読み取りなどの確認も飛ばせない。`AskUserQuestion`・`ExitPlanMode` を hook で答えるには `"allow"` と `updatedInput` を組み合わせる。`"defer"` は `-p` で、1ターンにツール呼び出しが1つのときだけ効く。
+- `Stop` は連続8回ブロックされると Claude Code が上書きしてターンを終える。`stop_hook_active` を見て、すでに継続中なら exit 0 にする。
+- `UserPromptSubmit` は既定の timeout が30秒で、モデルの処理をブロックする。ユーザーが打っていないターン（スケジュールタスク・バックグラウンドのサブエージェントの報告・他セッションからのメッセージ）でも発火する。タイムアウトした hook の出力は捨てられ、プロンプトはそのまま Claude に届く。
+- `PermissionRequest` は権限確認の直前、`Notification` の `permission_prompt` は約6秒待った後に発火する。
+- `PreSkillShellCommand` は注入コマンドの権限チェックを通ったものだけを受ける。auto モードで承認が要るコマンドは skill の読み込み中に走らず、後でツール呼び出しになれば `PreToolUse` が発火する。1つのスクリプトを両方のイベントに登録する。
+- `SessionEnd` の hook は1.5秒の予算を共有する。
+- `SessionStart` は起動時の `mcp_tool` を実行しない。プラグインの読み込みがセッション開始後に終わると、そのプラグインの hook の context が最初のプロンプトに間に合わないことがある。
 
 ## 4. 設計の指針
 
-- 強制を目的とする Hook は、exit 2 か JSON の決定（`PreToolUse` なら `permissionDecision: "deny"`）でブロックする。exit 1 では止まらない。[仕様]
-  > "If your hook is meant to enforce a policy, use `exit 2`."
-- ポリシーの Hook は、最初の実行で `<hook name> hook error` の通知が出ないことを確かめる。スクリプトのパスを打ち間違えると、ゲートが黙って無効になる。[仕様]
-  > "a mistyped path in `settings.json` leaves the gate silently disabled."
-- タイムアウトした `command`・`http`・`mcp_tool` は `PreToolUse` のツール呼び出しをブロックしない。止まった Hook をゲートとして当てにしない。[仕様]
-- 止められない操作は、Hook と permissions を組み合わせて守る。Hook は制限を強める方向に使い、確実な allow と deny は permission rules に置く。[仕様]
-- 毎回走るイベントの Hook は速くする。`SessionStart` は毎セッション走る。`UserPromptSubmit` はプロンプトごとにモデルの処理を待たせ、既定のタイムアウトは 30 秒である。[仕様]
-- `Stop`・`SubagentStop` で続行させる Hook は、入力の `stop_hook_active` を見て、決して満たされない条件でブロックし続けないようにする。連続して8回続行させると、Claude Code が9回目のブロックを無視してターンを終える。[仕様]
-- ツールの入力を `updatedInput` で書き換える Hook は、1つのツールに1つだけにする。複数あると並列で動き、最後に終わったものが勝つので、結果が決まらない。[仕様]
-- `additionalContext` には命令ではなく事実を書く。帯域外のシステム命令のような文は Claude の prompt injection への防御を起こし、コンテキストとして扱われない。[仕様]
-- resume では、セッション途中のイベントで注入した文脈は Hook を再実行せずに再生されるので、時刻やコミットの SHA が古くなる。最新にしたい値は、resume でも再実行される `SessionStart` で注入する。[仕様]
-- シェルコマンドを調べる Hook は `Bash|PowerShell` に一致させる。Windows で Git Bash が無い環境では、Bash ツール自体が登録されない。[仕様]
-- 失敗を「何も起きなかった」と取り違えない。[知見] の記事は、定期実行の自動化について、読み取りに失敗した情報源を「新着なし」と区別して報告するよう述べている（"Report a failed read as unreadable, never as a quiet day."）。canon はこれを Hook にも当てはめる。ただしこれは canon の規律であり、公式の仕様ではない。具体的には、Hook が依存する外部コマンド（`jq` など）が無いときや、入力を読めないときに、黙って exit 0 で抜けて「異常なし」と同じに見せない。
+- **決定論の要る規則だけ hook にする**: 守らせたいがモデルが外す規則は hook、好みは CLAUDE.md。[知見]
+- **強制するなら止める手段を選ぶ**: 規則を強制する hook は exit 2 か `permissionDecision: "deny"` を使い、起動失敗や timeout でも通したくないなら `onFailure: "block"` を足す。exit 1 や、失敗を通す既定のまま強制のつもりにしない。[仕様]
+- **イベントを正しく選ぶ**: ツール実行前の阻止は `PreToolUse`。実行後の hook は取り消せない。`PostToolUse` で結果を差し替えても副作用は残り、OpenTelemetry は元の出力を記録する。[仕様]
+- **`if`・matcher で絞って起動コストを減らす**: `if` で一致しない呼び出しではプロセスを起こさない。matcher で絞れるイベントは matcher で絞る。[仕様]
+- **同期 hook は速く、長い処理は非同期に**: `UserPromptSubmit` のように毎回モデルの処理をブロックするイベントでは、重い処理を同期で走らせない。長い処理は `async: true` にする。ただし async の hook は判定を返せない。[仕様]
+- **判定を出すスクリプトは1つに**: 同じイベントに複数の hook が一致すると、全部が最後まで走り、`deny` が他の副作用を止めない。副作用のある hook と判定の hook は役割を分ける。1つのツール入力を書き換える hook は1つにする。[仕様]
+- **コンテキストの注入は事実の叙述で**: `additionalContext` は「現在のブランチは…」のような事実で書く。静的な規約は CLAUDE.md に置く。[仕様]
+- **`prompt`・`agent` の hook の使いどころ**: 実ファイルの検査が要らない判定は prompt、要るなら agent（experimental なので本番の強制は command を優先）。[仕様]
+- **信頼境界を意識する**: command hook はユーザーの全権限でシェルを実行する。入力を検証し、変数を引用し、`..` を拒否し、絶対パスを使い、`.env`・`.git/`・鍵を避ける。`-p`・SDK ではリポジトリの `.claude/settings.json` の hook が信頼確認なしで走る。[仕様]
+- **ファイル変更の監査は Bash も含める**: `Edit|Write` だけでは Bash によるファイル変更を拾えない。全変更が要るときは `Stop` で作業ツリーを調べるか、`Bash|PowerShell` も matcher に含めて `git status --porcelain` で調べる。[仕様]
 
 ## 5. 生成の規約
 
-- プロジェクトで共有する Hook は `.claude/settings.json` の `hooks` に書き、スクリプトは `.claude/hooks/` に置く。公式の例はこの配置を使う。[仕様]
-- スクリプトをパスのプレースホルダーで参照するときは exec form（`"args": []` を付ける）にする。shell form で書くときは、プレースホルダーを二重引用符で囲む。[仕様]
-  > "Prefer exec form for any hook that references a path placeholder. In shell form, wrap each placeholder in double quotes."
-- スクリプトは、stdin の JSON を読み、判定し、次のどちらかで返す。2つを混ぜない（公式は1つの Hook でどちらか一方を選ぶよう求めている）。[仕様]
-  - exit 2 と、stderr に書いた理由。
-  - exit 0 と、stdout に出した JSON。
-- JSON は `jq -n` などのエンコーダーで組み立て、文字列の連結で作らない。[仕様]
-- stdout には JSON 以外を書かない。シェルの起動時に何かを出力するプロファイルは、JSON の解釈を壊す。[仕様]
-- macOS と Linux では、スクリプトに実行権限を付ける（`chmod +x`）。[仕様]
-- `once`（`hook-events:handler-common-fields/once`）は skill の frontmatter でだけ、`async`・`asyncRewake`・`args`・`shell` は `command` でだけ書く（`hook-events:handler-types/command` の `fields`）。[仕様]
-
-最小の例（`.claude/settings.json`）。`Bash` の `rm` を含むコマンドの前にだけ、スクリプトを動かす。[仕様]
+- 設定は `hooks` キーの下に、イベント名 → matcher グループの配列 → `hooks` の配列、の3段で書く。プラグインは `hooks/hooks.json` に任意の `description` と `hooks` を書く。[仕様]
+- パスは exec form（`command` に実行ファイル、`args` に引数）と `${CLAUDE_PROJECT_DIR}`・`${CLAUDE_PLUGIN_ROOT}` を使う。引用符の扱いを考えずに済む。[仕様]
+- 強制の hook は `onFailure: "block"` を付け、exit 2 か `deny` で止める。[仕様]（強制の hook に必ず `onFailure` を付けるのは canon の規律で、公式の仕様ではない）
+- 最小の例（`.claude/settings.json` の `PreToolUse` で `rm` を止める）。[仕様]
 
 ```json
 {
@@ -120,7 +162,8 @@ sources:
             "type": "command",
             "if": "Bash(rm *)",
             "command": "${CLAUDE_PROJECT_DIR}/.claude/hooks/block-rm.sh",
-            "args": []
+            "args": [],
+            "onFailure": "block"
           }
         ]
       }
@@ -129,65 +172,77 @@ sources:
 }
 ```
 
-`.claude/hooks/block-rm.sh`。[仕様]
+スクリプトは stdin の JSON を読み、止めるときは stderr に理由を書いて `exit 2` する。判断しないときは `exit 0` で、通常の権限の流れに任せる（何も言わないことは許可ではない）。
 
 ```bash
 #!/bin/bash
-COMMAND=$(jq -r '.tool_input.command')
-
-if echo "$COMMAND" | grep -q 'rm -rf'; then
-  jq -n '{
-    hookSpecificOutput: {
-      hookEventName: "PreToolUse",
-      permissionDecision: "deny",
-      permissionDecisionReason: "Destructive command blocked by hook"
-    }
-  }'
-else
-  exit 0  # no decision; normal permission flow applies
+command=$(jq -r '.tool_input.command')
+if [[ "$command" == rm* ]]; then
+  echo "Blocked: rm commands are not allowed" >&2
+  exit 2
 fi
+exit 0
+```
+
+- JSON で判定を返すなら、exit 0 で `hookSpecificOutput` に `hookEventName` を入れて出す。exit code と JSON はどちらか一方で制御する。[仕様]
+
+```json
+{
+  "hookSpecificOutput": {
+    "hookEventName": "PreToolUse",
+    "permissionDecision": "deny",
+    "permissionDecisionReason": "Destructive command blocked by hook"
+  }
+}
 ```
 
 ## 6. 検証ルール
 
-- **V-hooks-01**: settings の `hooks`（`settings:keys/hooks`）、プラグインの `hooks/hooks.json` の `hooks`、frontmatter の `hooks` のキーは、`hook-events:events` のいずれかの `id` と一致する。[仕様]
-- **V-hooks-02**: 各イベントの値は matcher group の配列で、各 matcher group は配列の `hooks` を持つ。[仕様]
-- **V-hooks-03**: ハンドラーの `type` は、`hook-events:handler-types` のいずれかの `id` と一致する。[仕様]
-- **V-hooks-04**: ハンドラーの `type` は、そのハンドラーを置いたイベントの `hook-events:events` の `handler_types` に含まれる。[仕様]
-- **V-hooks-05**: ハンドラーは、`hook-events:handler-common-fields` と、その `type` の `hook-events:handler-types` の `fields` で `required: true` のフィールドをすべて持つ。[仕様]
-- **V-hooks-06**: ハンドラーのキーは、`hook-events:handler-common-fields` の `id` か、その `type` の `hook-events:handler-types` の `fields` の `id` のどれかである。[仕様]
-- **V-hooks-07**: `matcher` を持つ matcher group は、`matcher_target` が `null` でないイベント（`hook-events:events`）の下にだけある。[仕様]
-- **V-hooks-08**: `if` を持つハンドラーは、`if_supported` が `true` のイベント（`hook-events:events`）の下にだけある。[仕様]
-- **V-hooks-09**: `once`（`hook-events:handler-common-fields/once`）を持つハンドラーは、skill の frontmatter（`frontmatter:skill/hooks`）にだけある。[仕様]
-- **V-hooks-10**: `shell` の値は `"bash"` か `"powershell"` である（`hook-events:handler-types/command`）。[仕様]
-- **V-hooks-11**: ツールのイベント（`hook-events:events` で `if_supported` が `true`）の `matcher` が `mcp__` で始まり、英数字・`_`・`-`・空白・`,`・`|` だけから成るなら、`mcp__` の後に `__` を含む（ツール名まで書いた完全一致になっている）。[仕様]
-- **V-hooks-12**: `args` を持たない `command` ハンドラー（`hook-events:handler-types/command`）の `command` に `${CLAUDE_PROJECT_DIR}`・`${CLAUDE_PLUGIN_ROOT}`・`${CLAUDE_PLUGIN_DATA}` があれば、二重引用符の中にある。[仕様]
-- **V-hooks-13**: プラグインの `command` ハンドラーで `command` に `${user_config.` を含むものは、`args` を持つ。[仕様]
-- **V-hooks-14**: `command` ハンドラー（`hook-events:handler-types/command`）が `${CLAUDE_PROJECT_DIR}/` で始まるパスで参照するスクリプトは、生成物の中でそのパス（プロジェクトのルートからの相対）に存在する。[仕様]
+対象は、設定ファイルの `hooks`、プラグインの `hooks/hooks.json`、skill・サブエージェントの frontmatter の `hooks` の中の hook。
+
+- **V-hooks-01**: `hooks` の直下のキーは `hook-events:events` のいずれかの `id` と一致する。[仕様]
+- **V-hooks-02**: 各 handler の `type` は `hook-events:handler-types` のいずれかの `id` である。[仕様]
+- **V-hooks-03**: 各 handler の `type` は、そのイベントの `hook-events:events` の `supported_handler_types` に含まれる（例: `SessionStart` は `command`・`mcp_tool` だけ、`Setup` は `command` だけ、`PermissionRequest` は `agent` 不可、`PreSkillShellCommand` は `prompt`・`agent` 不可）。[仕様]
+- **V-hooks-04**: 各 handler は、その `type` の `hook-events:handler-types` の `fields` で `required: true` のフィールドを全て持つ（`command` は `command`、`http` は `url`、`mcp_tool` は `server` と `tool`、`prompt`・`agent` は `prompt`）。[仕様]
+- **V-hooks-05**: `matcher` を持たないイベント（`hook-events:events` の `matcher_target` が null）の matcher グループに `matcher` を書かない。書いても黙って無視される。[仕様]
+- **V-hooks-06**: `if` を持つ handler のイベントは `PreToolUse`・`PostToolUse`・`PostToolUseFailure`・`PermissionRequest`・`PermissionDenied`・`PreSkillShellCommand` のいずれかである。それ以外では `if` のある hook は走らない。[仕様]
+- **V-hooks-07**: `if` の値は permission rule 構文の1ルールで、`&&`・`||` を含まない。[仕様]
+- **V-hooks-08**: `once` は skill の frontmatter の hook にだけ書く。設定ファイルとサブエージェントの frontmatter では無視される。[仕様]
+- **V-hooks-09**: `async`・`asyncRewake` は `type: "command"` の handler にだけ書く。[仕様]
+- **V-hooks-10**: `PreSkillShellCommand` の handler は `async`・`asyncRewake` を持たない（async の hook はブロックできない）。[仕様]
+- **V-hooks-11**: `onFailure` は `type` が `command`・`http`・`mcp_tool` の handler にだけ書き、値は `"continue"` か `"block"` である。[仕様]
+- **V-hooks-12**: `onFailure` を `Stop`・`SubagentStop`・`TaskCompleted`・`TeammateIdle` の hook に書かない。`async`・`asyncRewake` の hook にも書かない。効かない。[仕様]
+- **V-hooks-13**: `continueOnBlock` は `type: "prompt"` の handler にだけ書き、値は真偽である。[仕様]
+- **V-hooks-14**: `shell` は `"bash"` か `"powershell"` である。[仕様]
+- **V-hooks-15**: `args` を持つ handler の `command` は、空白を含む裸の名前（パス区切りなし）でない。[仕様]
+- **V-hooks-16**: プラグインの hook で `args` を持たない（shell form の）`command` に `${user_config.` を書かない。[仕様]
+- **V-hooks-17**: `shell: "powershell"` の hook の `command` に、裸の `$CLAUDE_PROJECT_DIR` を書かない（`${CLAUDE_PROJECT_DIR}` か `$env:CLAUDE_PROJECT_DIR` を使う）。[仕様]
+- **V-hooks-18**: MCP ツールの matcher が `mcp__<server>` だけ（`__<tool>` も `.*` も無い）の形でない。完全一致として扱われて何にも一致しない。[仕様]
+- **V-hooks-19**: `http` の handler で `headers` の値が参照する環境変数名は、全て `allowedEnvVars` に含まれる。含まれないものは空文字になる。[仕様]
+- **V-hooks-20**: `timeout` を書くなら正の数値（秒）である。[仕様]
 
 ## 7. 品質基準
 
-- **Q-hooks-01**: ポリシーを強制する Hook が、exit 2 か JSON の決定でブロックし、exit 1 や Hook のタイムアウトに頼っていない。[仕様]
-- **Q-hooks-02**: 確実に守るべき allow と deny が、Hook だけでなく permission rules にも置かれている。Hook の `if` の絞り込みを、境界として当てにしていない。[仕様]
-- **Q-hooks-03**: `matcher` と `if` が目的に要る最小の範囲に絞られている。とくに `PermissionRequest` で自動承認する Hook は、`.*` や空の matcher を使っていない。[仕様]
-- **Q-hooks-04**: `Stop`・`SubagentStop` で続行させる Hook が、`stop_hook_active` を見るなどして、終わらない続行を防いでいる。[仕様]
-- **Q-hooks-05**: `SessionStart`・`UserPromptSubmit`・`MessageDisplay` など、毎回またはユーザーの操作のたびに待たされるイベントの Hook が、速く終わるか、`timeout` を意図して設定している。[仕様]
-- **Q-hooks-06**: `additionalContext` や Claude に渡る stdout が、事実を述べる文で書かれ、10,000 文字に収まっている。変わらない内容は CLAUDE.md に置かれている。[仕様]
-- **Q-hooks-07**: スクリプトが入力を検証し、シェル変数を引用し、パスの `..` を弾き、機密のファイル（`.env`・`.git/`・鍵）を避けている。[仕様]
-- **Q-hooks-08**: シェルコマンドやファイルの変更を調べる Hook が、`Bash|PowerShell` に一致させるか、`FileChanged` や `Stop` での走査を使い、取りこぼす経路を残していない。[仕様]
-- **Q-hooks-09**: 1つのツールについて `updatedInput` を返す Hook が1つだけである。[仕様]
-- **Q-hooks-10**: Hook が依存するコマンドの欠如や入力を読めない状態を、黙って成功と同じに扱っていない。これは canon の規律であり、公式の仕様ではない。[知見]
-- **Q-hooks-11**: 本番の用途で `agent` ハンドラーを使っていない（experimental）。使う場合はその理由がある。[仕様]
-- **Q-hooks-12**: `PostToolUse` の `classifierContext` に、信頼できないツールの出力や第三者の文章を写していない。[仕様]
+- **Q-hooks-01**: hook は、例外のない規則でモデルが外すものに限られているか。好みや、CLAUDE.md の指示で足りるものを hook にしていないか。
+  > "if you have hooks for things that are only preferences, delete them and let Claude decide."
+
+  [知見]
+- **Q-hooks-02**: ポリシーを強制する hook が、失敗・タイムアウトで素通りしない設計か（exit 2 か `deny`、必要なら `onFailure: "block"`）。exit 1 や失敗の握りつぶしで強制のつもりになっていないか。[仕様]
+- **Q-hooks-03**: イベントの選択が目的に合うか。事前に止めるなら `PreToolUse`、事後の通知・整形なら `PostToolUse`（取り消せない）、skill の注入コマンドは `PreSkillShellCommand`、直接の `/skill` は `UserPromptExpansion`、ファイルの外部変更は `FileChanged`。[仕様]
+- **Q-hooks-04**: matcher と `if` が必要以上に広くないか、また `matcher` の評価規則（完全一致か正規表現か、部分一致か）の取り違えで一致しない・一致しすぎになっていないか。[仕様]
+- **Q-hooks-05**: 同期 hook が重くないか。モデルの処理をブロックするイベント（`UserPromptSubmit` など）で重い処理を同期で走らせていないか。長い処理は `async` で、判定が要る処理を `async` にしていないか。[仕様]
+- **Q-hooks-06**: `Stop`・`SubagentStop` の hook が `stop_hook_active` を確認し、解消しない条件で継続し続けないか。[仕様]
+- **Q-hooks-07**: `additionalContext` を事実の叙述で書いているか。静的な規約をコンテキスト注入に使っていないか。[仕様]
+- **Q-hooks-08**: 1つのツール入力を複数の hook が `updatedInput` で書き換えていないか。判定と副作用の hook が分かれているか。[仕様]
+- **Q-hooks-09**: スクリプトが入力を信用せず、変数を引用し、`..` やセンシティブなファイルを扱っていないか。手元の信頼していないリポジトリの hook が `-p` で走る経路を考慮しているか。[仕様]
+- **Q-hooks-10**: hook が permission システムの代わりに厳密な許可・拒否を担っていないか（`if` は best-effort）。ここで「permission システムを優先する」とは、公式が `if` について述べた推奨である。[仕様]
+- **Q-hooks-11**: `agent` hook（experimental）を本番の強制に使っていないか。[仕様]
+- **Q-hooks-12**: hook の置き場所が共有の範囲に合うか。個人のものは `~/.claude/settings.json` か `.claude/settings.local.json`、チームのものは `.claude/settings.json` かプラグイン、組織のものは managed settings。[仕様]
 
 ## 8. 出典
 
-spec:
-
-- https://code.claude.com/docs/en/hooks.md
-- https://code.claude.com/docs/en/hooks-guide.md
-- https://code.claude.com/docs/en/tools-reference.md
-
-insight:
-
-- https://claude.dev/blog/building-effective-agent-automations/
+- spec:
+  - https://code.claude.com/docs/en/hooks.md
+  - https://code.claude.com/docs/en/hooks-guide.md
+- insight:
+  - https://www.anthropic.com/engineering/claude-code-best-practices

@@ -1,39 +1,34 @@
 {
   "id": "tools",
-  "description": "Claude Code の組み込みツールの正規名（permission 規則・サブエージェントの tools・Hook の matcher に書く名前）の一覧。",
+  "description": "Claude Code の組込みツールの一覧",
   "collections": {
     "tools": {
-      "description": "tools-reference 冒頭の表に載る組み込みツール。permission_required は Manual モードで作業ディレクトリ内のパスに対してプロンプトを出すか（表の Permission required 列）。rule_format は specifier の書式を決める permissions:rule-syntax の要素の id で、bare-only は specifier を取らずツール名だけを書けるもの。behavior_anchor は同じページ内の挙動の節。 aliases は公式が別名として今も効くと書く旧名。",
+      "description": "tools-reference の表（Tool・Description・Permission required）の全行。`permission_required` は公式の列の値を原文のまま持つ（Manual モードで作業ディレクトリ内のパスに対して確認が出るか）。`removed: true` は公式が削除済みと明記する行。",
       "complete": true,
-      "complete_basis": "公式の tools-reference 冒頭の表が組み込みツールを全件列挙しており、全部を収めた",
+      "complete_basis": "tools-reference.md の表が組込みツールを全行列挙しており、全行を収めた",
       "stated_total": null,
       "items": [
         {
           "id": "Agent",
-          "permission_required": false,
-          "rule_format": "Agent",
-          "description_ja": "独自のコンテキストウィンドウを持つサブエージェントを起動する。agent teams が有効なとき、name 付きの呼び出しはチームメイトを起動できる",
+          "permission_required": "No",
+          "description_ja": "コンテキストを分けた subagent を起動してタスクを任せる。agent teams が有効なら `name` 付きの呼び出しで teammate を起動でき、fork モードが有効なら会話を引き継ぐ fork も起動できる。",
+          "aliases": [
+            "Task"
+          ],
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
           },
-          "behavior_anchor": "#agent-tool-behavior",
-          "aliases": {
-            "value": [
-              "Task"
-            ],
-            "description_ja": "旧名。settings と agent の定義にある `Task(...)` の参照は別名として今も効く",
-            "source": {
-              "url": "https://code.claude.com/docs/en/sub-agents.md",
-              "anchor": "#restrict-which-subagents-can-be-spawned"
-            }
-          }
+          "aliases_source": {
+            "url": "https://code.claude.com/docs/en/sub-agents.md",
+            "anchor": "#restrict-which-subagents-can-be-spawned"
+          },
+          "aliases_note_ja": "旧称。`Task(...)` の参照は設定と agent 定義の中でエイリアスとして今も使える。"
         },
         {
           "id": "Artifact",
-          "permission_required": true,
-          "rule_format": "bare-only",
-          "description_ja": "HTML または Markdown のファイルを claude.ai 上の artifact として公開する。Pro・Max・Team・Enterprise プランと /login 認証が要る",
+          "permission_required": "Yes",
+          "description_ja": "HTML または Markdown のファイルを claude.ai に artifact（非公開の対話ページ）として公開する。Pro・Max・Ultra・Team・Enterprise のプランと `/login` 認証が前提。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
@@ -41,31 +36,26 @@
         },
         {
           "id": "AskUserQuestion",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "要件の収集や曖昧さの解消のために選択式の質問をする。既定では回答されるまで質問は開いたまま",
+          "permission_required": "No",
+          "description_ja": "要件の収集や曖昧さの解消のために、選択式の質問をユーザーに出す。既定では回答するまで質問は開いたままになる。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
-          },
-          "behavior_anchor": "#askuserquestion-tool-behavior"
+          }
         },
         {
           "id": "Bash",
-          "permission_required": true,
-          "rule_format": "Bash",
-          "description_ja": "シェルコマンドを実行する。組み込みの読み取り専用コマンドはプロンプトなしで実行する",
+          "permission_required": "Yes",
+          "description_ja": "環境でシェルコマンドを実行する。組込みの読み取り専用コマンド群は承認なしで動く。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
-          },
-          "behavior_anchor": "#bash-tool-behavior"
+          }
         },
         {
           "id": "CronCreate",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "現在のセッション内で、繰り返しまたは一回限りのプロンプトを予約する",
+          "permission_required": "No",
+          "description_ja": "現在のセッションの中で、繰り返しまたは1回限りのプロンプトを予約する。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
@@ -73,9 +63,8 @@
         },
         {
           "id": "CronDelete",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "予約したタスクを ID で取り消す",
+          "permission_required": "No",
+          "description_ja": "セッション内の予約タスクを ID で取り消す。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
@@ -83,9 +72,8 @@
         },
         {
           "id": "CronList",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "セッション内の予約タスクを一覧する",
+          "permission_required": "No",
+          "description_ja": "セッション内の予約タスクをすべて一覧する。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
@@ -93,31 +81,26 @@
         },
         {
           "id": "Edit",
-          "permission_required": true,
-          "rule_format": "Edit",
-          "description_ja": "ファイルの特定箇所を文字列置換で編集する",
+          "permission_required": "Yes",
+          "description_ja": "特定のファイルを狙って編集する。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
-          },
-          "behavior_anchor": "#edit-tool-behavior"
+          }
         },
         {
           "id": "EndConversation",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "持続的な悪用入力がある稀な場合などにセッションを終了する。ほかに使えるツールが残る限り deny・ask 規則の対象にならない",
+          "permission_required": "No",
+          "description_ja": "持続的な悪意ある入力があるとき、またはユーザーが頼んで確認したときに、セッションを終了する。権限確認は出ず、他のツールが残っている間は deny/ask ルールでも外せない。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
-          },
-          "behavior_anchor": "#endconversation-tool-behavior"
+          }
         },
         {
           "id": "EnterPlanMode",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "コーディング前に方針を設計するため plan モードに切り替える",
+          "permission_required": "No",
+          "description_ja": "コーディングの前に方針を設計するため、plan モードに切り替える。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
@@ -125,9 +108,9 @@
         },
         {
           "id": "EnterWorktree",
-          "permission_required": true,
-          "rule_format": "bare-only",
-          "description_ja": "隔離した git worktree を作成して移る。path 指定で既存の worktree に移る",
+          "permission_required": "Some worktrees",
+          "description_ja": "分離した git worktree を作って切り替える、または既存の worktree に切り替える。",
+          "permission_note_ja": "一部の worktree でのみ確認が出る。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
@@ -135,9 +118,8 @@
         },
         {
           "id": "ExitPlanMode",
-          "permission_required": true,
-          "rule_format": "bare-only",
-          "description_ja": "計画を承認に出し、plan モードを抜ける",
+          "permission_required": "Yes",
+          "description_ja": "計画を提示して承認を求め、plan モードを抜ける。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
@@ -145,9 +127,9 @@
         },
         {
           "id": "ExitWorktree",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "worktree セッションを抜けて元のディレクトリに戻る",
+          "permission_required": "Yes on v2.1.327 or later, to remove a worktree when Claude Code can't check it or finds work at risk, such as unpushed commits or files that `git status` lists",
+          "description_ja": "worktree セッションを抜けて元のディレクトリに戻る。すでに自分の作業ディレクトリで動く subagent（`isolation: worktree` など）には使えない。`permissions.blockWritesOutsideWorkingDirectories` が有効だと外されるか拒否される。",
+          "permission_note_ja": "worktree を削除する際、Claude Code が安全性を確かめられないとき、または未 push のコミットなど失われる作業が見つかったときに確認が出る。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
@@ -155,31 +137,26 @@
         },
         {
           "id": "Glob",
-          "permission_required": false,
-          "rule_format": "Read",
-          "description_ja": "名前のパターンでファイルを探す。macOS・Linux・WSL では既定のツールセットに含まれない",
+          "permission_required": "No",
+          "description_ja": "パターンでファイルを探す。macOS・Linux・WSL では既定で無い。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
-          },
-          "behavior_anchor": "#glob-tool-behavior"
+          }
         },
         {
           "id": "Grep",
-          "permission_required": false,
-          "rule_format": "Read",
-          "description_ja": "ファイル内容をパターンで検索する（ripgrep 準拠）。macOS・Linux・WSL では既定のツールセットに含まれない",
+          "permission_required": "No",
+          "description_ja": "ファイル内容をパターンで検索する。macOS・Linux・WSL では既定で無い。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
-          },
-          "behavior_anchor": "#grep-tool-behavior"
+          }
         },
         {
           "id": "ListAgents",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "SendMessage で送れる相手（サブエージェント・チームメイト・他のセッション）を一覧する。cross-session messaging が有効なセッションにだけ現れる",
+          "permission_required": "No",
+          "description_ja": "`SendMessage` で連絡できるエージェント（セッション内の subagent・agent team の teammate・手元の他の Claude Code セッションなど）を一覧する。cross-session messaging が有効なセッションにだけ現れる。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
@@ -187,9 +164,26 @@
         },
         {
           "id": "ListMcpResourcesTool",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "接続中の MCP サーバーが公開するリソースを一覧する",
+          "permission_required": "No",
+          "description_ja": "接続中の MCP サーバーが公開するリソースを一覧する（MCP Apps の UI リソースは除く）。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/tools-reference.md",
+            "anchor": ""
+          }
+        },
+        {
+          "id": "ListPlugins",
+          "permission_required": "No",
+          "description_ja": "claude.ai アカウントで有効なプラグインを一覧する。クラウドセッションまたはデスクトップアプリが前提で、サードパーティプロバイダでは使えない。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/tools-reference.md",
+            "anchor": ""
+          }
+        },
+        {
+          "id": "ListSkills",
+          "permission_required": "No",
+          "description_ja": "claude.ai アカウントで有効な skill を一覧する。`ListPlugins` と同じセッションで使える。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
@@ -197,53 +191,53 @@
         },
         {
           "id": "LSP",
-          "permission_required": false,
-          "rule_format": "Read",
-          "description_ja": "言語サーバーによるコードインテリジェンス（定義ジャンプ・参照検索・型エラー報告）",
+          "permission_required": "No",
+          "description_ja": "言語サーバー経由のコード知能（定義へのジャンプ・参照の検索・型エラーと警告の報告）。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
-          },
-          "behavior_anchor": "#lsp-tool-behavior"
+          }
         },
         {
           "id": "Monitor",
-          "permission_required": true,
-          "rule_format": "Bash",
-          "description_ja": "コマンドをバックグラウンドで実行し、出力行をイベントとして Claude に返す。WebSocket も開ける",
+          "permission_required": "Yes",
+          "description_ja": "コマンドをバックグラウンドで実行し、出力の各行を Claude に返す。WebSocket を開いて受信メッセージをイベントとして扱うこともできる。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
-          },
-          "behavior_anchor": "#monitor-tool"
+          }
         },
         {
           "id": "NotebookEdit",
-          "permission_required": true,
-          "rule_format": "Edit",
-          "description_ja": "Jupyter ノートブックのセルを変更する",
+          "permission_required": "Yes",
+          "description_ja": "Jupyter notebook のセルを変更する。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
-          },
-          "behavior_anchor": "#notebookedit-tool-behavior"
+          }
         },
         {
           "id": "PowerShell",
-          "permission_required": true,
-          "rule_format": "PowerShell",
-          "description_ja": "PowerShell コマンドをネイティブに実行する。Linux・macOS・WSL では opt-in",
+          "permission_required": "Yes",
+          "description_ja": "PowerShell コマンドをネイティブに実行する。提供の可否はプラットフォームで決まる。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
-          },
-          "behavior_anchor": "#powershell-tool"
+          }
+        },
+        {
+          "id": "propose_skills",
+          "permission_required": "No",
+          "description_ja": "保存を提案する skill のカードを表示し、claude.ai アカウントへの保存をユーザーに確認する。一部のクラウドセッション（Cowork など）で使える。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/tools-reference.md",
+            "anchor": ""
+          }
         },
         {
           "id": "PushNotification",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "デスクトップ通知（Remote Control 接続時は電話へのプッシュも）を送る",
+          "permission_required": "No",
+          "description_ja": "ローカルセッションではデスクトップ通知を、Remote Control またはクラウドセッションではスマートフォンへのプッシュ通知を送る。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
@@ -251,20 +245,17 @@
         },
         {
           "id": "Read",
-          "permission_required": false,
-          "rule_format": "Read",
-          "description_ja": "ファイルの内容を読む",
+          "permission_required": "No",
+          "description_ja": "ファイルの内容を読む（画像・PDF・Jupyter notebook も扱う）。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
-          },
-          "behavior_anchor": "#read-tool-behavior"
+          }
         },
         {
           "id": "ReadMcpResourceTool",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "URI を指定して MCP リソースを読む",
+          "permission_required": "No",
+          "description_ja": "URI を指定して MCP リソースを1つ読む。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
@@ -272,9 +263,18 @@
         },
         {
           "id": "RemoteTrigger",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "claude.ai 上の Routines を作成・更新・実行・一覧する。/schedule の実体",
+          "permission_required": "Some actions",
+          "description_ja": "claude.ai 上のクラウド予約タスク（旧称 routines）を作成・更新・実行・一覧する。`/schedule` コマンドの実体。",
+          "permission_note_ja": "一部の操作（タスクの作成・変更・実行）で確認が出る。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/tools-reference.md",
+            "anchor": ""
+          }
+        },
+        {
+          "id": "REPL",
+          "permission_required": "No",
+          "description_ja": "Code Mode で Claude が書く JavaScript を実行する。Code Mode が有効なときだけ使える。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
@@ -282,9 +282,8 @@
         },
         {
           "id": "ReportFindings",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "コードレビューの指摘を構造化した一覧として報告する",
+          "permission_required": "No",
+          "description_ja": "コードレビューの指摘を、ファイル・要約・失敗シナリオを持つ構造化リストとして報告し、Claude Code に描画させる。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
@@ -292,9 +291,26 @@
         },
         {
           "id": "ScheduleWakeup",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "自己ペースの /loop の次の反復の時刻を決め直す",
+          "permission_required": "No",
+          "description_ja": "自己ペースの `/loop` の次の反復を、1分から1時間先の範囲で再予約する。Claude が各反復の終わりに呼ぶもので、ユーザーは直接呼ばない。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/tools-reference.md",
+            "anchor": ""
+          }
+        },
+        {
+          "id": "SearchPlugins",
+          "permission_required": "No",
+          "description_ja": "claude.ai のプラグインカタログを検索する。`ListPlugins` と同じセッションで使える。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/tools-reference.md",
+            "anchor": ""
+          }
+        },
+        {
+          "id": "SearchSkills",
+          "permission_required": "No",
+          "description_ja": "claude.ai の skill を検索する。`ListPlugins` と同じセッションで使える。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
@@ -302,20 +318,17 @@
         },
         {
           "id": "SendFeedback",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "Claude Code についてのフィードバック報告を下書きし、ユーザーの確認待ちとして手元に置く",
+          "permission_required": "No",
+          "description_ja": "Claude Code へのフィードバック報告（製品の問題や Claude 自身の挙動）を下書きし、手元のキューに入れる。ユーザーが送ると選ぶまで何も送信しない。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
-          },
-          "behavior_anchor": "#sendfeedback-tool-behavior"
+          }
         },
         {
           "id": "SendMessage",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "別のエージェント（チームメイト・再開するサブエージェント・自分の他のセッション）にメッセージを送る",
+          "permission_required": "No",
+          "description_ja": "別のエージェント（agent team の teammate・再開する subagent・他の Claude Code セッション）にメッセージを送る。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
@@ -323,9 +336,8 @@
         },
         {
           "id": "SendUserFile",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "セッションからユーザーの端末へファイルを送る。Remote Control 接続時かクラウドセッションで使える",
+          "permission_required": "No",
+          "description_ja": "セッションで作ったファイル（レポート・図・スクリーンショットなど）を、任意のキャプション付きでユーザーの端末に送る。Remote Control クライアントが接続中か、クラウドセッションで使える。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
@@ -333,9 +345,8 @@
         },
         {
           "id": "ShareOnboardingGuide",
-          "permission_required": true,
-          "rule_format": "bare-only",
-          "description_ja": "ONBOARDING.md をアップロードして共有リンクを返す。/team-onboarding から呼ばれる",
+          "permission_required": "No",
+          "description_ja": "`ONBOARDING.md` をアップロードし、チームメイトが Claude Code で開ける共有リンクを返す。`/team-onboarding` から呼ばれる。claude.ai の Team・Enterprise 契約者向け。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
@@ -343,9 +354,9 @@
         },
         {
           "id": "Skill",
-          "permission_required": true,
-          "rule_format": "Skill",
-          "description_ja": "メインの会話の中で skill を実行する",
+          "permission_required": "Some skills",
+          "description_ja": "メイン会話の中で skill を実行する。`allowed-tools`・`disallowed-tools`・`hooks` を宣言する skill や MCP サーバー由来の skill では確認が出ることがある。",
+          "permission_note_ja": "`allowed-tools` などを宣言する一部の skill で確認が出る。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
@@ -353,9 +364,26 @@
         },
         {
           "id": "SubagentHandback",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "サブエージェントの最終報告を、その結果を受け取る会話に渡す。auto モードでローカル実行のサブエージェント（fork を除く）にだけ与えられる",
+          "permission_required": "No",
+          "description_ja": "subagent の最終報告を、その結果を受け取る会話に渡す。auto モードで、Agent ツールがローカルで動かす subagent（fork を除く）にだけ提供される。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/tools-reference.md",
+            "anchor": ""
+          }
+        },
+        {
+          "id": "SuggestPluginInstall",
+          "permission_required": "No",
+          "description_ja": "追加できるプラグインの提案カードを表示する。`ListPlugins` と同じセッションで使える。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/tools-reference.md",
+            "anchor": ""
+          }
+        },
+        {
+          "id": "SuggestSkills",
+          "permission_required": "No",
+          "description_ja": "追加できる claude.ai skill の提案カードを表示する。`ListPlugins` と同じセッションで使える。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
@@ -363,42 +391,36 @@
         },
         {
           "id": "TaskCreate",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "タスクリストに新しいタスクを作る。既定で使えるモデルが限られる",
+          "permission_required": "No",
+          "description_ja": "タスクリストに新しいタスクを作る。既定では特定のモデルにだけ提供され、他のモデルではオプトインが要る。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
-          },
-          "behavior_anchor": "#task-tool-availability"
+          }
         },
         {
           "id": "TaskGet",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "特定のタスクの詳細を取得する。既定で使えるモデルが限られる",
+          "permission_required": "No",
+          "description_ja": "特定のタスクの詳細を取得する。提供条件は `TaskCreate` と同じ。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
-          },
-          "behavior_anchor": "#task-tool-availability"
+          }
         },
         {
           "id": "TaskList",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "タスクを状態つきで一覧する。既定で使えるモデルが限られる",
+          "permission_required": "No",
+          "description_ja": "全タスクとその状態を一覧する。提供条件は `TaskCreate` と同じ。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
-          },
-          "behavior_anchor": "#task-tool-availability"
+          }
         },
         {
           "id": "TaskOutput",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "バックグラウンドタスクの出力を取得する。非推奨で、タスクの出力ファイルを Read で読む方式に置き換わった",
+          "permission_required": "No",
+          "description_ja": "バックグラウンドタスクの出力を取得していたツール。現在は削除済みで、Claude は出力ファイルを `Read` で読む。",
+          "removed": true,
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
@@ -406,9 +428,8 @@
         },
         {
           "id": "TaskStop",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "実行中のバックグラウンドタスクを ID で止める。チームメイトや名前付きバックグラウンドエージェントも止められる",
+          "permission_required": "No",
+          "description_ja": "実行中のバックグラウンドタスクを ID で止める。agent team の teammate や名前付きのバックグラウンドエージェントも、ID または名前で止められる。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
@@ -416,31 +437,26 @@
         },
         {
           "id": "TaskUpdate",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "タスクの状態・依存・詳細を更新、または削除する。既定で使えるモデルが限られる",
+          "permission_required": "No",
+          "description_ja": "タスクの状態・依存関係・詳細を更新する、またはタスクを削除する。提供条件は `TaskCreate` と同じ。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
-          },
-          "behavior_anchor": "#task-tool-availability"
+          }
         },
         {
           "id": "TodoWrite",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "セッションのタスクチェックリストを管理する。既定では無効で、Task 系ツールに置き換わっている",
+          "permission_required": "No",
+          "description_ja": "セッションのタスクチェックリストを管理する。`TaskCreate` 系に置き換わって既定では無効で、`CLAUDE_CODE_ENABLE_TASKS=0` で戻せる。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
-          },
-          "behavior_anchor": "#task-tool-availability"
+          }
         },
         {
           "id": "ToolSearch",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "tool search が有効なとき、遅延ロードされたツールを検索して読み込む",
+          "permission_required": "No",
+          "description_ja": "tool search が有効なとき、遅延ロードされたツールを検索して読み込む。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
@@ -448,9 +464,8 @@
         },
         {
           "id": "WaitForMcpServers",
-          "permission_required": false,
-          "rule_format": "bare-only",
-          "description_ja": "バックグラウンドで接続中の MCP サーバーを待つ。tool search が無効なときだけ現れる",
+          "permission_required": "No",
+          "description_ja": "バックグラウンドで接続中の MCP サーバーを待つ。tool search が無効なときだけ現れる（有効なときは `ToolSearch` が待つ）。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
@@ -458,31 +473,26 @@
         },
         {
           "id": "WebFetch",
-          "permission_required": true,
-          "rule_format": "WebFetch",
-          "description_ja": "指定した URL の内容を取得する",
+          "permission_required": "Yes",
+          "description_ja": "指定した URL の内容を取得する。ページ本文は別のモデル呼び出しが読み、質問への答えを返す。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
-          },
-          "behavior_anchor": "#webfetch-tool-behavior"
+          }
         },
         {
           "id": "WebSearch",
-          "permission_required": true,
-          "rule_format": "WebSearch",
-          "description_ja": "Web 検索を行う",
+          "permission_required": "Yes",
+          "description_ja": "Web 検索を行う。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
-          },
-          "behavior_anchor": "#websearch-tool-behavior"
+          }
         },
         {
           "id": "Workflow",
-          "permission_required": true,
-          "rule_format": "bare-only",
-          "description_ja": "多数のサブエージェントをバックグラウンドで束ねる動的ワークフローのスクリプトを実行し、まとめた結果を返す",
+          "permission_required": "Yes",
+          "description_ja": "動的 workflow（多数の subagent をバックグラウンドで編成し、統合した1つの結果を返すスクリプト）を実行する。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
@@ -490,14 +500,12 @@
         },
         {
           "id": "Write",
-          "permission_required": true,
-          "rule_format": "Edit",
-          "description_ja": "ファイルを作成または上書きする",
+          "permission_required": "Yes",
+          "description_ja": "ファイルを新規作成する、または上書きする。",
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": ""
-          },
-          "behavior_anchor": "#write-tool-behavior"
+          }
         }
       ]
     }

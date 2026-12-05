@@ -44,7 +44,7 @@ describe('V3 tools/ツール名', () => {
     assert.deepEqual(v, []);
   });
 
-  test('括弧付きの指定（Bash(git:*)・Agent(worker)）は括弧の前の名前で照合する（V-subagents-08）', () => {
+  test('括弧付きの指定（Bash(git:*)・Agent(worker)）は括弧の前の名前で照合する（V-subagents-17）', () => {
     assert.deepEqual(checkV3(agent('Bash(git:*) Agent(worker)')), []);
     assert.deepEqual(checkV3(agent('Read, Bash(git log *), Bash(npm run test)')), [], '括弧の中の空白で区切らない');
     const v = checkV3(agent('Bogus(x)'));

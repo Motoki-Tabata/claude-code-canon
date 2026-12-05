@@ -442,7 +442,7 @@ test('検出器の素振り: 存在しない節・ID・data の要素・ファ�
     assert.ok(refs.length > 0, `${line} を参照として抜き出せない`);
     assert.ok(refs.some((r) => resolveReferenceRef(r, index) !== null), `${line} の不在を見逃した`);
   }
-  const good = extractReferenceRefs('`canon-reference/references/features/skills.md` §4・V-skills-18・`tools:tools/Read`', index);
+  const good = extractReferenceRefs('`canon-reference/references/features/skills.md` §4・V-skills-13・`tools:tools/Read`', index);
   assert.deepEqual(good.map((r) => resolveReferenceRef(r, index)).filter(Boolean), []);
   assert.deepEqual(extractReferenceRefs('`generation/references/skills.md` §4', index), [], '工程側の同名ファイルを正典と取り違えない');
 });

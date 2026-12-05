@@ -1,11 +1,11 @@
 {
   "id": "paths",
-  "description": "Claude Code が読むカスタマイズのファイルとディレクトリの配置を、スコープごとに並べた一覧",
+  "description": "Claude Code が読むカスタマイズのファイルとディレクトリの配置パスの一覧",
   "collections": {
     "files": {
-      "description": "配置パス1つが1要素。commit はプロジェクトのリポジトリ（plugin スコープはプラグインのリポジトリ）にコミットする前提かを表す。path の <name>・<subdir>・<project> は置き換える部分、* は任意のファイル名。managed の path は os_paths か managed settings directory からの相対で、location がその区別を表す。plugin の path はプラグインのルートからの相対",
+      "description": "配置パス1つが1要素。id は <scope>:<path>。path の <name>・<subdir>・<project> は置き換える部分、* は任意のファイル名、末尾が / のものはディレクトリ。commit はそのリポジトリ（plugin スコープはプラグインのリポジトリ）にコミットして共有する前提かを表す。managed の配置は location（os_paths か managed-settings-dir）で基準を表す。plugin の path はプラグインのルートからの相対。feature は中身の書式を持つ機能ファイル名で、selection は選定ガイドで選択肢として扱うもの、out-of-scope は扱わないもの",
       "complete": false,
-      "complete_basis": "公式が全件を列挙していない。claude-directory の File reference 表の全行をスコープごとに展開し、memory・sub-agents・skills・output-styles・plugins/components に明記された配置（CLAUDE.local.md・AGENTS.md・managed・plugin の配置など）を足した。--add-dir のディレクトリ、サブディレクトリの .claude/skills などの入れ子の配置、managed-mcp.json などの管理系のファイル、~/.claude のアプリケーションデータは収めていない",
+      "complete_basis": "公式が全件を一つの表で列挙していない。claude-directory の File reference 表の全行をスコープごとに展開し、memory・skills・sub-agents・output-styles・settings・managed-settings・plugins の各ページに明記された配置を足した。--add-dir のディレクトリ、入れ子のディレクトリの .claude/skills などの探索で見つかる配置の全形、~/.claude のアプリケーションデータは収めていない",
       "stated_total": null,
       "items": [
         {
@@ -15,34 +15,12 @@
           "scope": "project",
           "commit": true,
           "feature": "claude-md",
-          "description_ja": "プロジェクトの指示。作業ディレクトリとその上位にあるものは起動時に毎セッション読み込まれる。チームで共有する",
-          "recommended_max_lines": {
-            "value": 200,
-            "note_ja": "推奨の目安。超えるとコンテキストを多く使い、従われにくくなる",
-            "source": {
-              "url": "https://code.claude.com/docs/en/memory.md",
-              "anchor": "#write-effective-instructions"
-            }
-          },
-          "max_load_size": {
-            "value": "4 MiB",
-            "note_ja": "これ以下なら全文を読み込み、超えるファイルは読み込まない",
-            "source": {
-              "url": "https://code.claude.com/docs/en/memory.md",
-              "anchor": "#how-it-works"
-            }
-          },
-          "import_max_depth": {
-            "value": 4,
-            "note_ja": "@path の import の再帰の最大の深さ（hops）",
-            "source": {
-              "url": "https://code.claude.com/docs/en/memory.md",
-              "anchor": "#import-additional-files"
-            }
-          },
+          "load_timing": "launch",
+          "description_ja": "プロジェクトルートの CLAUDE.md。チームで共有するプロジェクト指示。作業ディレクトリとその上位ディレクトリにある CLAUDE.md は起動時にすべて連結して読み込まれる（ルート側が先、作業ディレクトリ側が後）。",
+          "limits_ja": "4 MiB 以下なら全文が読み込まれる。4 MiB を超えるファイルは全体がスキップされる。公式は 1 ファイル 200 行未満を目安にする。",
           "source": {
-            "url": "https://code.claude.com/docs/en/claude-directory.md",
-            "anchor": "#file-reference"
+            "url": "https://code.claude.com/docs/en/memory.md",
+            "anchor": "#choose-where-to-put-claude-md-files"
           }
         },
         {
@@ -52,34 +30,12 @@
           "scope": "project",
           "commit": true,
           "feature": "claude-md",
-          "description_ja": "プロジェクトの指示の別の置き場所。./CLAUDE.md と同じ扱い",
-          "recommended_max_lines": {
-            "value": 200,
-            "note_ja": "推奨の目安。超えるとコンテキストを多く使い、従われにくくなる",
-            "source": {
-              "url": "https://code.claude.com/docs/en/memory.md",
-              "anchor": "#write-effective-instructions"
-            }
-          },
-          "max_load_size": {
-            "value": "4 MiB",
-            "note_ja": "これ以下なら全文を読み込み、超えるファイルは読み込まない",
-            "source": {
-              "url": "https://code.claude.com/docs/en/memory.md",
-              "anchor": "#how-it-works"
-            }
-          },
-          "import_max_depth": {
-            "value": 4,
-            "note_ja": "@path の import の再帰の最大の深さ（hops）",
-            "source": {
-              "url": "https://code.claude.com/docs/en/memory.md",
-              "anchor": "#import-additional-files"
-            }
-          },
+          "load_timing": "launch",
+          "description_ja": "プロジェクト CLAUDE.md の代替の置き場。./CLAUDE.md と同じ役割で、どちらにも置ける。AGENTS.md を読むかどうかの判定では CLAUDE.md として数える。",
+          "limits_ja": "4 MiB を超えるとスキップされる。",
           "source": {
             "url": "https://code.claude.com/docs/en/memory.md",
-            "anchor": "#choose-where-to-put-claude-md-files"
+            "anchor": "#set-up-a-project-claude-md"
           }
         },
         {
@@ -89,34 +45,12 @@
           "scope": "project",
           "commit": true,
           "feature": "claude-md",
-          "description_ja": "作業ディレクトリ配下のサブディレクトリの CLAUDE.md。起動時には読まれず、Claude がそのサブディレクトリのファイルを読み書き・編集したときに読み込まれる",
-          "recommended_max_lines": {
-            "value": 200,
-            "note_ja": "推奨の目安。超えるとコンテキストを多く使い、従われにくくなる",
-            "source": {
-              "url": "https://code.claude.com/docs/en/memory.md",
-              "anchor": "#write-effective-instructions"
-            }
-          },
-          "max_load_size": {
-            "value": "4 MiB",
-            "note_ja": "これ以下なら全文を読み込み、超えるファイルは読み込まない",
-            "source": {
-              "url": "https://code.claude.com/docs/en/memory.md",
-              "anchor": "#how-it-works"
-            }
-          },
-          "import_max_depth": {
-            "value": 4,
-            "note_ja": "@path の import の再帰の最大の深さ（hops）",
-            "source": {
-              "url": "https://code.claude.com/docs/en/memory.md",
-              "anchor": "#import-additional-files"
-            }
-          },
+          "load_timing": "on-demand",
+          "description_ja": "作業ディレクトリの下位ディレクトリにある CLAUDE.md。起動時には読み込まず、Claude がそのディレクトリのファイルを Read・Write・Edit したとき（単一ファイルへの cat・head のように読み取りと数えられる Bash を含む）に1度読み込まれる。/context all の Memory files には出ない。",
+          "limits_ja": "オンデマンド読み込みのファイルには1ファイルごとの上限がある。200K コンテキストは 40,000 文字、1M コンテキストは Claude Opus 4.6・Claude Sonnet 4.6 で 200,000 文字、それ以降のモデルで 150,000 文字。超えると先頭だけが渡され、末尾に残りを Read で読むよう促す注記が付く。",
           "source": {
             "url": "https://code.claude.com/docs/en/memory.md",
-            "anchor": "#how-claude-md-files-load"
+            "anchor": "#claude-ignores-the-end-of-my-subdirectory-claude-md"
           }
         },
         {
@@ -126,7 +60,9 @@
           "scope": "project",
           "commit": true,
           "feature": "claude-md",
-          "description_ja": "他のコーディングエージェント向けのプロジェクト指示。既定では作業ディレクトリとその上位に CLAUDE.md・.claude/CLAUDE.md・CLAUDE.local.md が無いときに CLAUDE.md の代わりに読まれる",
+          "load_timing": "launch",
+          "description_ja": "他のコーディングエージェントと共有するプロジェクト指示。既定（Project instructions が claude-md-or-agents-md）では、作業ディレクトリとその上位に CLAUDE.md・.claude/CLAUDE.md・CLAUDE.local.md が1つも無いときだけ読まれる。CLAUDE.md から @AGENTS.md で import すれば常に読める。",
+          "limits_ja": "読み込みの条件と切り替えは data ではなく機能ファイルの本文を正とする。",
           "source": {
             "url": "https://code.claude.com/docs/en/memory.md",
             "anchor": "#when-claude-code-reads-agents-md"
@@ -139,7 +75,9 @@
           "scope": "project",
           "commit": true,
           "feature": "claude-md",
-          "description_ja": "AGENTS.md の別の置き場所。AGENTS.md と同じ条件で起動時に読まれる",
+          "load_timing": "launch",
+          "description_ja": "AGENTS.md の置き場の1つ。CLAUDE.md が無いとき、作業ディレクトリとその上位の AGENTS.md と .claude/AGENTS.md が起動時に読まれる。",
+          "limits_ja": null,
           "source": {
             "url": "https://code.claude.com/docs/en/memory.md",
             "anchor": "#when-claude-code-reads-agents-md"
@@ -152,36 +90,102 @@
           "scope": "project",
           "commit": true,
           "feature": "claude-md",
-          "description_ja": "サブディレクトリの AGENTS.md。AGENTS.md を読む条件のもとで、Claude がそのサブディレクトリのファイルを Read したとき、そこに CLAUDE.md 類が無ければ読まれる",
+          "load_timing": "on-demand",
+          "description_ja": "下位ディレクトリの AGENTS.md。Claude がそのディレクトリのファイルを Read で開き、かつそのディレクトリに3種の CLAUDE.md（CLAUDE.md・.claude/CLAUDE.md・CLAUDE.local.md）が無いときに読まれる。",
+          "limits_ja": null,
           "source": {
             "url": "https://code.claude.com/docs/en/memory.md",
             "anchor": "#when-claude-code-reads-agents-md"
           }
         },
         {
-          "id": "project:.claude/rules/*.md",
-          "path": ".claude/rules/*.md",
+          "id": "local:CLAUDE.local.md",
+          "path": "CLAUDE.local.md",
           "kind": "file",
-          "scope": "project",
-          "commit": true,
-          "feature": "rules",
-          "description_ja": "トピックごとの指示。paths frontmatter で対象ファイルに絞れる。サブディレクトリも再帰的に探索される",
+          "scope": "local",
+          "commit": false,
+          "feature": "claude-md",
+          "load_timing": "launch",
+          "description_ja": "プロジェクトルートの個人用の指示。CLAUDE.md と同じ扱いで一緒に読み込まれ、同じディレクトリでは CLAUDE.md の後に追加される。手で作り、.gitignore に追加する。worktree ごとに別のファイルになるので、worktree 間で共有したい個人の指示は ~/ のファイルを import する。AGENTS.md を読むかどうかの判定では CLAUDE.md と同じく数える。",
+          "limits_ja": "4 MiB を超えるとスキップされる。--setting-sources から local を外すと、追加ディレクトリの CLAUDE.local.md は読まれない。",
           "source": {
-            "url": "https://code.claude.com/docs/en/claude-directory.md",
-            "anchor": "#file-reference"
+            "url": "https://code.claude.com/docs/en/memory.md",
+            "anchor": "#import-additional-files"
           }
         },
         {
-          "id": "project:.claude/settings.json",
-          "path": ".claude/settings.json",
+          "id": "local:<subdir>/CLAUDE.local.md",
+          "path": "<subdir>/CLAUDE.local.md",
           "kind": "file",
-          "scope": "project",
-          "commit": true,
-          "feature": "settings",
-          "description_ja": "チームで共有する設定（permissions・hooks・env・モデルの既定など）",
+          "scope": "local",
+          "commit": false,
+          "feature": "claude-md",
+          "load_timing": "on-demand",
+          "description_ja": "下位ディレクトリの CLAUDE.local.md。下位ディレクトリの CLAUDE.md と同じく、そのディレクトリのファイルを Claude が扱ったときにオンデマンドで読み込まれる。",
+          "limits_ja": "下位ディレクトリの CLAUDE.md と同じ1ファイルごとの上限（200K コンテキスト 40,000 文字など）が掛かる。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/memory.md",
+            "anchor": "#how-claude-md-files-load"
+          }
+        },
+        {
+          "id": "user:~/.claude/CLAUDE.md",
+          "path": "~/.claude/CLAUDE.md",
+          "kind": "file",
+          "scope": "user",
+          "commit": false,
+          "feature": "claude-md",
+          "load_timing": "launch",
+          "description_ja": "全プロジェクト共通の個人の指示。プロジェクトの CLAUDE.md より前に読み込まれる（プロジェクトの指示のほうが文脈の後ろに来る）。両者が矛盾すると、Claude はどちらにも従いうる。AGENTS.md を読むかどうかの判定では数えず、AGENTS.md と並んで読み込まれ続ける。",
+          "limits_ja": "4 MiB を超えるとスキップされる。ここからの import は外部 import の承認ダイアログを出さずに読まれる（Cowork を除く）。",
           "source": {
             "url": "https://code.claude.com/docs/en/claude-directory.md",
-            "anchor": "#file-reference"
+            "anchor": "#explore-the-directory"
+          }
+        },
+        {
+          "id": "user:~/.claude/projects/<project>/memory/",
+          "path": "~/.claude/projects/<project>/memory/",
+          "kind": "dir",
+          "scope": "user",
+          "commit": false,
+          "feature": "claude-md",
+          "load_timing": "launch",
+          "description_ja": "auto memory の保存先。プロジェクトごとに1つ。<project> は git リポジトリから決まるので、同じリポジトリの worktree とサブディレクトリは1つの memory ディレクトリを共有する。git リポジトリの外ではプロジェクトルートが使われる。autoMemoryDirectory で別の場所に変えられる（絶対パスか ~/ 始まり）。マシンローカルで、マシン間・クラウド環境とは共有されない。cleanupPeriodDays の保持期間の掃除の対象外。",
+          "limits_ja": "起動時に読み込まれるのは MEMORY.md だけ。トピックファイルは Claude が必要なときに標準のファイルツールで読む。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/memory.md",
+            "anchor": "#storage-location"
+          }
+        },
+        {
+          "id": "user:~/.claude/projects/<project>/memory/MEMORY.md",
+          "path": "~/.claude/projects/<project>/memory/MEMORY.md",
+          "kind": "file",
+          "scope": "user",
+          "commit": false,
+          "feature": "claude-md",
+          "load_timing": "launch",
+          "description_ja": "auto memory の索引。1メモリ1行で、詳細はトピックファイルに置く。auto memory が有効なセッションの開始時に読み込まれる。",
+          "limits_ja": "先頭の 200 行または 25KB のうち先に達したほうまでが読み込まれる。超えた分は次の読み込みで落ちる。この上限は MEMORY.md だけに掛かる。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/memory.md",
+            "anchor": "#how-it-works"
+          }
+        },
+        {
+          "id": "user:~/.claude/projects/<project>/memory/*.md",
+          "path": "~/.claude/projects/<project>/memory/*.md",
+          "kind": "file",
+          "scope": "user",
+          "commit": false,
+          "feature": "claude-md",
+          "load_timing": "on-demand",
+          "description_ja": "auto memory のトピックファイル（1メモリ1ファイル。例: user_role.md・feedback_testing.md）。ファイル名は Claude が決めて MEMORY.md に載せる。frontmatter の type は user・feedback・project・reference のいずれか。frontmatter で始まるファイルへの書き込み時に、Claude Code が modified に ISO 8601 の書き込み時刻を記録する。起動時には読み込まれない。",
+          "limits_ja": null,
+          "source": {
+            "url": "https://code.claude.com/docs/en/memory.md",
+            "anchor": "#how-it-works"
           }
         },
         {
@@ -191,7 +195,7 @@
           "scope": "project",
           "commit": true,
           "feature": "mcp",
-          "description_ja": "チームで共有する MCP サーバー。プロジェクトのルートに置く",
+          "description_ja": "チームで共有するプロジェクトスコープの MCP サーバーの設定。プロジェクトのルートに置き、版管理にコミットする。対話セッションでは、承認したサーバーだけがセッションの開始時に読み込まれる。個人用のサーバーは `~/.claude.json` に置く。",
           "source": {
             "url": "https://code.claude.com/docs/en/claude-directory.md",
             "anchor": "#file-reference"
@@ -204,75 +208,10 @@
           "scope": "project",
           "commit": true,
           "feature": "selection",
-          "description_ja": "新しい worktree にコピーする gitignore 済みのファイルのパターン。プロジェクトのルートに置く",
+          "description_ja": "新しい worktree にコピーする gitignore 済みのファイルを列挙する。worktree の運用の選択肢として selection.md で扱う",
           "source": {
             "url": "https://code.claude.com/docs/en/claude-directory.md",
             "anchor": "#file-reference"
-          }
-        },
-        {
-          "id": "project:.claude/skills/<name>/SKILL.md",
-          "path": ".claude/skills/<name>/SKILL.md",
-          "kind": "file",
-          "scope": "project",
-          "commit": true,
-          "feature": "skills",
-          "description_ja": "/name で呼ぶか自動で呼ばれる再利用可能なプロンプト",
-          "source": {
-            "url": "https://code.claude.com/docs/en/claude-directory.md",
-            "anchor": "#file-reference"
-          }
-        },
-        {
-          "id": "project:.claude/commands/*.md",
-          "path": ".claude/commands/*.md",
-          "kind": "file",
-          "scope": "project",
-          "commit": true,
-          "feature": "skills",
-          "description_ja": "単一ファイルのプロンプト。skills と同じ仕組み",
-          "source": {
-            "url": "https://code.claude.com/docs/en/claude-directory.md",
-            "anchor": "#file-reference"
-          }
-        },
-        {
-          "id": "project:.claude/output-styles/*.md",
-          "path": ".claude/output-styles/*.md",
-          "kind": "file",
-          "scope": "project",
-          "commit": true,
-          "feature": "output-styles",
-          "description_ja": "Claude の振る舞いを調整する独自の指示セット",
-          "source": {
-            "url": "https://code.claude.com/docs/en/claude-directory.md",
-            "anchor": "#file-reference"
-          }
-        },
-        {
-          "id": "project:.claude/agents/*.md",
-          "path": ".claude/agents/*.md",
-          "kind": "file",
-          "scope": "project",
-          "commit": true,
-          "feature": "subagents",
-          "description_ja": "独自のプロンプトとツールを持つ subagent の定義",
-          "source": {
-            "url": "https://code.claude.com/docs/en/claude-directory.md",
-            "anchor": "#file-reference"
-          }
-        },
-        {
-          "id": "project:.claude/agents/<subdir>/*.md",
-          "path": ".claude/agents/<subdir>/*.md",
-          "kind": "file",
-          "scope": "project",
-          "commit": true,
-          "feature": "subagents",
-          "description_ja": "サブディレクトリに置いた subagent の定義。.claude/agents/ は再帰的に走査される",
-          "source": {
-            "url": "https://code.claude.com/docs/en/sub-agents.md",
-            "anchor": "#choose-the-subagent-scope"
           }
         },
         {
@@ -282,251 +221,10 @@
           "scope": "project",
           "commit": true,
           "feature": "selection",
-          "description_ja": "Claude が書き /workflows から保存する dynamic workflow のスクリプト。各ファイルが /<name> コマンドになる",
+          "description_ja": "Claude が書き /workflows から保存する動的ワークフローのスクリプト。保存したワークフローは /<name> のコマンドで動く。並列化の選択肢として selection.md で扱う",
           "source": {
             "url": "https://code.claude.com/docs/en/claude-directory.md",
             "anchor": "#file-reference"
-          }
-        },
-        {
-          "id": "project:.claude/agent-memory/<name>/",
-          "path": ".claude/agent-memory/<name>/",
-          "kind": "dir",
-          "scope": "project",
-          "commit": true,
-          "feature": "subagents",
-          "description_ja": "memory: project の subagent の永続メモリ。チームで共有する前提",
-          "source": {
-            "url": "https://code.claude.com/docs/en/claude-directory.md",
-            "anchor": "#file-reference"
-          }
-        },
-        {
-          "id": "local:CLAUDE.local.md",
-          "path": "CLAUDE.local.md",
-          "kind": "file",
-          "scope": "local",
-          "commit": false,
-          "feature": "claude-md",
-          "description_ja": "このプロジェクトでの自分だけの指示。同じディレクトリの CLAUDE.md の後に連結される。手で作り .gitignore に足す",
-          "recommended_max_lines": {
-            "value": 200,
-            "note_ja": "推奨の目安。超えるとコンテキストを多く使い、従われにくくなる",
-            "source": {
-              "url": "https://code.claude.com/docs/en/memory.md",
-              "anchor": "#write-effective-instructions"
-            }
-          },
-          "max_load_size": {
-            "value": "4 MiB",
-            "note_ja": "これ以下なら全文を読み込み、超えるファイルは読み込まない",
-            "source": {
-              "url": "https://code.claude.com/docs/en/memory.md",
-              "anchor": "#how-it-works"
-            }
-          },
-          "import_max_depth": {
-            "value": 4,
-            "note_ja": "@path の import の再帰の最大の深さ（hops）",
-            "source": {
-              "url": "https://code.claude.com/docs/en/memory.md",
-              "anchor": "#import-additional-files"
-            }
-          },
-          "source": {
-            "url": "https://code.claude.com/docs/en/memory.md",
-            "anchor": "#choose-where-to-put-claude-md-files"
-          }
-        },
-        {
-          "id": "local:<subdir>/CLAUDE.local.md",
-          "path": "<subdir>/CLAUDE.local.md",
-          "kind": "file",
-          "scope": "local",
-          "commit": false,
-          "feature": "claude-md",
-          "description_ja": "サブディレクトリの CLAUDE.local.md。同じディレクトリの CLAUDE.md と同じく、そのサブディレクトリで作業したときに読み込まれる",
-          "recommended_max_lines": {
-            "value": 200,
-            "note_ja": "推奨の目安。超えるとコンテキストを多く使い、従われにくくなる",
-            "source": {
-              "url": "https://code.claude.com/docs/en/memory.md",
-              "anchor": "#write-effective-instructions"
-            }
-          },
-          "max_load_size": {
-            "value": "4 MiB",
-            "note_ja": "これ以下なら全文を読み込み、超えるファイルは読み込まない",
-            "source": {
-              "url": "https://code.claude.com/docs/en/memory.md",
-              "anchor": "#how-it-works"
-            }
-          },
-          "import_max_depth": {
-            "value": 4,
-            "note_ja": "@path の import の再帰の最大の深さ（hops）",
-            "source": {
-              "url": "https://code.claude.com/docs/en/memory.md",
-              "anchor": "#import-additional-files"
-            }
-          },
-          "source": {
-            "url": "https://code.claude.com/docs/en/memory.md",
-            "anchor": "#how-claude-md-files-load"
-          }
-        },
-        {
-          "id": "local:.claude/settings.local.json",
-          "path": ".claude/settings.local.json",
-          "kind": "file",
-          "scope": "local",
-          "commit": false,
-          "feature": "settings",
-          "description_ja": "このプロジェクトでの個人の上書き設定。Claude Code が保存するときに gitignore される",
-          "source": {
-            "url": "https://code.claude.com/docs/en/claude-directory.md",
-            "anchor": "#file-reference"
-          }
-        },
-        {
-          "id": "local:.claude/agent-memory-local/<name>/",
-          "path": ".claude/agent-memory-local/<name>/",
-          "kind": "dir",
-          "scope": "local",
-          "commit": false,
-          "feature": "subagents",
-          "description_ja": "memory: local の subagent の永続メモリ。バージョン管理に入れない",
-          "source": {
-            "url": "https://code.claude.com/docs/en/sub-agents.md",
-            "anchor": "#enable-persistent-memory"
-          }
-        },
-        {
-          "id": "user:~/.claude/CLAUDE.md",
-          "path": "~/.claude/CLAUDE.md",
-          "kind": "file",
-          "scope": "user",
-          "commit": false,
-          "feature": "claude-md",
-          "description_ja": "全プロジェクトに効く個人の指示。毎セッション読み込まれる",
-          "recommended_max_lines": {
-            "value": 200,
-            "note_ja": "推奨の目安。超えるとコンテキストを多く使い、従われにくくなる",
-            "source": {
-              "url": "https://code.claude.com/docs/en/memory.md",
-              "anchor": "#write-effective-instructions"
-            }
-          },
-          "max_load_size": {
-            "value": "4 MiB",
-            "note_ja": "これ以下なら全文を読み込み、超えるファイルは読み込まない",
-            "source": {
-              "url": "https://code.claude.com/docs/en/memory.md",
-              "anchor": "#how-it-works"
-            }
-          },
-          "import_max_depth": {
-            "value": 4,
-            "note_ja": "@path の import の再帰の最大の深さ（hops）",
-            "source": {
-              "url": "https://code.claude.com/docs/en/memory.md",
-              "anchor": "#import-additional-files"
-            }
-          },
-          "source": {
-            "url": "https://code.claude.com/docs/en/claude-directory.md",
-            "anchor": "#file-reference"
-          }
-        },
-        {
-          "id": "user:~/.claude/rules/*.md",
-          "path": "~/.claude/rules/*.md",
-          "kind": "file",
-          "scope": "user",
-          "commit": false,
-          "feature": "rules",
-          "description_ja": "全プロジェクトに効く個人の rules。プロジェクトの rules より先に読み込まれる",
-          "source": {
-            "url": "https://code.claude.com/docs/en/claude-directory.md",
-            "anchor": "#file-reference"
-          }
-        },
-        {
-          "id": "user:~/.claude/settings.json",
-          "path": "~/.claude/settings.json",
-          "kind": "file",
-          "scope": "user",
-          "commit": false,
-          "feature": "settings",
-          "description_ja": "全プロジェクトに効く個人の既定の設定",
-          "source": {
-            "url": "https://code.claude.com/docs/en/claude-directory.md",
-            "anchor": "#file-reference"
-          }
-        },
-        {
-          "id": "user:~/.claude/skills/<name>/SKILL.md",
-          "path": "~/.claude/skills/<name>/SKILL.md",
-          "kind": "file",
-          "scope": "user",
-          "commit": false,
-          "feature": "skills",
-          "description_ja": "全プロジェクトで使える個人の skill",
-          "source": {
-            "url": "https://code.claude.com/docs/en/claude-directory.md",
-            "anchor": "#file-reference"
-          }
-        },
-        {
-          "id": "user:~/.claude/commands/*.md",
-          "path": "~/.claude/commands/*.md",
-          "kind": "file",
-          "scope": "user",
-          "commit": false,
-          "feature": "skills",
-          "description_ja": "全プロジェクトで使える個人の単一ファイルのコマンド",
-          "source": {
-            "url": "https://code.claude.com/docs/en/claude-directory.md",
-            "anchor": "#file-reference"
-          }
-        },
-        {
-          "id": "user:~/.claude/output-styles/*.md",
-          "path": "~/.claude/output-styles/*.md",
-          "kind": "file",
-          "scope": "user",
-          "commit": false,
-          "feature": "output-styles",
-          "description_ja": "全プロジェクトで使える個人の output style",
-          "source": {
-            "url": "https://code.claude.com/docs/en/claude-directory.md",
-            "anchor": "#file-reference"
-          }
-        },
-        {
-          "id": "user:~/.claude/agents/*.md",
-          "path": "~/.claude/agents/*.md",
-          "kind": "file",
-          "scope": "user",
-          "commit": false,
-          "feature": "subagents",
-          "description_ja": "全プロジェクトで使える個人の subagent",
-          "source": {
-            "url": "https://code.claude.com/docs/en/claude-directory.md",
-            "anchor": "#file-reference"
-          }
-        },
-        {
-          "id": "user:~/.claude/agents/<subdir>/*.md",
-          "path": "~/.claude/agents/<subdir>/*.md",
-          "kind": "file",
-          "scope": "user",
-          "commit": false,
-          "feature": "subagents",
-          "description_ja": "サブディレクトリに置いた個人の subagent の定義。~/.claude/agents/ は再帰的に走査される",
-          "source": {
-            "url": "https://code.claude.com/docs/en/sub-agents.md",
-            "anchor": "#choose-the-subagent-scope"
           }
         },
         {
@@ -536,67 +234,10 @@
           "scope": "user",
           "commit": false,
           "feature": "selection",
-          "description_ja": "全プロジェクトで使える個人の dynamic workflow",
+          "description_ja": "全プロジェクトで使える動的ワークフロー。同名のプロジェクトのワークフローが優先される",
           "source": {
             "url": "https://code.claude.com/docs/en/claude-directory.md",
             "anchor": "#file-reference"
-          }
-        },
-        {
-          "id": "user:~/.claude/agent-memory/<name>/",
-          "path": "~/.claude/agent-memory/<name>/",
-          "kind": "dir",
-          "scope": "user",
-          "commit": false,
-          "feature": "subagents",
-          "description_ja": "memory: user の subagent の永続メモリ。全プロジェクトにまたがる",
-          "source": {
-            "url": "https://code.claude.com/docs/en/claude-directory.md",
-            "anchor": "#file-reference"
-          }
-        },
-        {
-          "id": "user:~/.claude.json",
-          "path": "~/.claude.json",
-          "kind": "file",
-          "scope": "user",
-          "commit": false,
-          "feature": "settings",
-          "description_ja": "アプリの状態・OAuth・UI の切り替え・個人の MCP サーバー（local・user スコープ）。Claude Code が書く",
-          "source": {
-            "url": "https://code.claude.com/docs/en/claude-directory.md",
-            "anchor": "#file-reference"
-          }
-        },
-        {
-          "id": "user:~/.claude/projects/<project>/memory/",
-          "path": "~/.claude/projects/<project>/memory/",
-          "kind": "dir",
-          "scope": "user",
-          "commit": false,
-          "feature": "claude-md",
-          "description_ja": "auto memory。Claude が自分で書くセッションをまたぐメモ。<project> は git リポジトリから決まり、worktree とサブディレクトリで共有される",
-          "source": {
-            "url": "https://code.claude.com/docs/en/claude-directory.md",
-            "anchor": "#file-reference"
-          }
-        },
-        {
-          "id": "user:~/.claude/projects/<project>/memory/MEMORY.md",
-          "path": "~/.claude/projects/<project>/memory/MEMORY.md",
-          "kind": "file",
-          "scope": "user",
-          "commit": false,
-          "feature": "claude-md",
-          "description_ja": "auto memory の索引。先頭 200 行か 25KB の早い方までがセッション開始時に読み込まれる。トピックファイルは必要時に読まれる",
-          "startup_load_limit": {
-            "lines": 200,
-            "size": "25KB",
-            "note_ja": "先に達した方まで。超えた部分はセッション開始時に読み込まれない"
-          },
-          "source": {
-            "url": "https://code.claude.com/docs/en/memory.md",
-            "anchor": "#storage-location"
           }
         },
         {
@@ -606,7 +247,7 @@
           "scope": "user",
           "commit": false,
           "feature": "out-of-scope",
-          "description_ja": "独自のキーボードショートカット",
+          "description_ja": "対話 CLI のキーボードショートカットの割り当て。個人の UI 設定で、canon は生成しない",
           "source": {
             "url": "https://code.claude.com/docs/en/claude-directory.md",
             "anchor": "#file-reference"
@@ -619,110 +260,36 @@
           "scope": "user",
           "commit": false,
           "feature": "out-of-scope",
-          "description_ja": "独自のカラーテーマ",
+          "description_ja": "独自の配色テーマ。個人の UI 設定で、canon は生成しない",
           "source": {
             "url": "https://code.claude.com/docs/en/claude-directory.md",
             "anchor": "#file-reference"
           }
         },
         {
-          "id": "managed:CLAUDE.md",
-          "path": "CLAUDE.md",
-          "kind": "file",
-          "scope": "managed",
-          "commit": false,
-          "feature": "claude-md",
-          "description_ja": "組織が配布する CLAUDE.md。マシン上の全セッションに効き、個人の設定で除外できない。user・project の CLAUDE.md より先に読み込まれる",
-          "location": "os-specific",
-          "os_paths": {
-            "macos": "/Library/Application Support/ClaudeCode/CLAUDE.md",
-            "linux_wsl": "/etc/claude-code/CLAUDE.md",
-            "windows": "C:\\Program Files\\ClaudeCode\\CLAUDE.md"
-          },
-          "recommended_max_lines": {
-            "value": 200,
-            "note_ja": "推奨の目安。超えるとコンテキストを多く使い、従われにくくなる",
-            "source": {
-              "url": "https://code.claude.com/docs/en/memory.md",
-              "anchor": "#write-effective-instructions"
-            }
-          },
-          "max_load_size": {
-            "value": "4 MiB",
-            "note_ja": "これ以下なら全文を読み込み、超えるファイルは読み込まない",
-            "source": {
-              "url": "https://code.claude.com/docs/en/memory.md",
-              "anchor": "#how-it-works"
-            }
-          },
-          "import_max_depth": {
-            "value": 4,
-            "note_ja": "@path の import の再帰の最大の深さ（hops）",
-            "source": {
-              "url": "https://code.claude.com/docs/en/memory.md",
-              "anchor": "#import-additional-files"
-            }
-          },
-          "source": {
-            "url": "https://code.claude.com/docs/en/memory.md",
-            "anchor": "#choose-where-to-put-claude-md-files"
-          }
-        },
-        {
-          "id": "managed:managed-settings.json",
-          "path": "managed-settings.json",
-          "kind": "file",
-          "scope": "managed",
-          "commit": false,
-          "feature": "settings",
-          "description_ja": "組織が強制する設定。自分の設定ファイルや --settings では上書きできない（一部の例外を除く）。置き場所はシステムレベルで OS によって異なる",
-          "location": "os-specific",
-          "os_paths": null,
-          "source": {
-            "url": "https://code.claude.com/docs/en/claude-directory.md",
-            "anchor": "#what’s-not-shown"
-          }
-        },
-        {
-          "id": "managed:.claude/skills/<name>/SKILL.md",
-          "path": ".claude/skills/<name>/SKILL.md",
-          "kind": "file",
-          "scope": "managed",
-          "commit": false,
-          "feature": "skills",
-          "description_ja": "組織が配布する skill（Enterprise）。managed settings directory の中に置く",
-          "location": "managed-settings-directory",
-          "source": {
-            "url": "https://code.claude.com/docs/en/skills.md",
-            "anchor": "#where-skills-live"
-          }
-        },
-        {
-          "id": "managed:.claude/agents/*.md",
-          "path": ".claude/agents/*.md",
-          "kind": "file",
-          "scope": "managed",
-          "commit": false,
-          "feature": "subagents",
-          "description_ja": "組織が配布する subagent。managed settings directory の中に置き、同名の project・user の subagent より優先される",
-          "location": "managed-settings-directory",
-          "source": {
-            "url": "https://code.claude.com/docs/en/sub-agents.md",
-            "anchor": "#choose-the-subagent-scope"
-          }
-        },
-        {
-          "id": "managed:.claude/output-styles/*.md",
+          "id": "project:.claude/output-styles/*.md",
           "path": ".claude/output-styles/*.md",
           "kind": "file",
-          "scope": "managed",
+          "scope": "project",
+          "commit": true,
+          "feature": "output-styles",
+          "description_ja": "プロジェクトの出力スタイル（*.md）。作業ディレクトリからリポジトリのルートまでの各 .claude/output-styles/ を読み、同名があれば作業ディレクトリに最も近いものを使う。ターミナルでは起動時に読むので、追加・編集後は再起動する。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#file-reference"
+          }
+        },
+        {
+          "id": "user:~/.claude/output-styles/*.md",
+          "path": "~/.claude/output-styles/*.md",
+          "kind": "file",
+          "scope": "user",
           "commit": false,
           "feature": "output-styles",
-          "description_ja": "組織が配布する output style。managed settings directory の中に置く",
-          "location": "managed-settings-directory",
+          "description_ja": "ユーザーの出力スタイル（*.md）。どのプロジェクトでも使える。同名のプロジェクトのスタイルがあればそちらを使う。",
           "source": {
-            "url": "https://code.claude.com/docs/en/output-styles.md",
-            "anchor": "#create-a-custom-output-style"
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#file-reference"
           }
         },
         {
@@ -732,10 +299,36 @@
           "scope": "plugin",
           "commit": true,
           "feature": "plugins",
-          "description_ja": "プラグインの manifest。無くても読み込まれる。必須は name だけ",
+          "description_ja": "プラグインのマニフェスト。メタデータ・userConfig・インラインのコンポーネント定義を持つ。任意。.claude-plugin/ の中に置くのはこのファイルだけ。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/components.md",
-            "anchor": "#explore-the-plugin-directory"
+            "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
+            "anchor": "#standard-layout"
+          }
+        },
+        {
+          "id": "plugin:.claude-plugin/marketplace.json",
+          "path": ".claude-plugin/marketplace.json",
+          "kind": "file",
+          "scope": "plugin",
+          "commit": true,
+          "feature": "plugins",
+          "description_ja": "marketplace のカタログ。marketplace のルート（.claude-plugin/ を含むディレクトリ）に置く。プラグインのルートではなく marketplace のルートの配置。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
+            "anchor": "#marketplace-file"
+          }
+        },
+        {
+          "id": "plugin:skills/",
+          "path": "skills/",
+          "kind": "dir",
+          "scope": "plugin",
+          "commit": true,
+          "feature": "skills",
+          "description_ja": "skill を1つずつディレクトリで置く場所。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
+            "anchor": "#standard-layout"
           }
         },
         {
@@ -745,7 +338,7 @@
           "scope": "plugin",
           "commit": true,
           "feature": "skills",
-          "description_ja": "プラグインの skill。/<plugin>:<name> で呼ばれる",
+          "description_ja": "skill の定義。コマンド名は /<plugin>:<ディレクトリ名>。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
             "anchor": "#skills"
@@ -758,10 +351,23 @@
           "scope": "plugin",
           "commit": true,
           "feature": "skills",
-          "description_ja": "skills/ ディレクトリも skills の manifest キーも無いとき、プラグインのルートの SKILL.md が1つの skill として読み込まれる",
+          "description_ja": "skills/ も skills キーも無いプラグインのルートに置くと、単一の skill として読み込まれる。frontmatter の name を設定する。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
             "anchor": "#skills"
+          }
+        },
+        {
+          "id": "plugin:commands/",
+          "path": "commands/",
+          "kind": "dir",
+          "scope": "plugin",
+          "commit": true,
+          "feature": "skills",
+          "description_ja": "フラットなコマンドの Markdown を置く場所（古い形式。新規は skills/ にする）。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
+            "anchor": "#standard-layout"
           }
         },
         {
@@ -771,10 +377,23 @@
           "scope": "plugin",
           "commit": true,
           "feature": "skills",
-          "description_ja": "プラグインのコマンド。/<plugin>:<file> になる。新しく作るなら skills を使う",
+          "description_ja": "コマンドファイル。/<plugin>:<ファイル名> になり、サブディレクトリはセグメントを足す。skill と同じ frontmatter を取る。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
             "anchor": "#commands"
+          }
+        },
+        {
+          "id": "plugin:agents/",
+          "path": "agents/",
+          "kind": "dir",
+          "scope": "plugin",
+          "commit": true,
+          "feature": "subagents",
+          "description_ja": "agent の Markdown を置く場所。サブフォルダは agent 名の一部になる。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
+            "anchor": "#standard-layout"
           }
         },
         {
@@ -784,7 +403,7 @@
           "scope": "plugin",
           "commit": true,
           "feature": "subagents",
-          "description_ja": "プラグインの subagent。<plugin>:<name> で識別され、使える frontmatter は一部に限られる",
+          "description_ja": "agent の定義。<plugin>:<name> になる。frontmatter は一部のフィールドだけが読まれる（frontmatter:plugin-agent）。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
             "anchor": "#agents"
@@ -797,7 +416,7 @@
           "scope": "plugin",
           "commit": true,
           "feature": "plugins",
-          "description_ja": "プラグインの hooks。settings.json の hooks と同じ形をトップレベルの hooks キーの下に書く",
+          "description_ja": "プラグインの hook 設定。最上位の \"hooks\" キーで包み、中身は settings.json の hooks と同じ形。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
             "anchor": "#hooks"
@@ -810,7 +429,7 @@
           "scope": "plugin",
           "commit": true,
           "feature": "mcp",
-          "description_ja": "プラグインの MCP サーバー。プロジェクトの .mcp.json と同じ形",
+          "description_ja": "プラグインの MCP サーバー定義。mcpServers で包んでも、サーバーを最上位に置いてもよい。サーバー名は plugin:<plugin>:<server> になる。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
             "anchor": "#mcp-servers"
@@ -823,7 +442,7 @@
           "scope": "plugin",
           "commit": true,
           "feature": "plugins",
-          "description_ja": "プラグインの LSP サーバー",
+          "description_ja": "プラグインの LSP サーバー設定。サーバー名を直接設定に対応づける（ラッパー無し）。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
             "anchor": "#lsp-servers"
@@ -836,36 +455,23 @@
           "scope": "plugin",
           "commit": true,
           "feature": "plugins",
-          "description_ja": "セッション中バックグラウンドで動くシェルコマンド（monitor）の定義",
+          "description_ja": "monitors の配列。セッション開始時（または when の条件）に起動し、出力が Claude への通知になる。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
             "anchor": "#monitors"
           }
         },
         {
-          "id": "plugin:bin/",
-          "path": "bin/",
+          "id": "plugin:output-styles/",
+          "path": "output-styles/",
           "kind": "dir",
           "scope": "plugin",
           "commit": true,
-          "feature": "plugins",
-          "description_ja": "プラグインが有効な間 Bash ツールのシェルの PATH に入る実行ファイル",
+          "feature": "output-styles",
+          "description_ja": "出力スタイルの Markdown を置く場所。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/components.md",
-            "anchor": "#executables"
-          }
-        },
-        {
-          "id": "plugin:settings.json",
-          "path": "settings.json",
-          "kind": "file",
-          "scope": "plugin",
-          "commit": true,
-          "feature": "settings",
-          "description_ja": "プラグインが有効な間の既定の設定。効くのは agent と subagentStatusLine だけ",
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/components.md",
-            "anchor": "#default-settings"
+            "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
+            "anchor": "#standard-layout"
           }
         },
         {
@@ -875,10 +481,23 @@
           "scope": "plugin",
           "commit": true,
           "feature": "output-styles",
-          "description_ja": "プラグインの output style。<plugin>:<name> として出る",
+          "description_ja": "出力スタイル。/output-style に <plugin>:<name> で出る。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/components.md",
-            "anchor": "#themes-and-output-styles"
+            "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
+            "anchor": "#standard-layout"
+          }
+        },
+        {
+          "id": "plugin:themes/",
+          "path": "themes/",
+          "kind": "dir",
+          "scope": "plugin",
+          "commit": true,
+          "feature": "out-of-scope",
+          "description_ja": "テーマの JSON を置く場所。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
+            "anchor": "#standard-layout"
           }
         },
         {
@@ -888,10 +507,23 @@
           "scope": "plugin",
           "commit": true,
           "feature": "out-of-scope",
-          "description_ja": "プラグインのカラーテーマ",
+          "description_ja": "カスタムテーマ。/theme にファイルの name で出る。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/components.md",
-            "anchor": "#themes-and-output-styles"
+            "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
+            "anchor": "#standard-layout"
+          }
+        },
+        {
+          "id": "plugin:workflows/",
+          "path": "workflows/",
+          "kind": "dir",
+          "scope": "plugin",
+          "commit": true,
+          "feature": "selection",
+          "description_ja": "workflow の .js を置く場所。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
+            "anchor": "#standard-layout"
           }
         },
         {
@@ -901,10 +533,637 @@
           "scope": "plugin",
           "commit": true,
           "feature": "selection",
-          "description_ja": "プラグインの dynamic workflow。/<plugin>:<name> で動く",
+          "description_ja": "workflow のスクリプト。/<plugin>:<name> で動く。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
+            "anchor": "#standard-layout"
+          }
+        },
+        {
+          "id": "plugin:bin/",
+          "path": "bin/",
+          "kind": "dir",
+          "scope": "plugin",
+          "commit": true,
+          "feature": "plugins",
+          "description_ja": "プラグインが有効な間、Bash ツールの PATH に入る実行ファイルの置き場。claude.ai と Cowork は、これを持つプラグインを install しない。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
-            "anchor": "#explore-the-plugin-directory"
+            "anchor": "#executables"
+          }
+        },
+        {
+          "id": "plugin:evals/",
+          "path": "evals/",
+          "kind": "dir",
+          "scope": "plugin",
+          "commit": true,
+          "feature": "selection",
+          "description_ja": "プラグインの eval ケースの既定の置き場（experimental.evals で別のディレクトリにできる）。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/manifest-reference.md",
+            "anchor": "#fields"
+          }
+        },
+        {
+          "id": "plugin:package.json",
+          "path": "package.json",
+          "kind": "file",
+          "scope": "plugin",
+          "commit": true,
+          "feature": "plugins",
+          "description_ja": "プラグイン自身の npm・Bun の依存の宣言。ルートに対応するロックファイルがあるときだけ、キャッシュへの複製時に依存が自動で入る。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/loading.md",
+            "anchor": "#node-js-package-dependencies"
+          }
+        },
+        {
+          "id": "plugin:bun.lock",
+          "path": "bun.lock",
+          "kind": "file",
+          "scope": "plugin",
+          "commit": true,
+          "feature": "plugins",
+          "description_ja": "Bun のロックファイル。ロックファイルの照合順は bun.lock・npm-shrinkwrap.json・package-lock.json で、最初に見つかったものの管理ツールを使う。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/loading.md",
+            "anchor": "#when-the-dependency-install-runs"
+          }
+        },
+        {
+          "id": "plugin:npm-shrinkwrap.json",
+          "path": "npm-shrinkwrap.json",
+          "kind": "file",
+          "scope": "plugin",
+          "commit": true,
+          "feature": "plugins",
+          "description_ja": "npm のロックファイル（npm source で配るプラグインはこれを使う。npm は package-lock.json を公開パッケージから除くため）。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/loading.md",
+            "anchor": "#when-the-dependency-install-runs"
+          }
+        },
+        {
+          "id": "plugin:package-lock.json",
+          "path": "package-lock.json",
+          "kind": "file",
+          "scope": "plugin",
+          "commit": true,
+          "feature": "plugins",
+          "description_ja": "npm のロックファイル。lockfileVersion は2か3。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/loading.md",
+            "anchor": "#when-the-dependency-install-runs"
+          }
+        },
+        {
+          "id": "project:.claude/rules/",
+          "path": ".claude/rules/",
+          "kind": "dir",
+          "scope": "project",
+          "commit": true,
+          "feature": "rules",
+          "description_ja": "プロジェクトのルールを置くディレクトリ。配下の .md を再帰的に探索する（frontmatter の paths が無いルールは起動時、あるルールは一致するファイルを扱うときに読み込まれる）。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/memory.md",
+            "anchor": "#set-up-rules"
+          }
+        },
+        {
+          "id": "project:.claude/rules/*.md",
+          "path": ".claude/rules/*.md",
+          "kind": "file",
+          "scope": "project",
+          "commit": true,
+          "feature": "rules",
+          "description_ja": "1つの話題を1ファイルにしたプロジェクトのルール。frontmatter は paths のみ。サブディレクトリ（frontend/・backend/ など）に分けてもよい。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#file-reference"
+          }
+        },
+        {
+          "id": "user:~/.claude/rules/",
+          "path": "~/.claude/rules/",
+          "kind": "dir",
+          "scope": "user",
+          "commit": false,
+          "feature": "rules",
+          "description_ja": "全プロジェクトに適用する個人のルールを置くディレクトリ。プロジェクトのルールより先に読み込まれる。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/memory.md",
+            "anchor": "#user-level-rules"
+          }
+        },
+        {
+          "id": "user:~/.claude/rules/*.md",
+          "path": "~/.claude/rules/*.md",
+          "kind": "file",
+          "scope": "user",
+          "commit": false,
+          "feature": "rules",
+          "description_ja": "プロジェクトに依存しない個人の好み（コードスタイル・コミットメッセージの書式など）を書くルール。形式はプロジェクトのルールと同じ。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/memory.md",
+            "anchor": "#user-level-rules"
+          }
+        },
+        {
+          "id": "project:.claude/settings.json",
+          "path": ".claude/settings.json",
+          "kind": "file",
+          "scope": "project",
+          "commit": true,
+          "feature": "settings",
+          "description_ja": "プロジェクト共有の設定。チームの permissions・hooks・plugins・env を置き、コミットして共有する",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings.md",
+            "anchor": "#settings-files-and-who-they-affect"
+          }
+        },
+        {
+          "id": "local:.claude/settings.local.json",
+          "path": ".claude/settings.local.json",
+          "kind": "file",
+          "scope": "local",
+          "commit": false,
+          "feature": "settings",
+          "description_ja": "このプロジェクトだけの個人用上書き。Claude Code が書くときに git の除外に入れる。手で作ったときは自分で gitignore する",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings.md",
+            "anchor": "#keep-personal-settings-out-of-a-repository"
+          }
+        },
+        {
+          "id": "user:~/.claude/settings.json",
+          "path": "~/.claude/settings.json",
+          "kind": "file",
+          "scope": "user",
+          "commit": false,
+          "feature": "settings",
+          "description_ja": "全プロジェクトに効く個人設定（テーマ・既定モデル・個人の permission ルールなど）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings.md",
+            "anchor": "#settings-files-and-who-they-affect"
+          }
+        },
+        {
+          "id": "user:~/.claude.json",
+          "path": "~/.claude.json",
+          "kind": "file",
+          "scope": "user",
+          "commit": false,
+          "feature": "settings",
+          "description_ja": "Claude Code が自分用に書く状態ファイル（アカウント・MCP 設定・プロジェクトごとの trust・グローバル設定キー）。編集は不要",
+          "source": {
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#file-reference"
+          }
+        },
+        {
+          "id": "managed:managed-settings.json",
+          "path": "managed-settings.json",
+          "kind": "file",
+          "scope": "managed",
+          "commit": false,
+          "feature": "settings",
+          "description_ja": "組織が配備する managed settings のファイル。user・project・local・--settings では上書きできない",
+          "source": {
+            "url": "https://code.claude.com/docs/en/managed-settings.md",
+            "anchor": "#deploy-a-managed-settings-file"
+          },
+          "location": "managed-settings-dir",
+          "os_paths": {
+            "macos": "/Library/Application Support/ClaudeCode/managed-settings.json",
+            "linux": "/etc/claude-code/managed-settings.json",
+            "windows": "C:\\Program Files\\ClaudeCode\\managed-settings.json"
+          }
+        },
+        {
+          "id": "managed:managed-settings.d/",
+          "path": "managed-settings.d/",
+          "kind": "dir",
+          "scope": "managed",
+          "commit": false,
+          "feature": "settings",
+          "description_ja": "managed-settings.json の隣に置く分割ポリシーのディレクトリ。managed-settings.json の後に *.json をアルファベット順に統合する。隠しファイルと .json 以外は無視",
+          "source": {
+            "url": "https://code.claude.com/docs/en/managed-settings.md",
+            "anchor": "#split-a-file-based-policy-across-teams"
+          },
+          "location": "managed-settings-dir",
+          "os_paths": {
+            "macos": "/Library/Application Support/ClaudeCode/managed-settings.d/",
+            "linux": "/etc/claude-code/managed-settings.d/",
+            "windows": "C:\\Program Files\\ClaudeCode\\managed-settings.d\\"
+          }
+        },
+        {
+          "id": "managed:managed-mcp.json",
+          "path": "managed-mcp.json",
+          "kind": "file",
+          "scope": "managed",
+          "commit": false,
+          "feature": "mcp",
+          "description_ja": "managed の固定 MCP サーバー集合のファイル。置くと MCP サーバーの排他的制御になる",
+          "source": {
+            "url": "https://code.claude.com/docs/en/managed-settings.md",
+            "anchor": "#where-each-mechanism-stores-the-policy"
+          },
+          "location": "managed-settings-dir",
+          "os_paths": {
+            "macos": "/Library/Application Support/ClaudeCode/managed-mcp.json",
+            "linux": "/etc/claude-code/managed-mcp.json",
+            "windows": "C:\\Program Files\\ClaudeCode\\managed-mcp.json"
+          }
+        },
+        {
+          "id": "managed:CLAUDE.md",
+          "path": "CLAUDE.md",
+          "kind": "file",
+          "scope": "managed",
+          "commit": false,
+          "feature": "claude-md",
+          "description_ja": "組織全体の managed 指示。user・project の CLAUDE.md より先に読み込まれ、claudeMdExcludes で除外できない",
+          "source": {
+            "url": "https://code.claude.com/docs/en/memory.md",
+            "anchor": "#deploy-organization-wide-claude-md"
+          },
+          "location": "managed-settings-dir",
+          "os_paths": {
+            "macos": "/Library/Application Support/ClaudeCode/CLAUDE.md",
+            "linux": "/etc/claude-code/CLAUDE.md",
+            "windows": "C:\\Program Files\\ClaudeCode\\CLAUDE.md"
+          }
+        },
+        {
+          "id": "managed:.claude/skills/<name>/SKILL.md",
+          "path": ".claude/skills/<name>/SKILL.md",
+          "kind": "file",
+          "scope": "managed",
+          "commit": false,
+          "feature": "skills",
+          "description_ja": "managed の skill。managed 設定ディレクトリの .claude/skills/ に置き、配備先の全ユーザーが使える",
+          "source": {
+            "url": "https://code.claude.com/docs/en/skills.md",
+            "anchor": "#where-skills-live"
+          },
+          "location": "managed-settings-dir",
+          "os_paths": {
+            "macos": "/Library/Application Support/ClaudeCode/.claude/skills/<name>/SKILL.md",
+            "linux": "/etc/claude-code/.claude/skills/<name>/SKILL.md",
+            "windows": "C:\\Program Files\\ClaudeCode\\.claude\\skills\\<name>\\SKILL.md"
+          }
+        },
+        {
+          "id": "managed:.claude/agents/*.md",
+          "path": ".claude/agents/*.md",
+          "kind": "file",
+          "scope": "managed",
+          "commit": false,
+          "feature": "subagents",
+          "description_ja": "managed のサブエージェント。project・user の同名定義より優先される",
+          "source": {
+            "url": "https://code.claude.com/docs/en/sub-agents.md",
+            "anchor": "#choose-the-subagent-scope"
+          },
+          "location": "managed-settings-dir",
+          "os_paths": {
+            "macos": "/Library/Application Support/ClaudeCode/.claude/agents/*.md",
+            "linux": "/etc/claude-code/.claude/agents/*.md",
+            "windows": "C:\\Program Files\\ClaudeCode\\.claude\\agents\\*.md"
+          }
+        },
+        {
+          "id": "managed:.claude/output-styles/*.md",
+          "path": ".claude/output-styles/*.md",
+          "kind": "file",
+          "scope": "managed",
+          "commit": false,
+          "feature": "output-styles",
+          "description_ja": "managed の出力スタイル。managed 設定ディレクトリの .claude/output-styles/ に置く",
+          "source": {
+            "url": "https://code.claude.com/docs/en/output-styles.md",
+            "anchor": "#create-a-custom-output-style"
+          },
+          "location": "managed-settings-dir",
+          "os_paths": {
+            "macos": "/Library/Application Support/ClaudeCode/.claude/output-styles/*.md",
+            "linux": "/etc/claude-code/.claude/output-styles/*.md",
+            "windows": "C:\\Program Files\\ClaudeCode\\.claude\\output-styles\\*.md"
+          }
+        },
+        {
+          "id": "project:.claude/skills/",
+          "path": ".claude/skills/",
+          "kind": "dir",
+          "scope": "project",
+          "commit": true,
+          "feature": "skills",
+          "description_ja": "プロジェクトの skill ディレクトリ。リポジトリのルートから作業ディレクトリまでの各親の .claude/skills/ が読まれる",
+          "source": {
+            "url": "https://code.claude.com/docs/en/skills.md",
+            "anchor": "#where-skills-live"
+          }
+        },
+        {
+          "id": "project:.claude/skills/<name>/SKILL.md",
+          "path": ".claude/skills/<name>/SKILL.md",
+          "kind": "file",
+          "scope": "project",
+          "commit": true,
+          "feature": "skills",
+          "description_ja": "プロジェクトの skill の本体。ディレクトリ名（または frontmatter name）がコマンド名になる。Skill として認識されるファイル",
+          "source": {
+            "url": "https://code.claude.com/docs/en/skills.md",
+            "anchor": "#where-skills-live"
+          }
+        },
+        {
+          "id": "project:.claude/skills/<name>/*",
+          "path": ".claude/skills/<name>/*",
+          "kind": "file",
+          "scope": "project",
+          "commit": true,
+          "feature": "skills",
+          "description_ja": "skill ディレクトリ内の補助ファイル（reference.md・examples.md・scripts/ など）。SKILL.md から参照して必要時に読ませる",
+          "source": {
+            "url": "https://code.claude.com/docs/en/skills.md",
+            "anchor": "#add-supporting-files"
+          }
+        },
+        {
+          "id": "project:<subdir>/.claude/skills/<name>/SKILL.md",
+          "path": "<subdir>/.claude/skills/<name>/SKILL.md",
+          "kind": "file",
+          "scope": "project",
+          "commit": true,
+          "feature": "skills",
+          "description_ja": "サブディレクトリ配下の nested skill。起動位置の下にある場合は、そこのファイルを Claude が読み書きしたときに初めて読み込まれる",
+          "source": {
+            "url": "https://code.claude.com/docs/en/skills.md",
+            "anchor": "#where-skills-live"
+          }
+        },
+        {
+          "id": "project:.claude/commands/",
+          "path": ".claude/commands/",
+          "kind": "dir",
+          "scope": "project",
+          "commit": true,
+          "feature": "skills",
+          "description_ja": "単一ファイルのコマンドを置くディレクトリ。旧形式で今も動くが、新規は skill を推奨",
+          "source": {
+            "url": "https://code.claude.com/docs/en/skills.md",
+            "anchor": "#where-skills-live"
+          }
+        },
+        {
+          "id": "project:.claude/commands/*.md",
+          "path": ".claude/commands/*.md",
+          "kind": "file",
+          "scope": "project",
+          "commit": true,
+          "feature": "skills",
+          "description_ja": "コマンドファイル。ファイル名（拡張子なし）が /名前、サブディレクトリ内は `/dir:名前`。同名の skill があれば skill が優先される",
+          "source": {
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#file-reference"
+          }
+        },
+        {
+          "id": "user:~/.claude/skills/",
+          "path": "~/.claude/skills/",
+          "kind": "dir",
+          "scope": "user",
+          "commit": false,
+          "feature": "skills",
+          "description_ja": "個人の skill ディレクトリ。このマシンの全プロジェクトで使える（Cowork・クラウドセッションでは読まれない）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/skills.md",
+            "anchor": "#where-skills-live"
+          }
+        },
+        {
+          "id": "user:~/.claude/skills/<name>/SKILL.md",
+          "path": "~/.claude/skills/<name>/SKILL.md",
+          "kind": "file",
+          "scope": "user",
+          "commit": false,
+          "feature": "skills",
+          "description_ja": "個人の skill の本体。同名なら project より優先される",
+          "source": {
+            "url": "https://code.claude.com/docs/en/skills.md",
+            "anchor": "#where-skills-live"
+          }
+        },
+        {
+          "id": "user:~/.claude/skills/<name>/*",
+          "path": "~/.claude/skills/<name>/*",
+          "kind": "file",
+          "scope": "user",
+          "commit": false,
+          "feature": "skills",
+          "description_ja": "個人の skill ディレクトリ内の補助ファイル",
+          "source": {
+            "url": "https://code.claude.com/docs/en/skills.md",
+            "anchor": "#add-supporting-files"
+          }
+        },
+        {
+          "id": "user:~/.claude/skills/synced/",
+          "path": "~/.claude/skills/synced/",
+          "kind": "dir",
+          "scope": "user",
+          "commit": false,
+          "feature": "skills",
+          "description_ja": "claude.ai アカウントの skill のダウンロード先。同期専用で、手で書いた skill を synced という名前で置いても読み込まれない。編集は claude.ai には戻らない",
+          "source": {
+            "url": "https://code.claude.com/docs/en/skills.md",
+            "anchor": "#where-synced-skills-load"
+          }
+        },
+        {
+          "id": "user:~/.claude/skills/.trash/",
+          "path": "~/.claude/skills/.trash/",
+          "kind": "dir",
+          "scope": "user",
+          "commit": false,
+          "feature": "skills",
+          "description_ja": "同期で外された skill の退避先。回復できるが、Claude Code が一定条件で削除する",
+          "source": {
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#cleaned-up-automatically"
+          }
+        },
+        {
+          "id": "user:~/.claude/commands/",
+          "path": "~/.claude/commands/",
+          "kind": "dir",
+          "scope": "user",
+          "commit": false,
+          "feature": "skills",
+          "description_ja": "個人のコマンドを置くディレクトリ。全プロジェクトで使える",
+          "source": {
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#file-reference"
+          }
+        },
+        {
+          "id": "user:~/.claude/commands/*.md",
+          "path": "~/.claude/commands/*.md",
+          "kind": "file",
+          "scope": "user",
+          "commit": false,
+          "feature": "skills",
+          "description_ja": "個人のコマンドファイル。project の .claude/commands/ と同じ書式",
+          "source": {
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#file-reference"
+          }
+        },
+        {
+          "id": "project:.claude/agents/",
+          "path": ".claude/agents/",
+          "kind": "dir",
+          "scope": "project",
+          "commit": true,
+          "feature": "subagents",
+          "description_ja": "プロジェクトのサブエージェントを置くディレクトリ。再帰的に探索される。リポジトリのルートまで遡って、作業ディレクトリとルートの間の .claude/agents/ がすべて探索され、同名なら作業ディレクトリに近い定義が使われる。チームで共有するためコミットする。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/sub-agents.md",
+            "anchor": "#choose-the-subagent-scope"
+          }
+        },
+        {
+          "id": "project:.claude/agents/*.md",
+          "path": ".claude/agents/*.md",
+          "kind": "file",
+          "scope": "project",
+          "commit": true,
+          "feature": "subagents",
+          "description_ja": "1つのサブエージェントを定義する Markdown ファイル。frontmatter が設定、本文がシステムプロンプト。name と description の両方が必要。ファイル名は name と一致しなくてよい。ファイルを追加・編集すると数秒以内に検出され、再起動は要らない。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#explore-the-directory"
+          }
+        },
+        {
+          "id": "project:.claude/agents/<subdir>/*.md",
+          "path": ".claude/agents/<subdir>/*.md",
+          "kind": "file",
+          "scope": "project",
+          "commit": true,
+          "feature": "subagents",
+          "description_ja": "agents/ 配下の整理用のサブフォルダ（例 agents/review/）に置くサブエージェントのファイル。サブフォルダのパスはサブエージェントの識別や呼び出しに影響せず、識別は name だけで決まる（プラグインでは異なる）。name は別のフォルダのファイルとも重複させない。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/sub-agents.md",
+            "anchor": "#choose-the-subagent-scope"
+          }
+        },
+        {
+          "id": "user:~/.claude/agents/",
+          "path": "~/.claude/agents/",
+          "kind": "dir",
+          "scope": "user",
+          "commit": false,
+          "feature": "subagents",
+          "description_ja": "個人（全プロジェクト）のサブエージェントを置くディレクトリ。再帰的に探索される。全プロジェクトで使える。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/sub-agents.md",
+            "anchor": "#choose-the-subagent-scope"
+          }
+        },
+        {
+          "id": "user:~/.claude/agents/*.md",
+          "path": "~/.claude/agents/*.md",
+          "kind": "file",
+          "scope": "user",
+          "commit": false,
+          "feature": "subagents",
+          "description_ja": "1つのサブエージェントを定義する Markdown ファイル。frontmatter が設定、本文がシステムプロンプト。name と description の両方が必要。ファイル名は name と一致しなくてよい。ファイルを追加・編集すると数秒以内に検出され、再起動は要らない。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#explore-the-directory"
+          }
+        },
+        {
+          "id": "user:~/.claude/agents/<subdir>/*.md",
+          "path": "~/.claude/agents/<subdir>/*.md",
+          "kind": "file",
+          "scope": "user",
+          "commit": false,
+          "feature": "subagents",
+          "description_ja": "agents/ 配下の整理用のサブフォルダ（例 agents/review/）に置くサブエージェントのファイル。サブフォルダのパスはサブエージェントの識別や呼び出しに影響せず、識別は name だけで決まる（プラグインでは異なる）。name は別のフォルダのファイルとも重複させない。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/sub-agents.md",
+            "anchor": "#choose-the-subagent-scope"
+          }
+        },
+        {
+          "id": "project:.claude/agent-memory/",
+          "path": ".claude/agent-memory/",
+          "kind": "dir",
+          "scope": "project",
+          "commit": true,
+          "feature": "subagents",
+          "description_ja": "memory: project のサブエージェントの永続メモリを置くディレクトリ。.claude/agent-memory/<name>/ がサブエージェントごとのメモリ。バージョン管理で共有できる。auto memory が有効なときだけ使われる。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/sub-agents.md",
+            "anchor": "#enable-persistent-memory"
+          }
+        },
+        {
+          "id": "project:.claude/agent-memory/<name>/MEMORY.md",
+          "path": ".claude/agent-memory/<name>/MEMORY.md",
+          "kind": "file",
+          "scope": "project",
+          "commit": true,
+          "feature": "subagents",
+          "description_ja": "サブエージェントが自分で作り更新するメモの索引。サブエージェントの実行時に、先頭200行または25KBのどちらか先に達するところまでシステムプロンプトへ入る。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#explore-the-directory"
+          }
+        },
+        {
+          "id": "local:.claude/agent-memory-local/",
+          "path": ".claude/agent-memory-local/",
+          "kind": "dir",
+          "scope": "local",
+          "commit": false,
+          "feature": "subagents",
+          "description_ja": "memory: local のサブエージェントの永続メモリを置くディレクトリ。プロジェクト固有だがバージョン管理にはコミットしない知識向け。.claude/agent-memory-local/<name>/ がサブエージェントごとのメモリ。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/sub-agents.md",
+            "anchor": "#enable-persistent-memory"
+          }
+        },
+        {
+          "id": "user:~/.claude/agent-memory/",
+          "path": "~/.claude/agent-memory/",
+          "kind": "dir",
+          "scope": "user",
+          "commit": false,
+          "feature": "subagents",
+          "description_ja": "memory: user のサブエージェントの永続メモリを置くディレクトリ。全プロジェクトにまたがって学習を残す。~/.claude/agent-memory/<name>/ がサブエージェントごとのメモリ。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/sub-agents.md",
+            "anchor": "#enable-persistent-memory"
+          }
+        },
+        {
+          "id": "user:~/.claude/agent-memory/<name>/MEMORY.md",
+          "path": "~/.claude/agent-memory/<name>/MEMORY.md",
+          "kind": "file",
+          "scope": "user",
+          "commit": false,
+          "feature": "subagents",
+          "description_ja": "サブエージェントが自分で作り更新するメモの索引（ユーザースコープ）。先頭200行または25KBがシステムプロンプトへ入る。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#explore-the-directory"
           }
         }
       ]

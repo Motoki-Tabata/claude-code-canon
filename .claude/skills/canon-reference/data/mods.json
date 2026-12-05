@@ -1,763 +1,328 @@
 {
   "id": "mods",
-  "description": "mod（plugin の hooks module）の hook が扱えるイベント、hook が受け取る mods API（`$`）のメソッド、mod のファイル構成、描画の site と要素、上限の一覧。",
+  "description": "Mods のイベント・API・ファイル・描画の場所・要素・上限の一覧",
   "collections": {
     "events": {
-      "description": "`on(event, matcher?, hook)` の第1引数に書けるイベント。`kind: event` は個別のイベント、`kind: family` は名前の型で決まるイベントの族（settings hook イベントと mods API 呼び出し）。`group` は公式の表の分類、`returns` は hook が返せるもの（公式の略記のまま。interface のイベントは公式が返り値を示していないので null）。`can_block` は公式が拒否・中止の返り値を示しているイベントだけに付ける。",
+      "description": "mod の hook が処理できるイベント。公式のページは全イベントの一覧を載せず、型宣言（`claude-code.d.ts`）を参照させるため、ここには公式のページが名前と挙動を述べているイベントだけを収める。",
       "complete": false,
-      "complete_basis": "公式が全件を列挙していない。reference ページはイベントの表を載せているが、完全なリファレンスは Claude Code の TypeScript 宣言（spec ページではない）だとし、ページは特定の版の時点の内容だと断っている。表に載るものはすべて収めた",
+      "complete_basis": "公式のページが全イベントを列挙していない（Reference ページは GitHub の型宣言 `claude-code.d.ts` の検索方法を示すだけ）。events・api・interface・reference・create・test の各ページが挙動とともに名前を挙げているイベントだけを選んだ。ここに無い名前は『無い』と判断せず、利用中のビルドが `.claude-plugin/types/` に書き出す型宣言で確かめる。",
       "stated_total": null,
       "items": [
         {
-          "id": "tool.call",
-          "kind": "event",
-          "group": "tools",
-          "description_ja": "ツールが実行されようとするとき。サブエージェントの呼び出しと MCP ツールの呼び出しも含む。",
-          "returns": "`next(e)`、`{ deny: reason }`、`{ result }`",
-          "can_block": true,
-          "details": [
-            {
-              "text_ja": "`e.tool` がツール名で、ツールの引数は `e` のフィールド（Bash なら `e.command`）。`next(e)` を呼ぶと権限チェックのあとツールが実行される。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
-                "anchor": "#guard-or-change-a-tool-call"
-              }
-            },
-            {
-              "text_ja": "`next` を呼ばずに `{ deny }` か `{ result }` を返すと、権限プロンプトは出ずツールは実行されない。Claude は `deny` の文をツールの結果として読む。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
-                "anchor": "#guard-or-change-a-tool-call"
-              }
-            },
-            {
-              "text_ja": "managed settings の hook は、どの mod の `tool.call` hook より先に走り、そこでのブロックは最終になる。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
-                "anchor": "#guard-or-change-a-tool-call"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#tools"
-          }
-        },
-        {
-          "id": "tool.check",
-          "kind": "event",
-          "group": "tools",
-          "description_ja": "ツール呼び出しを実行してよいかを Claude Code が決めるとき。`tool.call` と `PreToolUse` hook のあとに発火し、`next(e)` はルール・permission mode・それらの hook が出した判定に解決する。",
-          "returns": "`{ decision }`（`allow`・`ask`・`deny`）",
-          "can_block": true,
-          "details": [
-            {
-              "text_ja": "`e.input` にツールの引数が入る。`e.agentId` はサブエージェントか in-process の teammate の呼び出しで設定され、`e.ceiling` は組織が `ask` にした connector ツールで `ask` になる。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-                "anchor": "#agent-and-organization-fields-on-tool-check"
-              }
-            },
-            {
-              "text_ja": "固定のコマンドやパスには permission ルールを使い、その時点の状態（現在のブランチなど）で決まる判定にだけ `tool.check` を使う。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
-                "anchor": "#approve-or-refuse-a-tool-call-before-the-user-is-asked"
-              }
-            },
-            {
-              "text_ja": "`next` が解決したあとに返した拒否も有効なので、`.catch` では `next.called` を見ずに `{ decision: 'deny', reason }` を返してよい。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
-                "anchor": "#handle-a-hook-that-fails"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#tools"
-          }
-        },
-        {
-          "id": "tool.describe",
-          "kind": "event",
-          "group": "tools",
-          "description_ja": "ツールの説明が初めて Claude に送られるとき、ツールごとに1回。",
-          "returns": "`{ description }`。`isDeferred` を `true` にすると tool search の後ろに置き、`false` にすると最初から読み込ませる",
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#tools"
-          }
-        },
-        {
-          "id": "prompt.submit",
-          "kind": "event",
-          "group": "prompts",
-          "description_ja": "プロンプトが送信されるとき。`e.text` が入力された文。",
-          "returns": "`next({ ...e, text })`、`next({ ...e, context })`、`{ drop: reason }`",
-          "can_block": true,
-          "details": [
-            {
-              "text_ja": "`text` を書き換えると transcript のメッセージも新しい文になる。`context` に足した文は Claude だけが読む。`{ drop }` は送信を止める。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
-                "anchor": "#rewrite-or-add-to-a-prompt"
-              }
-            },
-            {
-              "text_ja": "`next(e)` でプロンプトを通したあとに `drop` を返すと、ターンは走り、hook は失敗として扱われる。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
-                "anchor": "#rewrite-or-add-to-a-prompt"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#prompts-and-what-claude-reads"
-          }
-        },
-        {
-          "id": "prompt.fill",
-          "kind": "event",
-          "group": "prompts",
-          "description_ja": "テキストが下書きとしてプロンプト欄に入ろうとするとき。",
-          "returns": "テキストを変えた `next(e)`",
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#prompts-and-what-claude-reads"
-          }
-        },
-        {
-          "id": "prompt.suggest",
-          "kind": "event",
-          "group": "prompts",
-          "description_ja": "テキストが薄い提案としてプロンプト欄に入ろうとするとき。",
-          "returns": "テキストを変えた `next(e)`",
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#prompts-and-what-claude-reads"
-          }
-        },
-        {
-          "id": "prompt.edit",
-          "kind": "event",
-          "group": "prompts",
-          "description_ja": "ユーザーがプロンプト欄を編集するとき。",
-          "returns": "`next(e)`",
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#prompts-and-what-claude-reads"
-          }
-        },
-        {
-          "id": "prompt.compose",
-          "kind": "event",
-          "group": "prompts",
-          "description_ja": "Claude Code がシステムプロンプトを組み立てるとき。",
-          "returns": "`{ sections }`（送る順の `{ id, text, scope }` のリスト）",
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#prompts-and-what-claude-reads"
-          }
-        },
-        {
-          "id": "prompt.section",
-          "kind": "event",
-          "group": "prompts",
-          "description_ja": "システムプロンプトの名前付きセクションごとに1回。`e.name` は `prompt.compose` でのセクションの `id`。",
-          "returns": "`{ text }`、またはセクションを省く `{ text: null }`",
-          "details": [
-            {
-              "text_ja": "リクエストごとに変わる文をこの hook で返すとプロンプトキャッシュが無効になる。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
-                "anchor": "#rewrite-or-add-to-a-prompt"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#prompts-and-what-claude-reads"
-          }
-        },
-        {
-          "id": "prompt.context",
-          "kind": "event",
-          "group": "prompts",
-          "description_ja": "会話ごとに1回、最初のメッセージと一緒に送るコンテキストについて。",
-          "returns": "`{ blocks }`",
-          "details": [
-            {
-              "text_ja": "リクエストごとに変わる文をこの hook で返すとプロンプトキャッシュが無効になる。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
-                "anchor": "#rewrite-or-add-to-a-prompt"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#prompts-and-what-claude-reads"
-          }
-        },
-        {
-          "id": "prompt.attachment",
-          "kind": "event",
-          "group": "prompts",
-          "description_ja": "Claude Code がリマインダーなど自前のメッセージを Claude 向けに足すとき。`e.type` が種類、型が宣言している種類では `e.detail` に文の元になった事実が入る。",
-          "returns": "`{ text }`、または省く `{ text: null }`",
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#prompts-and-what-claude-reads"
-          }
-        },
-        {
-          "id": "prompt.mention",
-          "kind": "event",
-          "group": "prompts",
-          "description_ja": "プロンプトが @ で言及したファイルを Claude Code が読もうとするとき。",
-          "returns": "別のファイルを読ませる `next({ ...e, path })`、または `{ deny: reason }`",
-          "can_block": true,
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#prompts-and-what-claude-reads"
-          }
-        },
-        {
-          "id": "skill.prompt",
-          "kind": "event",
-          "group": "prompts",
-          "description_ja": "Skill の本文が Claude 向けに展開されるとき。",
-          "returns": "`{ text }`",
-          "details": [
-            {
-              "text_ja": "リクエストごとに変わる文をこの hook で返すとプロンプトキャッシュが無効になる。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
-                "anchor": "#rewrite-or-add-to-a-prompt"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#prompts-and-what-claude-reads"
-          }
-        },
-        {
-          "id": "attribution.text",
-          "kind": "event",
-          "group": "prompts",
-          "description_ja": "Claude Code がコミットや pull request の attribution の文を組み立てるとき。",
-          "returns": "`{ text }`",
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#prompts-and-what-claude-reads"
-          }
-        },
-        {
-          "id": "command.run",
-          "kind": "event",
-          "group": "commands",
-          "description_ja": "コマンドが実行されようとするとき。",
-          "returns": "`{ text }`、`{}`、`next(e)`",
-          "details": [
-            {
-              "text_ja": "`e.args` はコマンド名のあとに入力された文（無ければ空文字列）。返した `text` は transcript に出て Claude も読む。何も出さないときは `{}` を返す。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#add-a-command"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#commands-and-configuration"
-          }
-        },
-        {
-          "id": "command.describe",
-          "kind": "event",
-          "group": "commands",
-          "description_ja": "コマンド一覧のために、コマンドごとに1回。",
-          "returns": "`{ description, argumentHint, isHidden }`",
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#commands-and-configuration"
-          }
-        },
-        {
-          "id": "config.set",
-          "kind": "event",
-          "group": "commands",
-          "description_ja": "`/config` の行が変わろうとするとき。",
-          "returns": "`next({ ...e, value })`、`{ deny: reason }`",
-          "can_block": true,
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#commands-and-configuration"
-          }
-        },
-        {
-          "id": "config.describe",
-          "kind": "event",
-          "group": "commands",
-          "description_ja": "`/config` の行ごとに1回。",
-          "returns": "`{ label, description, isHidden }`",
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#commands-and-configuration"
-          }
-        },
-        {
-          "id": "turn.start",
-          "kind": "event",
-          "group": "turns",
-          "description_ja": "ターンが始まるとき。",
-          "returns": "`next(e)`",
-          "details": [
-            {
-              "text_ja": "`e.turnId` は同じターンの `turn.step`・`turn.complete` でターンを識別する。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
-                "anchor": "#follow-a-turn"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#turns"
-          }
-        },
-        {
-          "id": "turn.step",
-          "kind": "event",
-          "group": "turns",
-          "description_ja": "1つのリクエストがモデルに送られようとするとき。ツール呼び出しのあるターンでは複数回発火する。",
-          "returns": "`yield* next(e)`、または `next({ ...e, model })`・`next({ ...e, effort })`",
-          "generator": true,
-          "details": [
-            {
-              "text_ja": "ストリームするイベントなので hook は async generator で書く。`yield* next(e)` が応答を流しつつ完了した結果に評価される。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
-                "anchor": "#follow-a-turn"
-              }
-            },
-            {
-              "text_ja": "`e.agentId` はサブエージェントのリクエストで設定される。結果の `usage` にトークン数（`input_tokens`・`output_tokens`・`cache_read_input_tokens`・`cache_creation_input_tokens`）と応答した `model` が入る。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
-                "anchor": "#follow-a-turn"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#turns"
-          }
-        },
-        {
-          "id": "turn.complete",
-          "kind": "event",
-          "group": "turns",
-          "description_ja": "ターンが終わったとき。ユーザーが中断したターンも含む（`e.isAborted` が `true`）。",
-          "returns": "`next(e)`、または回答の下に1行出す `{ text }`",
-          "details": [
-            {
-              "text_ja": "`e.answer` は Claude の最終の文、`e.durationMs` は所要時間、`e.usage` はターンのトークン合計。サブエージェントのターンでは `e.agentId` が設定される。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
-                "anchor": "#follow-a-turn"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#turns"
-          }
-        },
-        {
           "id": "session.start",
-          "kind": "event",
-          "group": "session",
-          "description_ja": "読み込まれた mod ごとに1回、最初のプロンプトの前と、その mod の再読み込みのあと。`/clear`・`/resume`・`/branch` のあとには発火しない。",
-          "returns": "`next(e)`",
-          "details": [
-            {
-              "text_ja": "Claude Code は最初のプロンプトの前にこの hook を待つので、コマンドとツールはここで登録する。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#add-a-command-or-a-tool"
-              }
-            },
-            {
-              "text_ja": "マッチャー無しで同じイベントを2回 `on` すると module の読み込みが失敗する。セッション開始時の処理は1つの hook にまとめる。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
-                "anchor": "#filter-which-events-a-hook-handles"
-              }
-            }
-          ],
+          "kind": "lifecycle",
+          "description_ja": "セッション開始時（最初のプロンプトの前）に発火し、モジュールの再読込のたびにもう一度発火する。コマンド・ツールの登録、タイマーの開始、`$.store` の読み込みに使う。Claude Code は、この hook が終わるまで最初のプロンプトを処理しない。",
+          "returns": "next(e)（テストのスタブは { cwd }）",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#session"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#add-a-command-or-a-tool"
           }
         },
         {
           "id": "session.end",
-          "kind": "event",
-          "group": "session",
-          "description_ja": "セッションが終わるとき、または `/clear`・`/resume`・`/branch` が走るとき。`e.reason` は `clear`・`resume`・`logout`・`prompt_input_exit`・`other`（`/branch` は `resume`）。",
-          "returns": "`next(e)`",
+          "kind": "lifecycle",
+          "description_ja": "セッション終了時に発火する。全 `session.end` hook の合計の実行時間に上限がある（`mods:limits/session-end-hooks-total`）。",
+          "returns": null,
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#session"
-          }
-        },
-        {
-          "id": "session.compact",
-          "kind": "event",
-          "group": "session",
-          "description_ja": "会話が compact されようとするとき。",
-          "returns": "`{ skip: reason }`",
-          "can_block": true,
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#session"
+            "anchor": "#limits"
           }
         },
         {
           "id": "session.receive",
-          "kind": "event",
-          "group": "session",
-          "description_ja": "他のエージェントやセッションからメッセージが届くとき（Claude が読む前）。",
-          "returns": "`{ consumed: reason }`",
-          "can_block": true,
-          "details": [
-            {
-              "text_ja": "`e.origin.kind` は `peer`・`peer-send-message`・`task-notification`・`scheduled-trigger` など。送り手の名前は送り手が書いたものなので判定に使わない。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#send-and-receive-messages-between-sessions"
-              }
-            }
-          ],
+          "kind": "session",
+          "description_ja": "このセッション宛てのメッセージが届き、Claude が読む前に発火する。`e.text` と `e.origin.kind`（`peer`・`peer-send-message`・`task-notification`・`scheduled-trigger` など）を読める。`{ consumed: reason }` を返すと Claude に読ませない。",
+          "returns": "next(e) / { consumed: reason }",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#session"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#send-and-receive-messages-between-sessions"
           }
         },
         {
           "id": "session.send",
-          "kind": "event",
-          "group": "session",
-          "description_ja": "他のエージェントやセッションへメッセージが出ようとするとき（SendMessage ツールか mod から）。",
-          "returns": "`{ isDelivered: false, reason }`",
-          "can_block": true,
-          "details": [
-            {
-              "text_ja": "`e.to`・`e.text` と、`model` か `plugin` の `e.origin.kind` を持つ。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#send-and-receive-messages-between-sessions"
-              }
-            }
-          ],
+          "kind": "session",
+          "description_ja": "メッセージがこのセッションから出る直前（SendMessage ツールまたは mod による送信）に発火する。`e.to`・`e.text`・`e.origin.kind`（`model` か `plugin`）を読める。",
+          "returns": "next(e)（配信されなければ next(e) は reject する）",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#session"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#send-and-receive-messages-between-sessions"
           }
         },
         {
-          "id": "session.append",
-          "kind": "event",
-          "group": "session",
-          "description_ja": "会話が保持する行（プロンプト・応答ブロック・ツール結果・通知など）ごとに、保存される前に1回。",
-          "returns": "行の `content` を書き換える `next({ ...e, message })`",
+          "id": "tool.call",
+          "kind": "tool",
+          "description_ja": "Claude がツールを実行しようとするとき（サブエージェントの呼び出しと MCP ツールを含む）に発火する。`e.tool` がツール名で、引数は `e` のフィールド（Bash なら `e.command`）。`next(e)` で権限チェックとツール実行へ進む。",
+          "returns": "next(e)（引数を変えて渡す・再実行も可）/ { deny: reason } / { result }（ツールを実行せず結果を返す）",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#session"
+            "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
+            "anchor": "#guard-or-change-a-tool-call"
           }
         },
         {
-          "id": "session.attach",
-          "kind": "event",
-          "group": "session",
-          "description_ja": "別のアプリがセッションに接続するとき。",
-          "returns": "`next(e)`",
+          "id": "tool.check",
+          "kind": "tool",
+          "description_ja": "ツール呼び出しを許可・拒否・確認のどれにするかを決める時点で発火する。`PreToolUse` の settings hook の後、権限プロンプト・auto mode の分類器・`PermissionRequest` hook の前。`e.input` が引数、`e.isReadOnly` はツールが読み取り専用と報告した呼び出しでだけ `true`（それ以外は欠落）。`await next(e)` は Claude Code 自身の判定（`decision` が `allow`・`ask`・`deny`）を返す。",
+          "returns": "{ decision: 'allow' | 'ask' | 'deny', reason? }（判定を変えないなら next(e) の結果をそのまま返す）",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#session"
+            "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
+            "anchor": "#approve-or-refuse-a-tool-call-before-the-user-is-asked"
           }
         },
         {
-          "id": "session.detach",
-          "kind": "event",
-          "group": "session",
-          "description_ja": "別のアプリがセッションから切断するとき。",
-          "returns": "`next(e)`",
+          "id": "tool.offer",
+          "kind": "tool",
+          "description_ja": "メインの会話に渡すツール一覧を変える hook の対象。`$.ui.invalidate('tool.offer')` で再実行し、`{ isOffered, breakPromptCache: true }` を返すとツール一覧が変わり、プロンプトキャッシュがやり直しになる。",
+          "returns": "{ isOffered, breakPromptCache: true }",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#session"
+            "anchor": "#send-a-changed-tool-list"
           }
         },
         {
-          "id": "session.measure",
-          "kind": "event",
-          "group": "session",
-          "description_ja": "各ターンのあとと、プランの上限の使用率が変わったとき。",
-          "returns": "`next(e)`",
+          "id": "tool.describe",
+          "kind": "tool",
+          "description_ja": "ツールの説明文を変える hook の対象。`$.ui.invalidate('tool.describe')` で再実行し、`{ description, breakPromptCache: true }` を返すと、動作中の会話にも変更後の説明が次のターンで届く。",
+          "returns": "{ description, breakPromptCache: true }",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#session"
+            "anchor": "#break-prompt-cache"
           }
         },
         {
-          "id": "agent.offer",
-          "kind": "event",
-          "group": "subagents",
-          "description_ja": "サブエージェントの種類が Claude に提示されるとき。",
-          "returns": "提示をやめる `{ isOffered: false }`",
-          "can_block": true,
+          "id": "prompt.submit",
+          "kind": "prompt",
+          "description_ja": "プロンプト送信時に発火する。`e.text` がプロンプト。`next({ ...e, text })` で書き換え、`next({ ...e, context: [...] })` で Claude だけが読む文を足し、`{ drop: reason }` で送信を止める。スラッシュコマンドでは `e.command` が設定される。`context: fork` の Skill の `/command` では発火しない。",
+          "returns": "next(e) / next({ ...e, text | context }) / { drop: reason }",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#subagents"
+            "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
+            "anchor": "#rewrite-or-add-to-a-prompt"
           }
         },
         {
-          "id": "agent.spawn",
-          "kind": "event",
-          "group": "subagents",
-          "description_ja": "サブエージェントか agent team の teammate が始まろうとするとき。teammate では `e.isTeammate` が `true`。",
-          "returns": "モデルを選ぶ `next({ ...e, model })`、または `{ deny: reason }`",
-          "can_block": true,
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#subagents"
-          }
-        },
-        {
-          "id": "ui.render",
-          "kind": "event",
-          "group": "interface",
-          "description_ja": "render site が描画されようとするとき。",
-          "returns": "要素のツリー、または `next(e)`（`next(e)` は Claude Code の描画への参照に解決する）",
-          "details": [
-            {
-              "text_ja": "`e.component` が site、`e.surface` が描画しているアプリ、`e.props` が site のデータ。Pane では `e.requestId` が `$.ui.open` の `id`。マッチャー `{ component: '...' }` で site を絞る。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
-                "anchor": "#pick-where-to-draw"
-              }
-            },
-            {
-              "text_ja": "アプリに無い要素・要素が取らない prop・子を置けない場所の子を含むツリーを返すと、Claude Code は自前の描画に戻す。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
-                "anchor": "#build-a-tree-from-elements"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#interface"
-          }
-        },
-        {
-          "id": "ui.resolve",
-          "kind": "event",
-          "group": "interface",
-          "description_ja": "mod の読み込み時に、アプリ・render site・mod ごとに1回。結果が `$.ui.resolve(e)` の読む要素の表になる。",
+          "id": "prompt.edit",
+          "kind": "prompt",
+          "description_ja": "プロンプトの編集に関わる event。公式のページは、この event の hook の実行時間が 50 ミリ秒に制限されることだけを示す（`mods:limits/hook-execution-time`）。",
           "returns": null,
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#interface"
+            "anchor": "#limits"
           }
         },
         {
-          "id": "ui.press",
-          "kind": "event",
-          "group": "interface",
-          "description_ja": "mod が描いた `Button` が使われたとき。",
-          "returns": null,
-          "details": [
-            {
-              "text_ja": "要素の `key` は `e.element` に入る。他の mod の hook がコールバックより先に走るので、見たり置き換えたりできる。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
-                "anchor": "#respond-to-presses-and-typing"
-              }
-            }
-          ],
+          "id": "prompt.section",
+          "kind": "prompt",
+          "description_ja": "システムプロンプトの各セクションを読む／変える event。動作中の会話で変えるには `$.ui.invalidate('prompt.section')` で hook を再実行し、`{ text, breakPromptCache: true }` を返す。",
+          "returns": "{ text, breakPromptCache: true }",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#interface"
+            "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
+            "anchor": "#change-system-prompt-context-or-skill-text"
           }
         },
         {
-          "id": "ui.input",
-          "kind": "event",
-          "group": "interface",
-          "description_ja": "mod が描いた `Input` が使われたとき。",
+          "id": "prompt.context",
+          "kind": "prompt",
+          "description_ja": "最初のメッセージと一緒に送るコンテキストを読む／変える event。",
           "returns": null,
-          "details": [
-            {
-              "text_ja": "要素の `key` は `e.element` に入る。他の mod の hook がコールバックより先に走るので、入力を見たり変えたりできる。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
-                "anchor": "#respond-to-presses-and-typing"
-              }
-            }
-          ],
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#interface"
+            "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
+            "anchor": "#change-system-prompt-context-or-skill-text"
           }
         },
         {
-          "id": "ui.select",
-          "kind": "event",
-          "group": "interface",
-          "description_ja": "mod が描いた `Select` が使われたとき。",
+          "id": "skill.prompt",
+          "kind": "prompt",
+          "description_ja": "Skill の本文を読む／変える event。`e.pluginName` と `e.path` で、Skill がどのプラグイン・ファイル由来かを読める。",
           "returns": null,
-          "details": [
-            {
-              "text_ja": "要素の `key` は `e.element` に入る。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
-                "anchor": "#respond-to-presses-and-typing"
-              }
-            }
-          ],
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#interface"
+            "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
+            "anchor": "#change-system-prompt-context-or-skill-text"
           }
         },
         {
-          "id": "ui.focus",
-          "kind": "event",
-          "group": "interface",
-          "description_ja": "ペインかバンドのフォーカスされたコントロールが変わろうとするとき。",
-          "returns": null,
+          "id": "turn.start",
+          "kind": "turn",
+          "description_ja": "ターン（1つのプロンプトに対する Claude の作業全体）の開始で発火する。サブエージェントのターンでは `e.agentId` が設定される。`e.turnId` が他の2つの event と共通のターン ID。",
+          "returns": "next(e)（観測のみ）",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#interface"
+            "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
+            "anchor": "#follow-a-turn"
           }
         },
         {
-          "id": "ui.scroll",
-          "kind": "event",
-          "group": "interface",
-          "description_ja": "ペインかバンドのスクロール位置が変わろうとするとき。",
-          "returns": null,
+          "id": "turn.step",
+          "kind": "turn",
+          "description_ja": "Claude Code がモデルへ1回リクエストを送る直前に発火する（ツール呼び出しのあるターンでは複数回）。応答がストリームされるため async generator（`async function*`）で書き、`yield* next(e)` で応答を中継する。`next({ ...e, model })` で別モデルへ送れ、モデルを呼ばずに答えることもできる。`result.usage` にトークン数、`result.serverToolUses` に API 側で実行されたツール呼び出しが入る。",
+          "returns": "yield* next(e) / next({ ...e, model })",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#interface"
+            "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
+            "anchor": "#follow-a-turn"
           }
         },
         {
-          "id": "ui.close",
-          "kind": "event",
-          "group": "interface",
-          "description_ja": "ペインが閉じようとするとき。`e.id` がペイン、`e.origin.kind` は `plugin`・`person`・`unload`。",
-          "returns": null,
+          "id": "turn.complete",
+          "kind": "turn",
+          "description_ja": "ターンの終了（ユーザーが中断した場合を含む）で発火する。`e.reason` は `answer`・`aborted`・`refusal`・`error`、`e.isAborted`・`e.answer`・`e.durationMs`・`e.usage` を読める。メインの会話では `{ text }` を返すと回答の下に1行を出せる。",
+          "returns": "next(e) / { text }",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#interface"
+            "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
+            "anchor": "#follow-a-turn"
           }
         },
         {
-          "id": "ui.message",
-          "kind": "event",
-          "group": "interface",
-          "description_ja": "`Client` 要素が自分の mod にデータを送ったとき。",
-          "returns": null,
+          "id": "command.run",
+          "kind": "command",
+          "description_ja": "mod が登録したスラッシュコマンドの実行で発火する。`e.args` が名前の後に入力された文字列。`{ text }` を返すとトランスクリプトに表示し、`{}` なら何も表示しない。`{ text, isTextDisplayOnly: true }` で Claude に読ませない表示にでき、`exitCode`（0〜255）で `claude -p \"/cmd\"` の終了コードを決められる。`next({ ...e, args })` で引数を変えられる。",
+          "returns": "{ text, isTextDisplayOnly?, exitCode? } / {} / next(e)",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#interface"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#add-a-command"
           }
         },
         {
-          "id": "ui.fault",
-          "kind": "event",
-          "group": "interface",
-          "description_ja": "mod が描いた `Client` 要素が読み込み・描画・実行に失敗したとき。`e.phase` は `load`・`render`・`run`、`e.reason` はエラーメッセージ。",
-          "returns": null,
-          "details": [
-            {
-              "text_ja": "mod がこのイベントを扱うと、Claude Code は `ui.fault` hook が返ったあと site をもう一度描画する。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
-                "anchor": "#redraw-when-something-changes"
-              }
-            }
-          ],
+          "id": "settings.read",
+          "kind": "settings",
+          "description_ja": "設定の読み取りで発火する。mod の `$.settings.read` と、Claude Code 自身のマージ時の読み取りの両方が対象（`next.origin` で区別する）。`e.layers`（precedence 順の `{ source, settings }`）と `e.source` を読める。",
+          "returns": "next(e) / { value } / { deny: reason }",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#interface"
+            "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
+            "anchor": "#settings-read-hook"
+          }
+        },
+        {
+          "id": "config.set",
+          "kind": "settings",
+          "description_ja": "設定の書き込みで発火する event。`{ deny: reason }` で拒否できる（reason は 4,096 文字まで）。公式のページは、この event の返り値の形（`{ deny }`）以外を述べない。",
+          "returns": "{ deny: reason }",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
+            "anchor": "#handle-a-hook-that-fails"
           }
         },
         {
           "id": "plugin.register",
-          "kind": "event",
-          "group": "other-mods",
-          "description_ja": "hooks module が読み込まれようとするとき。`e.uses` に、その module のイベント・mods API 呼び出し（`$.` 無し、例 `fs.read`）・環境変数・state が `claude plugin validate` の出力と同じ形で入る。",
-          "returns": "`{ refuse: reason }`",
-          "can_block": true,
-          "details": [
-            {
-              "text_ja": "`next` が解決したあとに返した `{ refuse }` も有効。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
-                "anchor": "#handle-a-hook-that-fails"
-              }
-            }
-          ],
+          "kind": "plugin",
+          "description_ja": "他のプラグインの登録時に発火する。`{ refuse: reason }` を返すと、そのプラグインを読み込ませない。この hook が `$` の呼び出しを待つ時間は `$.ui.ask` を除いて 10 秒まで。",
+          "returns": "{ refuse: reason }",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
+            "anchor": "#handle-a-hook-that-fails"
+          }
+        },
+        {
+          "id": "agent.spawn",
+          "kind": "agent",
+          "description_ja": "サブエージェントまたはエージェントチームのチームメイトが起動する直前に発火する。`next({ ...e, model })` で起動するモデルを選べる。終了・停止したサブエージェントが再実行されるときにも発火し、そのとき `e.resume` は `{ agentId }`。再実行は `{ deny: reason }` で拒否できる。",
+          "returns": "next(e) / next({ ...e, model }) / { deny: reason }（再実行の拒否）",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#other-mods"
+            "anchor": "#subagents"
           }
         },
         {
           "id": "engine.create",
-          "kind": "event",
-          "group": "other-mods",
-          "description_ja": "その mod 向けの mods API が組み立てられるとき。",
-          "returns": "名前空間を足した mods API。`user` tier 以外の mod は名前空間を差し控えることもできる",
+          "kind": "engine",
+          "description_ja": "他の mod が `$` に足す名前空間（namespace）を足す・隠す・置き換える hook の対象。足した名前空間のメソッドが別の mod から呼ばれたときの `$` の挙動は `mods:limits/added-namespace-call-timeout` に従う。",
+          "returns": null,
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#other-mods"
+            "anchor": "#namespaces-you-add"
+          }
+        },
+        {
+          "id": "ui.render",
+          "kind": "ui",
+          "description_ja": "Claude Code が描画サイト（render site）を描こうとするたびに発火する。`e.component` がサイト名、`e.surface` が描画するアプリ（`terminal`・`desktop`・`vscode` など）、`e.props` がサイト固有のデータ。要素のツリーを返すと描かれ、`next(e)` を返すと Claude Code の描画のまま、`next({ ...e, props })` で一部だけ変える。",
+          "returns": "要素のツリー / next(e) / next({ ...e, props })",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#pick-where-to-draw"
+          }
+        },
+        {
+          "id": "ui.press",
+          "kind": "ui",
+          "description_ja": "ユーザーがボタンを押したとき、ボタンの `onPress` の前に発火する。`e.element` が操作対象の `key`。他の mod の hook は `{ plugin }` の matcher で他の mod の操作にも反応できる。",
+          "returns": null,
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
+            "anchor": "#hook-other-mods-drawings-and-controls"
+          }
+        },
+        {
+          "id": "ui.input",
+          "kind": "ui",
+          "description_ja": "`Input` に入力されたとき、`Input` のコールバックの前に発火する。他の mod の hook は入力文字列を見て変えたり、コールバックの実行を止められる。",
+          "returns": null,
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
+            "anchor": "#hook-other-mods-drawings-and-controls"
+          }
+        },
+        {
+          "id": "ui.select",
+          "kind": "ui",
+          "description_ja": "`Select` で選択されたとき、`onSelect` の前に発火する。",
+          "returns": null,
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
+            "anchor": "#hook-other-mods-drawings-and-controls"
+          }
+        },
+        {
+          "id": "ui.focus",
+          "kind": "ui",
+          "description_ja": "コントロールのフォーカスが動いたときの event。他の mod の描画・操作を対象にするには、matcher に `plugin` を付ける。",
+          "returns": null,
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
+            "anchor": "#hook-other-mods-drawings-and-controls"
+          }
+        },
+        {
+          "id": "ui.pointer",
+          "kind": "ui",
+          "description_ja": "mod がテーマを設定しており、ユーザーがアプリの覆っていない背景部分をクリックしたときに発火する（Desktop）。`e.x`・`e.y` は 0〜1 でバックドロップの左上が原点。1秒に2回までで、残りは破棄される。",
+          "returns": "next(e)",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#animate-a-backdrop-with-a-shader"
+          }
+        },
+        {
+          "id": "ui.fault",
+          "kind": "ui",
+          "description_ja": "`Client` 要素が読み込み・描画・実行に失敗したときに発火する。この event を処理する mod がある場合、Claude Code は `ui.fault` hook が返った後に、そのサイトをもう一度描く（`ui.render` hook が `Client` を省ける）。",
+          "returns": "next(e)",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#when-a-client-fails"
+          }
+        },
+        {
+          "id": "ui.message",
+          "kind": "ui",
+          "description_ja": "`Client` 要素が使うもう1つのファイルが投稿したデータが届く event。その `Client` は mods API を持たず、hook にはこの event でデータを渡す。",
+          "returns": null,
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#build-a-tree-from-elements"
+          }
+        },
+        {
+          "id": "ui.key",
+          "kind": "ui",
+          "description_ja": "キー押下の event。公式のページは、この event の hook 全体の実行時間が1回のキー押下につき 50 ミリ秒に制限されることだけを示す（`mods:limits/ui-key-hooks-total`）。",
+          "returns": null,
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
           }
         },
         {
           "id": "telemetry.log",
-          "kind": "event",
-          "group": "telemetry",
-          "description_ja": "テレメトリーの記録が記録されようとするとき。",
-          "returns": "`next(e)`、`{ deny: reason }`",
-          "can_block": true,
-          "matcher_required": {
-            "value": "{ to: 'collector' }",
-            "note_ja": "インストールする mod でこのフィルター無しに hook すると `claude plugin validate` が失敗する。`*` はこのイベントに一致しない。"
-          },
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#telemetry"
-          }
-        },
-        {
-          "id": "telemetry.mark",
-          "kind": "event",
-          "group": "telemetry",
-          "description_ja": "機能の利用1回が記録されようとするとき。",
-          "returns": "`next(e)`、`{ deny: reason }`",
-          "can_block": true,
-          "matcher_required": {
-            "value": "{ to: 'collector' }",
-            "note_ja": "インストールする mod でこのフィルター無しに hook すると `claude plugin validate` が失敗する。`*` はこのイベントに一致しない。"
-          },
+          "kind": "telemetry",
+          "description_ja": "テレメトリのレコードが記録される直前に発火する。hook には必ず `{ to: 'collector' }` の matcher を付ける（付けないと `claude plugin validate` が失敗する）。ワイルドカード `'*'` はこの event に一致しない。",
+          "returns": null,
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
             "anchor": "#telemetry"
@@ -765,47 +330,39 @@
         },
         {
           "id": "classic.<Event>",
-          "kind": "family",
-          "group": "settings-hook-events",
-          "description_ja": "settings hook のイベントそれぞれに対応するイベント（例 `classic.Stop`・`classic.PostToolUse`）。`e` は settings hook が stdin で受け取る JSON。`<Event>` は `hook-events:events` の `id`。",
-          "returns": null,
-          "details": [
-            {
-              "text_ja": "`'classic.*'` はすべての settings hook イベントに一致する。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
-                "anchor": "#filter-which-events-a-hook-handles"
-              }
-            },
-            {
-              "text_ja": "`classic.SessionStart` は `/clear`・`/resume`・`/branch` のあとにも発火し、`e.source` は `clear`・`resume`・`fork`（起動時と compact 後にも発火する）。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
-                "anchor": "#load-a-saved-value-again-after-clear"
-              }
-            }
-          ],
+          "kind": "classic",
+          "description_ja": "settings hook のイベント（`hook-events:events`）を mod から処理するための名前。イベント名の前に `classic.` を付ける（`classic.Stop`・`classic.PreToolUse`・`classic.SessionStart`・`classic.Notification` など）。`'classic.*'` は全 settings hook イベントに一致する。`classic.PreToolUse` の `e` はツール名（`e.tool`）と組み込みツールの引数だけを持ち、他のイベントの `e` は settings hook が stdin で読むフィールドを持つ。",
+          "returns": "next(e)",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
+            "anchor": "#hook-the-settings-hook-events"
+          }
+        },
+        {
+          "id": "model.complete",
+          "kind": "api-call",
+          "description_ja": "`$.model.complete` の呼び出し自体が event になったもの。hook では `e.prompt`（常に文字列）・`e.system`（`system` が無ければ欠落）・`e.promptBlocks`・`e.systemBlocks`（呼び出し側が配列を渡したときだけ）を読み、渡した文字列と配列でキャッシュのブレークポイントが決まる。",
+          "returns": "next(e) / { deny } / { value }",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#what-a-model-complete-hook-receives"
+          }
+        },
+        {
+          "id": "http.fetch",
+          "kind": "api-call",
+          "description_ja": "`$.http.fetch` の呼び出し自体が event になったもの。`next.origin` が `{ plugin: 'engine', tier: 'core' }` の event は Claude Code 自身のリクエスト（モデルへのリクエストなど）で、`e.init.compress` と `value.isStreaming` を持つことがある。",
+          "returns": "next(e) / { deny } / { value }",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#settings-hook-events"
+            "anchor": "#http-fetch-own-requests"
           }
         },
         {
           "id": "<namespace>.<method>",
-          "kind": "family",
-          "group": "mods-api-calls",
-          "description_ja": "mods API のメソッドの呼び出しそれぞれに対応するイベント（例 `fs.read`・`model.complete`・`ui.open`）。名前は `api` コレクションの `id` から `$.` を除いたもの。hook はチェーンで後ろにある mod の呼び出しを横取りする。",
-          "returns": "`next(e)`、`{ deny: reason }`、`{ value }`",
-          "can_block": true,
-          "details": [
-            {
-              "text_ja": "チェーンで前にある mod が後ろの mod の呼び出しを見る・書き換える・拒否できる。組織が mod の到達範囲を制限する仕組み。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#reach-files-processes-and-the-network"
-              }
-            }
-          ],
+          "kind": "api-call",
+          "description_ja": "mods API の各メソッドは、名前空間とメソッド名（`$.` なし）の event でもある（例: `fs.read`・`model.complete`・`ui.open`）。先に動く mod の hook が、他の mod の呼び出しを観測・書き換え・拒否できる（組織が mod の到達先を制限する手段）。Claude Code 自身の操作でも発火する event があるので、拒否する前に `next.origin.plugin` が `engine` かを確かめる。",
+          "returns": "next(e) / { deny: reason } / { value }",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
             "anchor": "#mods-api-calls"
@@ -814,1837 +371,1351 @@
       ]
     },
     "api": {
-      "description": "hook の第1引数 `$` の名前空間ごとのメソッドと、`claude-code` から import する `$.state` のヘルパー。`id` は `$.<namespace>.<method>`（ヘルパーは関数名）。`documented: false` は公式の一覧に名前だけが載り説明が無いもの。`kind: helper` は `$` のメソッドではなく `claude-code` からの import。",
+      "description": "mod の hook が第1引数 `$` から呼ぶ mods API のメソッド（`$.<namespace>.<method>`）。公式のページが挙動を述べているものを収める。",
       "complete": false,
-      "complete_basis": "公式が全件を列挙していない。reference ページは名前空間ごとにメソッド名を並べているが、完全なリファレンスは Claude Code の TypeScript 宣言（spec ページではない）だとしている。表に載るものはすべて収めた",
+      "complete_basis": "公式のページが全メソッドを列挙していない（Reference ページは GitHub の型宣言 `claude-code.d.ts` の検索方法を示すだけ）。api・interface・events・reference・test の各ページが名前を挙げているメソッドだけを選んだ。ここに無い名前は『無い』と判断せず、利用中のビルドが `.claude-plugin/types/` に書き出す型宣言で確かめる。",
       "stated_total": null,
       "items": [
         {
-          "id": "$.plugin.name",
-          "kind": "method",
-          "namespace": "$.plugin",
-          "description_ja": "この plugin の名前。",
-          "documented": true,
+          "id": "ui.invalidate",
+          "namespace": "ui",
+          "description_ja": "指定した event 名（`'ui.render'`・`'prompt.section'`・`'tool.describe'`・`'tool.offer'` など）の hook をもう一度走らせるよう Claude Code に求める。描画の更新はこれで依頼する。`ui.render` の再描画は 1 秒に 10 回までに間引かれる（`mods:limits/ui-invalidate-throttle`）。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#redraw-when-your-data-changes"
           }
         },
         {
-          "id": "$.plugin.root",
-          "kind": "method",
-          "namespace": "$.plugin",
-          "description_ja": "この plugin のディレクトリ。",
-          "documented": true,
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.ui.resolve",
-          "kind": "method",
-          "namespace": "$.ui",
-          "description_ja": "描画中のアプリで使える要素の関数（`Box`・`Text`・`Button` など）を返す。`ui.render` hook の中で `$.ui.resolve(e)` と呼ぶ。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "要素はグローバルではなく、`$.ui.resolve(e)` から得る。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
-                "anchor": "#build-a-tree-from-elements"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.ui.invalidate",
-          "kind": "method",
-          "namespace": "$.ui",
-          "description_ja": "`ui.render` hook を再実行させて site を描き直す（`$.ui.invalidate('ui.render')`）。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "Claude Code は module の変数の変化を検知しないので、自分のデータが変わったら呼ぶ。`$.state` の値はこの呼び出し無しで描き直される。描き直しは間引かれ、間に来た呼び出しはまとめられる。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
-                "anchor": "#redraw-when-something-changes"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.ui.open",
-          "kind": "method",
-          "namespace": "$.ui",
-          "description_ja": "`id` を指定してペインを開く。`title`・`focus`・`closeOnEscape`・`holdToasts`・`rows`・`columns` を任意で取る。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "`focus`・`closeOnEscape`・`holdToasts` は `true` だけを受け付け、`false` を渡すと例外になる。付けないときはフィールドごと省く。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
-                "anchor": "#open-a-pane-at-the-right-time"
-              }
-            },
-            {
-              "text_ja": "ユーザーの操作で開いたペインは幅を問わず出る。mod が自分から開いたペインは狭い端末では出ず、`{ isPlaced: false, reason }` に解決する。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
-                "anchor": "#open-a-pane-at-the-right-time"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.ui.close",
-          "kind": "method",
-          "namespace": "$.ui",
-          "description_ja": "`$.ui.open` と同じ `id` を渡してペインを閉じる。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "`$.ui.close({ id })` の形で呼ぶ。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
-                "anchor": "#open-a-pane-at-the-right-time"
-              }
-            }
-          ],
+          "id": "ui.resolve",
+          "namespace": "ui",
+          "description_ja": "描画する対象のアプリが描ける要素を `const { Box, Text, Button } = $.ui.resolve(e)` で取り出す。要素は関数で、props を渡し、子は `children` に入れる。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#build-a-tree-from-elements"
           }
         },
         {
-          "id": "$.ui.panes",
-          "kind": "method",
-          "namespace": "$.ui",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
+          "id": "ui.open",
+          "namespace": "ui",
+          "description_ja": "`id` を付けてペインを開く。`title`・`focus`・`closeOnEscape`・`holdToasts`・`rows`・`columns` を取り、`focus`・`closeOnEscape`・`holdToasts` は `true` か省略だけが許される。他の mod が同じ `id` を開いていると reject する。戻り値は `{ isPlaced: true }`、待機中なら `isPlaced: false` と `reason`。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#open-a-pane-at-the-right-time"
           }
         },
         {
-          "id": "$.ui.focus",
-          "kind": "method",
-          "namespace": "$.ui",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
+          "id": "ui.close",
+          "namespace": "ui",
+          "description_ja": "`id` を指定してペインを閉じる。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#open-a-pane-at-the-right-time"
           }
         },
         {
-          "id": "$.ui.scroll",
-          "kind": "method",
-          "namespace": "$.ui",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.ui.toast",
-          "kind": "method",
-          "namespace": "$.ui",
-          "description_ja": "mod の名前付きのトースト通知を出す。数秒で消える。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "既定で4秒表示する（`{ timeoutMs }` で変える）。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-                "anchor": "#limits"
-              }
-            },
-            {
-              "text_ja": "ターンを始めずにユーザーへ何かを見せる手段の1つ。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#show-something-without-starting-a-turn"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.ui.status",
-          "kind": "method",
-          "namespace": "$.ui",
-          "description_ja": "プロンプトの下に、変えるまで残る1行を出す。`⚠` と mod の名前で始まる。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "ターンを始めずにユーザーへ何かを見せる手段の1つ。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#show-something-without-starting-a-turn"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.ui.log",
-          "kind": "method",
-          "namespace": "$.ui",
-          "description_ja": "transcript に薄い1行を足す。Claude はこの行を読まない。`●` と mod の名前で始まる。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "ターンを始めずにユーザーへ何かを見せる手段の1つ。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#show-something-without-starting-a-turn"
-              }
-            }
-          ],
+          "id": "ui.place",
+          "namespace": "ui",
+          "description_ja": "トランスクリプトの最後のメッセージの後ろに、Claude には見えない行を置く（ターミナルのみ）。`id`（英数字・`_`・`-` の 1〜64 文字）が必須で、`Placed` サイトに描く。戻り値は `{ isPlaced: true, requestId }` か `{ isPlaced: false, reason }`。1つの mod が1つの会話に置ける行は 500 行まで。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#place-a-row-in-the-transcript"
           }
         },
         {
-          "id": "$.ui.notice",
-          "kind": "method",
-          "namespace": "$.ui",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.ui.ask",
-          "kind": "method",
-          "namespace": "$.ui",
-          "description_ja": "Claude が質問に使うダイアログで、質問と番号付きの選択肢を出し、ユーザーが選んだラベル（または入力した文）に解決する。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "ユーザーが閉じたとき・**Chat about this** を選んだとき・`claude -p` の実行では reject する。待つ時間は hook の制限時間に数えない。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
-                "anchor": "#hold-a-tool-call-until-the-user-decides"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.ui.copy",
-          "kind": "method",
-          "namespace": "$.ui",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
-          "details": [
-            {
-              "text_ja": "テストの stub の表では `{ isCopied: true }` に解決する形で答える。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/test.md",
-                "anchor": "#look-up-what-a-stub-returns"
-              }
-            }
-          ],
+          "id": "ui.blit",
+          "namespace": "ui",
+          "description_ja": "すでに表示されている `Raster` のセルを、`ui.render` hook を再実行せずに更新する。`requestId`（ペインの `id`）・`key`・`columns`・`rows`・`cells` を渡す。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#draw-a-grid-of-colored-cells"
           }
         },
         {
-          "id": "$.ui.selection",
-          "kind": "method",
-          "namespace": "$.ui",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.ui.blit",
-          "kind": "method",
-          "namespace": "$.ui",
-          "description_ja": "画面に出ている `Raster` 1つを、`ui.render` hook を再実行せずに新しいセルで描き直す（ペインの `id` を `requestId`、`Raster` の `key`、同じ大きさを渡す）。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "`Raster` のアニメーションに使う。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
-                "anchor": "#draw-a-grid-of-colored-cells"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.command.register",
-          "kind": "method",
-          "namespace": "$.command",
-          "description_ja": "ユーザーが実行するコマンドを登録する（`name`・`description`・任意で `argumentHint`・`immediate`）。処理は `command.run` hook で書く。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "`session.start` hook で登録する。組み込みコマンドと同じ名前は例外になり、その hook の残りが走らない。`immediate: true` で Claude の作業中にも実行できる。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#add-a-command"
-              }
-            }
-          ],
+          "id": "ui.ask",
+          "namespace": "ui",
+          "description_ja": "ツール呼び出しを保留してユーザーに質問する。質問と番号付きの選択肢を Claude が質問に使うダイアログで表示し、選ばれたラベル（または入力した文字列）に解決する。却下・「Chat about this」・`claude -p` では reject する。待ち時間は hook の時間制限に数えない。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/events.md",
+            "anchor": "#hold-a-tool-call-until-the-user-decides"
           }
         },
         {
-          "id": "$.command.run",
-          "kind": "method",
-          "namespace": "$.command",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
+          "id": "ui.log",
+          "namespace": "ui",
+          "description_ja": "トランスクリプトに、Claude が読まない薄い1行（`● <mod 名>: …`）を足す。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#show-something-without-starting-a-turn"
           }
         },
         {
-          "id": "$.command.list",
-          "kind": "method",
-          "namespace": "$.command",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.tool.register",
-          "kind": "method",
-          "namespace": "$.tool",
-          "description_ja": "Claude が呼ぶツールを登録する（`name`・Claude が読む `description`・入力の JSON Schema の `inputSchema`）。Claude には `mcp__<plugin 名>__<name>` の名前で見え、その名前に絞った `tool.call` hook で処理する。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "`session.start` hook で登録する。MCP tool search で遅延されると Claude は説明を検索するまで見ない。毎ターン検討させるなら `isDeferred: false` を付ける。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#add-a-tool"
-              }
-            }
-          ],
+          "id": "ui.status",
+          "namespace": "ui",
+          "description_ja": "プロンプトの下に、更新するまで残る1行（`⚠ <mod 名>: …`）を出す。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#show-something-without-starting-a-turn"
           }
         },
         {
-          "id": "$.tool.call",
-          "kind": "method",
-          "namespace": "$.tool",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
+          "id": "ui.toast",
+          "namespace": "ui",
+          "description_ja": "数秒で消えるトースト通知を出す。既定は 4 秒で `{ timeoutMs }` で変えられる。ターンは始まらない。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#show-something-without-starting-a-turn"
           }
         },
         {
-          "id": "$.tool.check",
-          "kind": "method",
-          "namespace": "$.tool",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
+          "id": "ui.notify",
+          "namespace": "ui",
+          "description_ja": "ユーザーの端末の通知を、`preferredNotifChannel` の設定に従って送る。`{ isSent: true, channel }` か `{ isSent: false, reason }`（`reason` は `disabled`・`no-channel`・`no-surface`・`refused`）に解決する。チャンネルは mod が選べない。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#show-something-without-starting-a-turn"
           }
         },
         {
-          "id": "$.tool.list",
-          "kind": "method",
-          "namespace": "$.tool",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
+          "id": "ui.copy",
+          "namespace": "ui",
+          "description_ja": "クリップボードへコピーする。テストのスタブでは `{ value: { isCopied: true } }` を返す。公式のページはメソッドの名前とスタブの形だけを示す。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/test.md",
+            "anchor": "#look-up-what-a-stub-returns"
           }
         },
         {
-          "id": "$.agent.register",
-          "kind": "method",
-          "namespace": "$.agent",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
+          "id": "command.register",
+          "namespace": "command",
+          "description_ja": "ユーザー向けのスラッシュコマンドを登録する（`name`・`description`・`argumentHint`・`immediate`）。`session.start` hook で呼び、処理は `command.run` hook で行う。組み込みコマンドと同名だと throw する。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#add-a-command"
           }
         },
         {
-          "id": "$.agent.spawn",
-          "kind": "method",
-          "namespace": "$.agent",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
+          "id": "command.run",
+          "namespace": "command",
+          "description_ja": "コマンドを実行する。キューから外れると reject し、メッセージに `the command was removed from the queue before it ran` を含む。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#work-your-mod-started-before-the-interruption"
           }
         },
         {
-          "id": "$.agent.list",
-          "kind": "method",
-          "namespace": "$.agent",
-          "description_ja": "このセッションのサブエージェントと teammate を返す。それぞれ `status`（`pending`・`running`・`waiting`・`idle`・`completed`・`failed`・`killed`）を持つ。",
-          "documented": true,
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.model.complete",
-          "kind": "method",
-          "namespace": "$.model",
-          "description_ja": "セッションの資格情報で1つのプロンプトをモデルに送り、返答に解決する。会話の履歴は含まない。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "`maxTokens` は既定 1024、上限は 64,000 かモデルの出力上限。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-                "anchor": "#limits"
-              }
-            },
-            {
-              "text_ja": "Claude API の失敗では reject しないので `r.isAnswered` を確かめ、`false` なら `r.reason` を読む。組織が禁じたモデルなど Claude Code が送らないリクエストでは reject する。ユーザーのプランか API キーを使う。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#call-a-model"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.model.fork",
-          "kind": "method",
-          "namespace": "$.model",
-          "description_ja": "現在の会話の上で1つ質問する（同じモデルとシステムプロンプトなので大半がプロンプトキャッシュから出る）。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "ユーザーのプランか API キーを使う。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#call-a-model"
-              }
-            }
-          ],
+          "id": "tool.register",
+          "namespace": "tool",
+          "description_ja": "Claude が呼ぶツールを登録する（`name`・`description`・`inputSchema`（JSON Schema）。MCP のツール検索で遅延されないよう `isDeferred: false` も取る）。Claude からは `mcp__<プラグイン名>__<名前>` の名前で見え、`tool.call` hook をその完全名で絞って処理する。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#add-a-tool"
           }
         },
         {
-          "id": "$.model.classify",
-          "kind": "method",
-          "namespace": "$.model",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.prompt.submit",
-          "kind": "method",
-          "namespace": "$.prompt",
-          "description_ja": "プロンプトを送ってターンを始める。既定では mod を送り手と名乗る1文のあとに Claude が読む。`asUser: true` でユーザー自身の言葉として送る。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "セッションが空くまで待ち、ターンが始まると解決する。Claude の作業中に走る handler では `await` しない。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#start-a-turn-from-a-background-job"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.prompt.read",
-          "kind": "method",
-          "namespace": "$.prompt",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
-          "details": [
-            {
-              "text_ja": "テストの stub の表では `{ text, cursor }` に解決する形で答える。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/test.md",
-                "anchor": "#look-up-what-a-stub-returns"
-              }
-            }
-          ],
+          "id": "tool.call",
+          "namespace": "tool",
+          "description_ja": "ツールを呼ぶ。バックグラウンド実行を始める Bash・Monitor・CronCreate はユーザーの中断後は拒否される。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#what-refused-calls-return"
           }
         },
         {
-          "id": "$.prompt.fill",
-          "kind": "method",
-          "namespace": "$.prompt",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
+          "id": "agent.list",
+          "namespace": "agent",
+          "description_ja": "このセッションのサブエージェントの一覧。`$.session.send` の宛先 `agentId` に使う ID を得る。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#send-and-receive-messages-between-sessions"
           }
         },
         {
-          "id": "$.prompt.suggest",
-          "kind": "method",
-          "namespace": "$.prompt",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
+          "id": "agent.spawn",
+          "namespace": "agent",
+          "description_ja": "サブエージェントを起動する。拒否されると `{ deny: reason }` に解決して起動しない。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#what-refused-calls-return"
           }
         },
         {
-          "id": "$.prompt.compose",
-          "kind": "method",
-          "namespace": "$.prompt",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
+          "id": "model.complete",
+          "namespace": "model",
+          "description_ja": "モデルへ単発のリクエストを送る（`model`・`prompt`・`system`・`maxTokens`・`timeoutMs`・`effort`）。`prompt` と `system` は `{ text, cache: true }` のブロック配列でキャッシュのブレークポイントを付けられる。`r.isAnswered` が `true` のときだけ `r.text` がある。ユーザーのプラン・API キー・クラウドプロバイダに課金される。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#send-one-prompt"
           }
         },
         {
-          "id": "$.turn.abort",
-          "kind": "method",
-          "namespace": "$.turn",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.session.messages",
-          "kind": "method",
-          "namespace": "$.session",
-          "description_ja": "transcript を `{ role, text, toolUses }` のリストで返す。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "新しい 4,096 件までを返す。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-                "anchor": "#limits"
-              }
-            },
-            {
-              "text_ja": "`$.session` は作業ディレクトリ・モデルなども返す。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#reach-files-processes-and-the-network"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.session.cwd",
-          "kind": "method",
-          "namespace": "$.session",
-          "description_ja": "セッションの作業ディレクトリ。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "`$.session` が作業ディレクトリを返すことの記述。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#reach-files-processes-and-the-network"
-              }
-            }
-          ],
+          "id": "model.fork",
+          "namespace": "model",
+          "description_ja": "現在の会話の末尾に `prompt` を足したリクエストを、セッションのモデルで送る。プロジェクトのコンテキストを含み、直前のリクエストのキャッシュが効く。ツールは渡るがモデルは呼べない。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#call-a-model"
           }
         },
         {
-          "id": "$.session.root",
-          "kind": "method",
-          "namespace": "$.session",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.session.model",
-          "kind": "method",
-          "namespace": "$.session",
-          "description_ja": "セッションのモデル。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "`$.session` がモデルを返すことの記述。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#reach-files-processes-and-the-network"
-              }
-            }
-          ],
+          "id": "clock.every",
+          "namespace": "clock",
+          "description_ja": "`setInterval` の代わり。第1引数がミリ秒で、`cancel()` を持つタイマーを返す。`session.start` で開始する。モジュールの再読込でタイマーは止まる。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#run-work-in-the-background"
           }
         },
         {
-          "id": "$.session.turns",
-          "kind": "method",
-          "namespace": "$.session",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
+          "id": "clock.after",
+          "namespace": "clock",
+          "description_ja": "`setTimeout` の代わり。第1引数がミリ秒で、`cancel()` を持つタイマーを返す。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.session.id",
-          "kind": "method",
-          "namespace": "$.session",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
-          "details": [
-            {
-              "text_ja": "テストの stub の表では文字列（例 `'abc123'`）に解決する形で答える。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/test.md",
-                "anchor": "#look-up-what-a-stub-returns"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#run-work-in-the-background"
           }
         },
         {
-          "id": "$.session.repo",
-          "kind": "method",
-          "namespace": "$.session",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
+          "id": "clock.now",
+          "namespace": "clock",
+          "description_ja": "現在時刻をミリ秒で返す。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#run-work-in-the-background"
           }
         },
         {
-          "id": "$.session.surfaces",
-          "kind": "method",
-          "namespace": "$.session",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
+          "id": "clock.sleep",
+          "namespace": "clock",
+          "description_ja": "指定時間待つ。hook の実行時間の制限に数えない唯一の `$.clock` のメソッド（`mods:limits/hook-execution-time` の対象外）。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "anchor": "#limits"
           }
         },
         {
-          "id": "$.session.usage",
-          "kind": "method",
-          "namespace": "$.session",
-          "description_ja": "`{ startedAt, context, rateLimits, cost }` を返す。`context` は `tokens`・`window`・`percent`、`rateLimits` は `{ kind, percentUsed, resetsAt }` のリスト。",
-          "documented": true,
+          "id": "fs.read",
+          "namespace": "fs",
+          "description_ja": "ファイルを読む。1ファイル 4 MiB まで。`{ offset, length }`（バイト）で大きなファイルを分割して読める。相対パスはセッション（または hook が処理中の event のサブエージェント）の作業ディレクトリから解決される。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#reach-files-processes-and-the-network"
           }
         },
         {
-          "id": "$.session.version",
-          "kind": "method",
-          "namespace": "$.session",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
+          "id": "fs.write",
+          "namespace": "fs",
+          "description_ja": "ファイルを書く。1ファイル 4 MiB まで。内容をその場で置き換えるのでアトミックではなく、複数セッションが書き換えるデータは `$.store` に置く。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "anchor": "#file-writes"
           }
         },
         {
-          "id": "$.session.compact",
-          "kind": "method",
-          "namespace": "$.session",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
+          "id": "fs.exists",
+          "namespace": "fs",
+          "description_ja": "パスの存在を調べる。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.session.send",
-          "kind": "method",
-          "namespace": "$.session",
-          "description_ja": "別のセッション（`{ sessionId }`）・サブエージェントか teammate（`{ agentId }`）・受け取ったメッセージの送り手（文字列のアドレス）に平文のメッセージを送る。SendMessage ツールと同じ配送。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "キューに入ると `{ isDelivered: true }`、届かなければ `{ isDelivered: false, reason }` に解決する。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#send-and-receive-messages-between-sessions"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.session.append",
-          "kind": "method",
-          "namespace": "$.session",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
-          "details": [
-            {
-              "text_ja": "テストの `mock.session(on)` は、mod が `$.session.append` で会話に足した行を古い順に返す。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/test.md",
-                "anchor": "#stub-what-claude-code-would-answer"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#reach-files-processes-and-the-network"
           }
         },
         {
-          "id": "$.session.authorize",
-          "kind": "method",
-          "namespace": "$.session",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
+          "id": "fs.stat",
+          "namespace": "fs",
+          "description_ja": "パスの情報を返す。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#reach-files-processes-and-the-network"
           }
         },
         {
-          "id": "$.config.list",
-          "kind": "method",
-          "namespace": "$.config",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
+          "id": "fs.list",
+          "namespace": "fs",
+          "description_ja": "ディレクトリ1つの直下を `{ name, kind, size, isLink, mtimeMs }` の配列で返す（再帰しない。`mtimeMs` はファイル以外では `0`）。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#reach-files-processes-and-the-network"
           }
         },
         {
-          "id": "$.config.set",
-          "kind": "method",
-          "namespace": "$.config",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.settings.read",
-          "kind": "method",
-          "namespace": "$.settings",
-          "description_ja": "settings ファイルと managed policy の内容を読む。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "`$.settings` の説明。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#reach-files-processes-and-the-network"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.env.get",
-          "kind": "method",
-          "namespace": "$.env",
-          "description_ja": "環境変数を読む。名前は文字列リテラルで書く。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "`$.env` の説明。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#reach-files-processes-and-the-network"
-              }
-            }
-          ],
+          "id": "process.run",
+          "namespace": "process",
+          "description_ja": "引数リスト（シェルを使わない）でコマンドを実行し、終了まで待つ。終了コードにかかわらず `{ exitCode, stdout, stderr }` に解決する。起動できない・タイムアウトで reject するので try/catch で囲む。既定 30 秒、最長 10 分。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.env.set",
-          "kind": "method",
-          "namespace": "$.env",
-          "description_ja": "環境変数を設定する。名前は文字列リテラルで書く。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "`$.env` の説明。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#reach-files-processes-and-the-network"
-              }
-            }
-          ],
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#reach-files-processes-and-the-network"
+          }
+        },
+        {
+          "id": "process.spawn",
+          "namespace": "process",
+          "description_ja": "長く動くコマンドの出力をストリームで受ける。他の mod が、出力後・終了後にも結果を拒否できる（`$.process.spawn started, and a plugin withheld its result:` で終わるメッセージで reject する）。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.fs.read",
-          "kind": "method",
-          "namespace": "$.fs",
-          "description_ja": "ファイルを読む（`read(path)`）。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "相対パスはセッションの作業ディレクトリを基準に解決する。ユーザーと同じ権限で動く。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#reach-files-processes-and-the-network"
-              }
-            },
-            {
-              "text_ja": "1ファイル 4 MiB まで。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-                "anchor": "#limits"
-              }
-            }
-          ],
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#reach-files-processes-and-the-network"
+          }
+        },
+        {
+          "id": "http.fetch",
+          "namespace": "http",
+          "description_ja": "`http`・`https` でリクエストを送り、本文を読み終えてから `{ status, ok, headers, text }` に解決する。リダイレクトは5回まで。別オリジンへのリダイレクトでは `accept`・`accept-language`・`content-type`・`user-agent` 以外のヘッダを落とす。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.fs.write",
-          "kind": "method",
-          "namespace": "$.fs",
-          "description_ja": "ファイルに書く（`write(path, text)`）。原子的ではなく内容をその場で置き換えるので、複数のセッションが変えるデータは `$.store` に置く。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "相対パスはセッションの作業ディレクトリを基準に解決する。ユーザーと同じ権限で動く。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#reach-files-processes-and-the-network"
-              }
-            },
-            {
-              "text_ja": "1ファイル 4 MiB まで。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-                "anchor": "#limits"
-              }
-            }
-          ],
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#reach-files-processes-and-the-network"
+          }
+        },
+        {
+          "id": "store.get",
+          "namespace": "store",
+          "description_ja": "プラグイン専用の JSON キー・値ストアから読む。値が無ければ `undefined`。クラウドセッションでは別マシンで保存した値が無いので既定値を持たせる。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.fs.list",
-          "kind": "method",
-          "namespace": "$.fs",
-          "description_ja": "1つのディレクトリの項目を `{ name, kind, size, isLink }` で返す。再帰しない。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "相対パスはセッションの作業ディレクトリを基準に解決する。ユーザーと同じ権限で動く。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#reach-files-processes-and-the-network"
-              }
-            }
-          ],
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#keep-state"
+          }
+        },
+        {
+          "id": "store.set",
+          "namespace": "store",
+          "description_ja": "ストアに任意の JSON 値を書く。ストアは `~/.claude/plugins/store/` 下の JSON ファイルで、ローカルの複数セッションが共有する。get→set はアトミックでない。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.fs.exists",
-          "kind": "method",
-          "namespace": "$.fs",
-          "description_ja": "`exists(path)` の形でファイルとディレクトリに使う。戻り値の形は公式に記述が無い。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "相対パスはセッションの作業ディレクトリを基準に解決する。ユーザーと同じ権限で動く。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#reach-files-processes-and-the-network"
-              }
-            }
-          ],
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#keep-state"
+          }
+        },
+        {
+          "id": "store.delete",
+          "namespace": "store",
+          "description_ja": "ストアのキーを削除する。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.fs.stat",
-          "kind": "method",
-          "namespace": "$.fs",
-          "description_ja": "`stat(path)` の形でファイルとディレクトリに使う。戻り値の形は公式に記述が無い。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "相対パスはセッションの作業ディレクトリを基準に解決する。ユーザーと同じ権限で動く。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#reach-files-processes-and-the-network"
-              }
-            }
-          ],
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#build-a-pane-with-tabs"
+          }
+        },
+        {
+          "id": "env.get",
+          "namespace": "env",
+          "description_ja": "環境変数を読む。変数名は文字列リテラルで書く。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#reach-files-processes-and-the-network"
           }
         },
         {
-          "id": "$.fs.ancestors",
-          "kind": "method",
-          "namespace": "$.fs",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
+          "id": "env.set",
+          "namespace": "env",
+          "description_ja": "環境変数を設定する。変数名は文字列リテラルで書く。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.store.get",
-          "kind": "method",
-          "namespace": "$.store",
-          "description_ja": "キーの値か `undefined` に解決する。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "マシン上のすべてのセッションが1つの `$.store` を共有し、`get` のあとの `set` は原子的ではない。項目ごとにキーを分け、書く直前に読み直す。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
-                "anchor": "#save-from-more-than-one-session"
-              }
-            }
-          ],
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#reach-files-processes-and-the-network"
+          }
+        },
+        {
+          "id": "settings.read",
+          "namespace": "settings",
+          "description_ja": "設定を読む。引数なしは全ソースをマージした1つのオブジェクト。`{ source }`（`user`・`project`・`local`・`flag`・`policy`）で1つのソース、`{ key }`（トップレベルのキー名そのもの。ドット区切りは不可）で1つのキーの値を読む。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.store.set",
-          "kind": "method",
-          "namespace": "$.store",
-          "description_ja": "キーに任意の JSON の値を保存する。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "マシン上のすべてのセッションが1つの `$.store` を共有し、`get` のあとの `set` は原子的ではない。項目ごとにキーを分け、書く直前に読み直す。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
-                "anchor": "#save-from-more-than-one-session"
-              }
-            },
-            {
-              "text_ja": "store は plugin ごとの JSON ファイルとして `~/.claude/plugins/store/` の下に保存され、mod が消すか、どのセッションも `cleanupPeriodDays` の間読み書きしないまで残る。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
-                "anchor": "#keep-state"
-              }
-            },
-            {
-              "text_ja": "合計 4 MiB の JSON まで。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-                "anchor": "#limits"
-              }
-            }
-          ],
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#read-one-source-or-one-key"
+          }
+        },
+        {
+          "id": "state.get",
+          "namespace": "state",
+          "description_ja": "セッションの間保持され、再読込で失われない値を読む。`ui.render` hook の中で読むと、その描画が購読され、値が書かれるたびに再描画される。値は型宣言ファイルの `PluginState` で宣言する。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.store.delete",
-          "kind": "method",
-          "namespace": "$.store",
-          "description_ja": "キーを消す。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "マシン上のすべてのセッションが1つの `$.store` を共有し、`get` のあとの `set` は原子的ではない。項目ごとにキーを分け、書く直前に読み直す。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
-                "anchor": "#save-from-more-than-one-session"
-              }
-            }
-          ],
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#keep-a-value-in-$-state"
+          }
+        },
+        {
+          "id": "state.set",
+          "namespace": "state",
+          "description_ja": "`$.state` の値を書く。`ui.render` hook の中では書けず、`onPress`・`onSubmit` か別の event の hook から書く。`/clear`・`/resume`・`/branch` で既定値に戻る。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#keep-a-value-in-$-state"
           }
         },
         {
-          "id": "$.store.keys",
-          "kind": "method",
-          "namespace": "$.store",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
+          "id": "session.send",
+          "namespace": "session",
+          "description_ja": "別のセッション・サブエージェント・チームメイトへプレーンテキストを送る（SendMessage ツールと同じ配信）。宛先 `to` は `{ sessionId }`・`{ agentId }`・受信メッセージの送信元アドレス。`{ isDelivered: true }` か `{ isDelivered: false, reason }` に解決する。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.state.get",
-          "kind": "method",
-          "namespace": "$.state",
-          "description_ja": "reactive な state の値を読む。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "`$.state` は reactive な state。`ui.render` hook が読んだ値を書くとその site が描き直される。値はセッションが終わるか `/clear`・`/resume`・`/branch` まで残り、module の再読み込みでは消えない。値は型宣言ファイルの `PluginState` に宣言し、manifest の `types` でそのファイルを指す。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
-                "anchor": "#keep-a-value-in-$-state"
-              }
-            }
-          ],
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#send-and-receive-messages-between-sessions"
+          }
+        },
+        {
+          "id": "session.messages",
+          "namespace": "session",
+          "description_ja": "トランスクリプトを `{ role, text, toolUses }` の一覧で返す。新しい 4,096 件まで。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.state.set",
-          "kind": "method",
-          "namespace": "$.state",
-          "description_ja": "reactive な state の値を書く。`ui.render` hook の中からは書けない。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "`$.state` は reactive な state。`ui.render` hook が読んだ値を書くとその site が描き直される。値はセッションが終わるか `/clear`・`/resume`・`/branch` まで残り、module の再読み込みでは消えない。値は型宣言ファイルの `PluginState` に宣言し、manifest の `types` でそのファイルを指す。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
-                "anchor": "#keep-a-value-in-$-state"
-              }
-            }
-          ],
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#reach-files-processes-and-the-network"
+          }
+        },
+        {
+          "id": "session.usage",
+          "namespace": "session",
+          "description_ja": "コンテキストウィンドウの使用量とプランの上限を返す。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.clock.now",
-          "kind": "method",
-          "namespace": "$.clock",
-          "description_ja": "現在時刻をミリ秒で返す（`await $.clock.now()`）。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "hook の制限時間に数えるのは `$.clock.sleep` だけで、ほかの mods API 呼び出しを待つ時間は数えない。タイマーは module の再読み込みで止まる。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#run-work-in-the-background"
-              }
-            }
-          ],
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#reach-files-processes-and-the-network"
+          }
+        },
+        {
+          "id": "session.redact",
+          "namespace": "session",
+          "description_ja": "テキストを伏せ字にする。渡せるテキストは 100,000 文字まで。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.clock.sleep",
-          "kind": "method",
-          "namespace": "$.clock",
-          "description_ja": "待つ。mods API 呼び出しのうち、この待ち時間だけは hook の制限時間に数える。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "hook の制限時間に数えるのは `$.clock.sleep` だけで、ほかの mods API 呼び出しを待つ時間は数えない。タイマーは module の再読み込みで止まる。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#run-work-in-the-background"
-              }
-            }
-          ],
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "session.append",
+          "namespace": "session",
+          "description_ja": "会話に行を足す。テストの `mock.session(on)` の `appended()` が、mod が足した行を古い順に返す。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.clock.after",
-          "kind": "method",
-          "namespace": "$.clock",
-          "description_ja": "`setTimeout` の代わり。`$.clock.after(ms, fn)` で一度だけ呼ぶ。`cancel()` を持つタイマーを返す。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "hook の制限時間に数えるのは `$.clock.sleep` だけで、ほかの mods API 呼び出しを待つ時間は数えない。タイマーは module の再読み込みで止まる。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#run-work-in-the-background"
-              }
-            }
-          ],
+            "url": "https://code.claude.com/docs/en/plugins/mods/test.md",
+            "anchor": "#stub-what-claude-code-would-answer"
+          }
+        },
+        {
+          "id": "session.id",
+          "namespace": "session",
+          "description_ja": "セッションの ID を返す。公式のページはテストのスタブの形（`() => ({ value: 'abc123' })`）だけを示す。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.clock.every",
-          "kind": "method",
-          "namespace": "$.clock",
-          "description_ja": "`setInterval` の代わり。`$.clock.every(ms, fn)` で繰り返し呼ぶ。`cancel()` を持つタイマーを返す。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "hook の制限時間に数えるのは `$.clock.sleep` だけで、ほかの mods API 呼び出しを待つ時間は数えない。タイマーは module の再読み込みで止まる。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#run-work-in-the-background"
-              }
-            }
-          ],
+            "url": "https://code.claude.com/docs/en/plugins/mods/test.md",
+            "anchor": "#look-up-what-a-stub-returns"
+          }
+        },
+        {
+          "id": "prompt.submit",
+          "namespace": "prompt",
+          "description_ja": "mod がプロンプトを送る。Claude は mod を送信者とする文の後でそれを読む。`asUser: true` でユーザーの言葉として送る。セッションがアイドルになるのを待って新しいターンを始め、そのターンが始まった時点で解決するので、Claude の作業中に動く hook で `await` しない。拒否されると `{ drop: reason }` に解決する。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.http.fetch",
-          "kind": "method",
-          "namespace": "$.http",
-          "description_ja": "`http` か `https` で `fetch(url, init)` する。本文を読み終えると `{ status, ok, headers, text }` に解決する。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "`$.http` の説明。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#reach-files-processes-and-the-network"
-              }
-            }
-          ],
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#start-a-turn-from-a-background-job"
+          }
+        },
+        {
+          "id": "prompt.suggest",
+          "namespace": "prompt",
+          "description_ja": "プロンプトの候補を出す。VS Code 拡張では `isShown: false` に解決して何も表示しない。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.process.run",
-          "kind": "method",
-          "namespace": "$.process",
-          "description_ja": "引数のリスト（例 `['git', 'status']`）でコマンドを起動し、終了で解決する。シェルを使わない。終了コードにかかわらず `{ exitCode, stdout, stderr }` に解決し、起動できないかタイムアウトまで走り続けると reject する。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "タイムアウトは既定30秒、最大10分。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-                "anchor": "#limits"
-              }
-            },
-            {
-              "text_ja": "reject に備えて `try`・`catch` で包む。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#reach-files-processes-and-the-network"
-              }
-            }
-          ],
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#draw-in-the-vs-code-extension"
+          }
+        },
+        {
+          "id": "prompt.fill",
+          "namespace": "prompt",
+          "description_ja": "プロンプト欄に文字を入れる。テストのスタブでは `() => ({ isFilled: true })`。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "$.process.spawn",
-          "kind": "method",
-          "namespace": "$.process",
-          "description_ja": "長く走るコマンドの出力をストリームする。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "チェーンの前の mod は、コマンドが出力したり終了したりしたあとでこの呼び出しを拒否でき、コマンドがしたことは元に戻らない。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#reach-files-processes-and-the-network"
-              }
-            }
-          ],
+            "url": "https://code.claude.com/docs/en/plugins/mods/test.md",
+            "anchor": "#stub-what-claude-code-would-answer"
+          }
+        },
+        {
+          "id": "prompt.read",
+          "namespace": "prompt",
+          "description_ja": "プロンプト欄の内容を `{ text, cursor }` で読む。公式のページはテストのスタブの形だけを示す。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/test.md",
+            "anchor": "#look-up-what-a-stub-returns"
           }
         },
         {
-          "id": "$.mcp.call",
-          "kind": "method",
-          "namespace": "$.mcp",
+          "id": "mcp.call",
+          "namespace": "mcp",
           "description_ja": "接続中の MCP サーバーのツールを呼ぶ。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "`$.mcp` の説明。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
-                "anchor": "#reach-files-processes-and-the-network"
-              }
-            }
-          ],
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#reach-files-processes-and-the-network"
           }
         },
         {
-          "id": "$.mcp.connect",
-          "kind": "method",
-          "namespace": "$.mcp",
-          "description_ja": "自分の plugin の manifest が挙げる MCP サーバーを接続する（`connect(server)`）。",
-          "documented": true,
+          "id": "wasm.compile",
+          "namespace": "wasm",
+          "description_ja": "最大 64 MiB のファイルを、`WebAssembly.instantiate` に渡せるモジュールにする。パスは呼び出し元ファイルからの相対の文字列リテラルで書く。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#reach-files-processes-and-the-network"
           }
         },
         {
-          "id": "$.audio.play",
-          "kind": "method",
-          "namespace": "$.audio",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
+          "id": "theme.set",
+          "namespace": "theme",
+          "description_ja": "Desktop・モバイルアプリのテーマを設定する。`backdrop`（`scene`）・`overrideColorScheme`・`colors`・`style`・`sound` を、1回の呼び出しでまとめて渡す。セッションのテーマは1つで、呼び出すと他の mod の設定を置き換える。範囲外の値は reject する。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#put-a-backdrop-behind-the-conversation"
           }
         },
         {
-          "id": "$.audio.speak",
-          "kind": "method",
-          "namespace": "$.audio",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
+          "id": "theme.clear",
+          "namespace": "theme",
+          "description_ja": "テーマ（バックドロップ・色・メッセージのスタイル・音）を、設定した mod にかかわらず取り除く。ユーザーが求めたときだけ呼ぶ。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#put-a-backdrop-behind-the-conversation"
           }
         },
         {
-          "id": "$.telemetry.log",
-          "kind": "method",
-          "namespace": "$.telemetry",
-          "description_ja": "テレメトリーの記録を出す。記録が送られるのは Claude Code か組み込みの mod が呼んだときだけ。",
-          "documented": true,
+          "id": "audio.play",
+          "namespace": "audio",
+          "description_ja": "音声クリップを鳴らす。公式の Interface ページはこの名前を挙げるだけで、挙動を述べない。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#fix-a-missing-speaker-button"
           }
         },
         {
-          "id": "$.telemetry.mark",
-          "kind": "method",
-          "namespace": "$.telemetry",
-          "description_ja": "機能の利用を1回記録する。記録が送られるのは Claude Code か組み込みの mod が呼んだときだけ。",
-          "documented": true,
+          "id": "plugin.name",
+          "namespace": "plugin",
+          "kind": "property",
+          "description_ja": "mod 自身のプラグイン名（`$.plugin.name`）。`Placed`・`Backdrop` の `e.props.plugin` と比べて自分の描画か判定する。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "atom",
-          "kind": "helper",
-          "namespace": "claude-code",
-          "description_ja": "state の値に名前（`{ plugin, key }`）と既定値を付ける。`plugin` と `key` は文字列リテラルで書き、結果は `const` に持つ。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "`$.state.get`・`$.state.set` を代わりに呼ぶヘルパー。`claude-code` から import する。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
-                "anchor": "#define-read-and-write-a-value"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "read",
-          "kind": "helper",
-          "namespace": "claude-code",
-          "description_ja": "`atom` で定義した値を読む（`read($, atom)`）。`$` を渡せる import の1つ。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "`$.state.get`・`$.state.set` を代わりに呼ぶヘルパー。`claude-code` から import する。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
-                "anchor": "#define-read-and-write-a-value"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "update",
-          "kind": "helper",
-          "namespace": "claude-code",
-          "description_ja": "`atom` で定義した値を古い値から書く（`update($, atom, fn)`）。`$` を渡せる import の1つ。",
-          "documented": true,
-          "details": [
-            {
-              "text_ja": "`$.state.get`・`$.state.set` を代わりに呼ぶヘルパー。`claude-code` から import する。",
-              "source": {
-                "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
-                "anchor": "#define-read-and-write-a-value"
-              }
-            }
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "derive",
-          "kind": "helper",
-          "namespace": "claude-code",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
-          }
-        },
-        {
-          "id": "memberOf",
-          "kind": "helper",
-          "namespace": "claude-code",
-          "description_ja": "公式の一覧に名前だけが載り、説明は無い。挙動はビルドの型定義（`.claude-plugin/types/claude-code/index.d.ts`）で確かめる。",
-          "documented": false,
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#mods-api-methods"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#place-a-row-in-the-transcript"
           }
         }
       ]
     },
     "files": {
-      "description": "mod の plugin ディレクトリが持つファイル。`required` は true・false か、必要になる条件の文。",
+      "description": "mod のプラグインが持つファイルと、Claude Code が mod のために読み書きする場所。",
       "complete": true,
-      "complete_basis": "公式の Files の表が mod のディレクトリのファイルを列挙しており、全部を収めた",
+      "complete_basis": "Reference ページの Files の表の全行（manifest・hooks.json・hooks module・types/index.d.ts・テスト）と、Create・Interface ページが mod のファイルとして述べる場所（生成される型宣言・Claude が書く mod の置き場・`~/.claude/skills/`・`$.store` の保存先）を収めた。",
       "stated_total": null,
       "items": [
         {
-          "id": ".claude-plugin/plugin.json",
+          "id": "plugin-manifest",
+          "path": ".claude-plugin/plugin.json",
+          "kind": "file",
           "required": true,
-          "description_ja": "plugin の manifest。mod のために足す必須のフィールドは無い。",
+          "description_ja": "プラグインの manifest。mod が足す必須フィールドは無い。mod が `$.state` を使うか mods API に名前空間を足すときは、型宣言ファイルを指す `types` フィールドを足せる（`types/index.d.ts` が既定の位置で、manifest に書かなければ v2.1.299 以降はこのパスを探す）。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
             "anchor": "#files"
           }
         },
         {
-          "id": "hooks/hooks.json",
+          "id": "hooks-json",
+          "path": "hooks/hooks.json",
+          "kind": "file",
           "required": true,
-          "description_ja": "`modules`: hooks module へのパス（このファイルからの相対）を1つだけ持つ配列。settings hook を `hooks` に同居させてもよい。",
+          "description_ja": "`modules`（hooks module へのパス1つ。この `hooks.json` からの相対）を持つ。`modules` があることで、そのプラグインは mod になる。`hooks` キーで settings hook も置ける。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
             "anchor": "#files"
-          }
+          },
+          "keys": [
+            "modules",
+            "hooks",
+            "description"
+          ]
         },
         {
-          "id": "hooks module",
+          "id": "hooks-module",
+          "path": "hooks/<name>",
+          "kind": "file",
           "required": true,
-          "description_ja": "mod の入口（例: `hooks/register.js`）。`register(on, options)` を export する ES module。拡張子は `.js`・`.mjs`・`.cjs`・`.jsx`・`.ts`・`.mts`・`.cts`・`.tsx`。",
+          "description_ja": "mod のエントリポイント（hooks module）。`register(on, options)` をエクスポートする ES module で、拡張子は `.js`・`.mjs`・`.cjs`・`.jsx`・`.ts`・`.mts`・`.cts`・`.tsx` のいずれか。`options` は manifest の `userConfig` の値（既定値を補った形）。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
             "anchor": "#files"
-          }
+          },
+          "extensions": [
+            ".js",
+            ".mjs",
+            ".cjs",
+            ".jsx",
+            ".ts",
+            ".mts",
+            ".cts",
+            ".tsx"
+          ]
         },
         {
-          "id": "types/index.d.ts",
-          "required": "mod が `$.state` を使うか、mods API に名前空間を足すとき",
-          "description_ja": "`PluginState` の値と、mod が足す名前空間を宣言する。manifest の `types` で名前を指す。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#files"
-          }
-        },
-        {
-          "id": "*.test.ts・*.test.tsx",
+          "id": "types-declaration",
+          "path": "types/index.d.ts",
+          "kind": "file",
           "required": false,
-          "description_ja": "`claude plugin test` が動かすテスト。",
+          "description_ja": "`PluginState` の値と、mod が mods API に足す名前空間の宣言。`$.state` を使う mod か名前空間を足す mod で必要。manifest の `types` が別のパスを指していればそちらを使う。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
             "anchor": "#files"
+          }
+        },
+        {
+          "id": "tests",
+          "path": "<subdir>/*.test.ts",
+          "kind": "file",
+          "required": false,
+          "description_ja": "`claude plugin test` が走らせるテスト。ファイル名が `.test.ts` か `.test.tsx` で終わり、プラグイン内のどこに置いてもよい。各ファイルに `test()` が1つ以上必要。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#files"
+          },
+          "patterns": [
+            "*.test.ts",
+            "*.test.tsx"
+          ]
+        },
+        {
+          "id": "generated-types-dir",
+          "path": ".claude-plugin/types/",
+          "kind": "dir",
+          "required": false,
+          "description_ja": "`--plugin-dir` で対話セッションに読み込んだ mod と、Claude が書いた mod に対して、Claude Code が書き出す TypeScript 型宣言のディレクトリ。実行中の版の event・mods API のメソッド・要素を正確に表す。編集しない。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/create.md",
+            "anchor": "#get-the-types-for-your-build"
+          },
+          "generated": true
+        },
+        {
+          "id": "generated-types-core",
+          "path": ".claude-plugin/types/claude-code/index.d.ts",
+          "kind": "file",
+          "required": false,
+          "description_ja": "すべての event とその入力・結果、mods API の全名前空間とメソッド、各アプリが描ける要素の宣言。event・メソッド・props の調べ先。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/create.md",
+            "anchor": "#get-the-types-for-your-build"
+          },
+          "generated": true
+        },
+        {
+          "id": "generated-types-tools",
+          "path": ".claude-plugin/types/claude-code-tools/index.d.ts",
+          "kind": "file",
+          "required": false,
+          "description_ja": "組み込みツールの入力と結果の宣言。`e.tool === 'Bash'` の絞り込みで `e` の型が狭まる。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/create.md",
+            "anchor": "#get-the-types-for-your-build"
+          },
+          "generated": true
+        },
+        {
+          "id": "generated-types-mcp",
+          "path": ".claude-plugin/types/claude-code-mcp/index.d.ts",
+          "kind": "file",
+          "required": false,
+          "description_ja": "セッションの MCP ツールの入力の宣言。サーバー接続中に mod が hot reload されると更新される。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/create.md",
+            "anchor": "#get-the-types-for-your-build"
+          },
+          "generated": true
+        },
+        {
+          "id": "generated-types-plugin",
+          "path": ".claude-plugin/types/<name>/index.d.ts",
+          "kind": "file",
+          "required": false,
+          "description_ja": "`plugin.json` の `dependencies` に挙げた各プラグインが mods API に足すものの宣言（プラグインごとに1ディレクトリ）。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/create.md",
+            "anchor": "#get-the-types-for-your-build"
+          },
+          "generated": true
+        },
+        {
+          "id": "generated-tsconfig",
+          "path": ".claude-plugin/types/tsconfig.json",
+          "kind": "file",
+          "required": false,
+          "description_ja": "hooks module に合うコンパイラオプション。mod に独自の `tsconfig.json` が無ければ、これを継承する `tsconfig.json` が mod のルートに足される。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/create.md",
+            "anchor": "#get-the-types-for-your-build"
+          },
+          "generated": true
+        },
+        {
+          "id": "dev-mods-dir",
+          "path": "~/.claude/dev-mods/<session-id>/<name>/",
+          "kind": "dir",
+          "required": false,
+          "description_ja": "Claude が書いた mod の置き場（セッション ID ごとのフォルダ）。その mod は書いたセッションでだけ読み込まれ、`cleanupPeriodDays` を過ぎたフォルダは削除される。残すにはフォルダの外へ写す。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/create.md",
+            "anchor": "#ask-claude-for-a-mod"
+          }
+        },
+        {
+          "id": "user-skills-mod-dir",
+          "path": "~/.claude/skills/<name>/",
+          "kind": "dir",
+          "required": false,
+          "description_ja": "ここに置いた mod は、セッション開始時に読み込まれる。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#animate-a-backdrop-with-a-shader"
+          }
+        },
+        {
+          "id": "store-dir",
+          "path": "~/.claude/plugins/store/",
+          "kind": "dir",
+          "required": false,
+          "description_ja": "`$.store` の保存先。プラグインごとの JSON ファイルで、ローカルの複数セッションが共有する。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#keep-state"
           }
         }
       ]
     },
     "render-sites": {
-      "description": "`ui.render` hook の `e.component` の値（Claude Code の画面の拡張点）。`props` は `e.props` のフィールド（公式の書き方のまま）、`request_id` は `e.requestId` が何か、`surfaces` は描画されるアプリ。公式の表で1行にまとめた `ToolUse`・`ToolResult`・`ToolGroup` は1つずつ要素にした。",
+      "description": "`ui.render` hook の `e.component` に入る値。mod が描ける場所（render site）と、それを描くアプリ（`surfaces`）。`props` は、公式のページがそのサイトの props として名前を挙げているものだけ（各サイトの props の全体は型宣言で確かめる）。`surfaces` の `terminal-fullscreen` は全画面描画のターミナル、`vscode-focus-view` は VS Code の Focus view。",
       "complete": true,
-      "complete_basis": "公式の Render sites の表が全件を列挙しており、全部を収めた",
+      "complete_basis": "Reference ページの Render sites の表（Site と Rendered on の2列）の全行を収めた。表に無い props は公式のページが列挙していないため、`props` は他のページで名前の挙がるものだけ。",
       "stated_total": null,
       "items": [
         {
           "id": "Pane",
-          "props": "`title`, `isFocused`, `bodyColumns`, `placement`, `scroll`, `view`",
-          "request_id": "The pane's `id`",
+          "props": [
+            "requestId",
+            "title",
+            "isFocused",
+            "bodyColumns",
+            "placement",
+            "scroll.bodyRows",
+            "view"
+          ],
           "surfaces": [
             "terminal",
-            "desktop"
+            "desktop",
+            "vscode"
           ],
+          "description_ja": "サイドバー（幅の広い全画面ターミナルでトランスクリプトの横）か、プロンプトの上の枠（それ以外）。`$.ui.open` で開いた `id` が `e.requestId`。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#render-sites"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#pick-where-to-draw"
           }
         },
         {
           "id": "AbovePrompt",
-          "props": "`hasSurvey`, `isWorking`, `maxRows`, `bodyColumns`, `scroll`, `view`",
-          "request_id": "One instance",
+          "props": [
+            "bodyColumns",
+            "isCollapsed"
+          ],
           "surfaces": [
             "terminal",
-            "desktop"
+            "desktop",
+            "vscode"
           ],
+          "description_ja": "プロンプト入力の真上の帯。mod ごとに自分の行を持ち、mod の実行順に上から積まれる。何も描かないときは `next(e)` を返す。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#pick-where-to-draw"
+          }
+        },
+        {
+          "id": "AbovePromptList",
+          "props": null,
+          "surfaces": [
+            "terminal",
+            "desktop",
+            "vscode"
+          ],
+          "description_ja": "`AbovePrompt` の行を積んだもの。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
             "anchor": "#render-sites"
+          },
+          "requires": "v2.1.323 以降"
+        },
+        {
+          "id": "BesidePrompt",
+          "props": null,
+          "surfaces": [
+            "terminal-fullscreen",
+            "desktop"
+          ],
+          "description_ja": "プロンプトの右隣のセル。ターミナルは全画面描画（fullscreen rendering）のときだけ。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#render-sites"
+          },
+          "requires": "v2.1.331 以降"
+        },
+        {
+          "id": "Underlay",
+          "props": null,
+          "surfaces": [
+            "terminal-fullscreen"
+          ],
+          "description_ja": "インターフェースが空白の場所にだけ見える層。ターミナルは全画面描画のときだけ。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#render-sites"
+          },
+          "requires": "v2.1.331 以降"
+        },
+        {
+          "id": "BesidePromptList",
+          "props": null,
+          "surfaces": [
+            "terminal-fullscreen",
+            "desktop"
+          ],
+          "description_ja": "`BesidePrompt` のセルの並び順を決めるサイト。順を決める対象と同じアプリが描く。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#render-sites"
+          },
+          "requires": "v2.1.331 以降"
+        },
+        {
+          "id": "UnderlayList",
+          "props": null,
+          "surfaces": [
+            "terminal-fullscreen"
+          ],
+          "description_ja": "`Underlay` の層の並び順を決めるサイト。順を決める対象と同じアプリが描く。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#render-sites"
+          },
+          "requires": "v2.1.331 以降"
+        },
+        {
+          "id": "Placed",
+          "props": [
+            "plugin",
+            "id"
+          ],
+          "surfaces": [
+            "terminal"
+          ],
+          "description_ja": "`$.ui.place` で置いたトランスクリプト内の行。`e.props.plugin` と `e.props.id` で自分の行かを判定する。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#place-a-row-in-the-transcript"
+          }
+        },
+        {
+          "id": "Backdrop",
+          "props": [
+            "plugin",
+            "scene"
+          ],
+          "surfaces": [
+            "desktop",
+            "mobile"
+          ],
+          "description_ja": "会話の背後のバックドロップ。Desktop またはモバイルアプリが描画を求めたときに hook が走る。ターミナルは描かない。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#put-a-backdrop-behind-the-conversation"
           }
         },
         {
           "id": "UserMessage",
-          "props": "`text`, `origin`, `isExpanded`, and `task` or `from` by origin",
-          "request_id": "The message id",
+          "props": null,
           "surfaces": [
             "terminal",
-            "desktop"
+            "desktop",
+            "vscode"
           ],
+          "description_ja": "トランスクリプトのユーザーのメッセージ。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#render-sites"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#change-what-claude-code-already-draws"
           }
         },
         {
           "id": "AssistantMessage",
-          "props": "The reply's text",
-          "request_id": "The message id",
+          "props": null,
           "surfaces": [
             "terminal",
-            "desktop"
+            "desktop",
+            "vscode"
           ],
+          "description_ja": "トランスクリプトの Claude のメッセージ。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#render-sites"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#change-what-claude-code-already-draws"
           }
         },
         {
           "id": "ToolUse",
-          "props": "The tool's name, input, and result",
-          "request_id": "The tool call id",
+          "props": null,
           "surfaces": [
             "terminal",
-            "desktop"
+            "desktop",
+            "vscode"
           ],
+          "description_ja": "ツール呼び出しの行。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#render-sites"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#change-what-claude-code-already-draws"
           }
         },
         {
           "id": "ToolResult",
-          "props": "The tool's name, input, and result",
-          "request_id": "The tool call id",
+          "props": null,
           "surfaces": [
             "terminal",
-            "desktop"
+            "desktop",
+            "vscode"
           ],
+          "description_ja": "ツール呼び出しの結果。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#render-sites"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#change-what-claude-code-already-draws"
           }
         },
         {
           "id": "ToolGroup",
-          "props": "The tool's name, input, and result",
-          "request_id": "The tool call id",
+          "props": null,
           "surfaces": [
             "terminal",
-            "desktop"
+            "desktop",
+            "vscode"
           ],
+          "description_ja": "まとめて折りたたまれたツール呼び出し。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#render-sites"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#change-what-claude-code-already-draws"
           }
         },
         {
           "id": "CommandOutput",
-          "props": "`command`, `text`",
-          "request_id": "The message id",
+          "props": null,
           "surfaces": [
             "terminal",
             "desktop"
           ],
+          "description_ja": "コマンドが出力した行。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#render-sites"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#change-what-claude-code-already-draws"
           }
         },
         {
           "id": "AskUserQuestion",
-          "props": "The question and options",
-          "request_id": "The tool call id",
+          "props": null,
           "surfaces": [
             "terminal",
-            "desktop"
+            "desktop",
+            "vscode"
           ],
+          "description_ja": "Claude がユーザーに質問するダイアログ。`ui.render` hook では置き換えられない。上に要素を足すには、Claude Code の描画への参照を1回だけ含むツリーを返す。mod 全体の要素は、ダイアログの上に端末で 12 行・Desktop と VS Code で 48 行（40 列幅換算）まで。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#render-sites"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#change-what-claude-code-already-draws"
           }
         },
         {
           "id": "ToolProgress",
-          "props": "`kind`",
-          "request_id": "The tool call id",
+          "props": null,
           "surfaces": [
             "terminal"
           ],
+          "description_ja": "実行中のツールのライブ進捗の行。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#render-sites"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#change-what-claude-code-already-draws"
           }
         },
         {
           "id": "Spinner",
-          "props": "`word`, `message`, `suffix`, `mode`",
-          "request_id": "The agent id",
+          "props": [
+            "suffix"
+          ],
           "surfaces": [
             "terminal",
-            "desktop"
+            "desktop",
+            "vscode"
           ],
+          "description_ja": "Claude の作業中に動く行。`next({ ...e, props: { ...e.props, suffix } })` で語の後ろの文字を変え、ツリーを返して置き換えられる。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#render-sites"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#change-what-claude-code-already-draws"
           }
         },
         {
           "id": "TurnDuration",
-          "props": "`word`, `durationMs`",
-          "request_id": "The message id",
+          "props": null,
           "surfaces": [
             "terminal"
           ],
+          "description_ja": "ターンを締めくくる行。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#render-sites"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#change-what-claude-code-already-draws"
           }
         },
         {
           "id": "InfoNotice",
-          "props": "`text`, `command`",
-          "request_id": "The message id",
+          "props": null,
           "surfaces": [
             "terminal"
           ],
+          "description_ja": "ロゴの下のステータス行。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#render-sites"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#change-what-claude-code-already-draws"
           }
         },
         {
           "id": "SessionMode",
-          "props": "`modes`",
-          "request_id": "One instance",
+          "props": null,
           "surfaces": [
             "terminal",
             "desktop"
           ],
+          "description_ja": "フッターのモード表示。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#render-sites"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#change-what-claude-code-already-draws"
           }
         },
         {
           "id": "PromptHint",
-          "props": "`isDraft`, `isWorking`, `hint`",
-          "request_id": "One instance",
+          "props": null,
           "surfaces": [
             "terminal",
             "desktop"
           ],
+          "description_ja": "プロンプトの下のヒント行。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#change-what-claude-code-already-draws"
+          }
+        },
+        {
+          "id": "AgentRow",
+          "props": null,
+          "surfaces": [
+            "terminal",
+            "vscode-focus-view"
+          ],
+          "description_ja": "エージェントパネルのサブエージェント・チームメイトの行。VS Code では Focus view のみ。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
             "anchor": "#render-sites"
-          }
+          },
+          "requires": "Claude Code または拡張の v2.1.326 以降"
         }
       ]
     },
     "elements": {
-      "description": "`ui.render` hook が返す木の要素（`$.ui.resolve(e)` から得る）。`props` は主な props（公式の書き方のまま）、`surfaces` はその要素を描けるアプリ。",
-      "complete": false,
-      "complete_basis": "公式が全件を列挙していない。reference ページは要素の表を載せているが、完全なリファレンスは Claude Code の TypeScript 宣言（spec ページではない）だとしている。表に載るものはすべて収めた",
+      "description": "`ui.render` hook が返すツリーの部品（`$.ui.resolve(e)` で取り出す）。`props` は、公式のページがその要素の props として名前を挙げているものだけ（全 props は型宣言で確かめる）。`surfaces` は、Interface ページの要素の表の `Where` 列に従う（`Everywhere` は `terminal`・`desktop`・`vscode`）。",
+      "complete": true,
+      "complete_basis": "Interface ページの『Build a tree from elements』の表の全行（Box・Text・Button・Link・Code・Markdown・Input・Select・Shader・Svg・Client・Raster・Image）を収めた。同表は『main elements』と述べ、型宣言が全要素を持つ。",
       "stated_total": null,
       "items": [
         {
           "id": "Box",
-          "props": "`key`, flex layout, `gap`, `padding`, `margin`, `width`, `height`, `borderStyle`, `backgroundColor`, `position`, `hover`",
+          "props": [
+            "flexDirection",
+            "gap",
+            "columnGap",
+            "padding",
+            "paddingX",
+            "borderStyle",
+            "borderDimColor",
+            "backgroundColor",
+            "width",
+            "overflowX",
+            "position",
+            "alignSelf",
+            "hover"
+          ],
           "surfaces": [
             "terminal",
-            "desktop"
+            "desktop",
+            "vscode"
           ],
+          "description_ja": "行または列に子を並べる flex コンテナ。`borderStyle` で枠を描く。間隔の props は数値か `'xs'`〜`'xl'` の段階名を取る。`overflowX` は v2.1.326 以降。",
           "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#build-a-tree-from-elements"
+          },
+          "border_styles": [
+            "single",
+            "double",
+            "round",
+            "bold",
+            "singleDouble",
+            "doubleSingle",
+            "classic",
+            "arrow",
+            "dashed",
+            "quote"
+          ],
+          "border_styles_source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#elements"
+            "anchor": "#box-border-styles"
           }
         },
         {
           "id": "Text",
-          "props": "`color`, `backgroundColor`, `bold`, `italic`, `underline`, `dimColor`, `inverse`, `wrap`",
+          "props": [
+            "color",
+            "backgroundColor",
+            "bold",
+            "dimColor",
+            "italic",
+            "underline",
+            "strikethrough",
+            "inverse",
+            "wrap",
+            "maxLines",
+            "size",
+            "weight",
+            "mono",
+            "tabular",
+            "hover"
+          ],
           "surfaces": [
             "terminal",
-            "desktop"
+            "desktop",
+            "vscode"
           ],
+          "description_ja": "スタイル付きの文字列。`color` はテーマのキーか `'red'` などの色。`wrap` は `'wrap'`・`'truncate'`・`'truncate-start'`・`'truncate-middle'`・`'truncate-end'`・`'clip'`。`maxLines` と `'clip'` は v2.1.326 以降。`size`・`weight`・`mono`・`tabular` は v2.1.299 以降で、端末は `size`・`mono`・`tabular` を無視する。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#elements"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#build-a-tree-from-elements"
           }
         },
         {
           "id": "Button",
-          "props": "`key`, `label`, `onPress`, `hotkey`, `plain`, `dimColor`, `autoFocus`, `action`",
+          "props": [
+            "key",
+            "label",
+            "hotkey",
+            "plain",
+            "dimColor",
+            "onPress",
+            "autoFocus",
+            "action",
+            "variant",
+            "role",
+            "hover"
+          ],
           "surfaces": [
             "terminal",
-            "desktop"
+            "desktop",
+            "vscode"
           ],
+          "description_ja": "押せるコントロールで `onPress(e)` を呼ぶ。`hotkey` は数字1桁か小文字1字。`plain: true` は括弧なしで hotkey を表示する。`key` は `label` か単一の文字列の子があれば省ける。VS Code では `hotkey`・`plain`・`autoFocus`・`action`・`hover`・`variant`・`role` を無視する。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#elements"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#build-a-tree-from-elements"
           }
         },
         {
           "id": "Link",
-          "props": "`href`, `label`",
+          "props": [
+            "href",
+            "label"
+          ],
           "surfaces": [
             "terminal",
-            "desktop"
+            "desktop",
+            "vscode"
           ],
+          "description_ja": "リンク。Desktop と VS Code では、`href` が `https:` か `http://localhost` の URL で、`@` を含まず、`new URL(href).href` と一致するときだけリンクとして描かれ、それ以外はプレーンテキスト。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#elements"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#link-in-the-desktop-app"
           }
         },
         {
           "id": "Code",
-          "props": "`source`, `language`, `path`, `startLine`, `format`, `wrap`",
+          "props": [
+            "language",
+            "path",
+            "startLine",
+            "format",
+            "source",
+            "wrap"
+          ],
           "surfaces": [
             "terminal",
-            "desktop"
+            "desktop",
+            "vscode"
           ],
+          "description_ja": "Claude Code の構文色でソースを描く。`format: 'diff'` では `source` が unified diff のハンク。VS Code では `language`・`path`・`startLine`・`format`・`wrap` を無視して色なしの生テキストで描く。`language` と `path` は 10,000 文字まで。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#elements"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#build-a-tree-from-elements"
           }
         },
         {
           "id": "Markdown",
-          "props": "`text`, `key`, `dimColor`, `onLinkPress`, `pressableLinks`",
+          "props": [
+            "text",
+            "key",
+            "onLinkPress"
+          ],
           "surfaces": [
             "terminal",
-            "desktop"
+            "desktop",
+            "vscode"
           ],
+          "description_ja": "Claude の返信と同じ整形のテキスト。内容は `children` でなく `text` に渡す。`onLinkPress` を渡すときは `key` が要る。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#elements"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#build-a-tree-from-elements"
           }
         },
         {
           "id": "Input",
-          "props": "`key`, `label`, `placeholder`, `value`, `submitLabel`, `onSubmit`, `onInput`, `autoFocus`",
+          "props": [
+            "key",
+            "label",
+            "placeholder",
+            "value",
+            "submitLabel",
+            "rows",
+            "autoFocus",
+            "onSubmit",
+            "onInput"
+          ],
           "surfaces": [
             "terminal",
-            "desktop"
+            "desktop",
+            "vscode"
           ],
+          "description_ja": "テキスト欄。Enter で `onSubmit(value)`、変更ごとに `onInput(value)` を呼ぶ。`key` が必須。`rows` を 2 以上にすると複数行（v2.1.301 以降。VS Code は1行）。再描画で `value` を同じにすれば入力中の文字は保たれる。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#elements"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#build-a-tree-from-elements"
           }
         },
         {
           "id": "Select",
-          "props": "`key`, `label`, `options`, `value`, `onSelect`, `autoFocus`",
+          "props": [
+            "key",
+            "label",
+            "value",
+            "options",
+            "onSelect",
+            "autoFocus"
+          ],
           "surfaces": [
             "terminal",
+            "desktop",
+            "vscode"
+          ],
+          "description_ja": "ドロップダウン。`options` は値が重複しない1つ以上の `{ value, label }` で、選ぶと `onSelect(value)` を呼ぶ。`key` が必須。`options` の `value` は 10,000 文字まで。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#build-a-tree-from-elements"
+          }
+        },
+        {
+          "id": "Shader",
+          "props": [
+            "module",
+            "values",
+            "children"
+          ],
+          "surfaces": [
             "desktop"
           ],
+          "description_ja": "GPU で描くバックドロップ。`Svg` を包み、シェーダーファイル（`module` は文字列リテラルで、このファイルからの相対）が各ピクセルの色を計算する。`values` は最大 8 個の数値。Code タブの v2.1.326 以降。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#elements"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#animate-a-backdrop-with-a-shader"
           }
         },
         {
           "id": "Svg",
-          "props": "An SVG document, up to 131,072 characters",
-          "surfaces": [
-            "desktop"
+          "props": [
+            "source",
+            "alt",
+            "width",
+            "height",
+            "isInteractive"
           ],
+          "surfaces": [
+            "desktop",
+            "vscode"
+          ],
+          "description_ja": "SVG 文書。ターミナルでは `Svg` だけを返すペインは空になるので、`e.surface` を見て別のツリーを返す。`source` は 131,072 文字まで。VS Code では `isInteractive` を無視する。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#elements"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#build-a-tree-from-elements"
           }
         },
         {
           "id": "Client",
-          "props": "`module`, `key`",
+          "props": [
+            "module"
+          ],
           "surfaces": [
             "terminal",
             "desktop"
           ],
+          "description_ja": "アニメーション・ポインタ入力のための、別ファイルが描く領域。そのファイルは mods API を持たず、データを投稿すると hook に `ui.message` として届く。読み込み・描画・実行に失敗すると hook に `ui.fault` が届く。`module` は 10,000 文字まで。`Client` の `autoFocus` で最初からキーを受けられる。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#elements"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#build-a-tree-from-elements"
           }
         },
         {
           "id": "Raster",
-          "props": "`key`, `columns` up to 512, `rows` up to 256, `cells`",
+          "props": [
+            "key",
+            "columns",
+            "rows",
+            "cells"
+          ],
           "surfaces": [
             "terminal"
           ],
+          "description_ja": "色付き文字セルの格子（ヒートマップ・スパークライン・盤面用）。`cells` は各セルを3つの数（文字のコードポイント・色・背景色）で詰めた base64 文字列。`0x01000000` が端末の既定色。1つの `Raster` は 512 列 × 256 行まで。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#elements"
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#draw-a-grid-of-colored-cells"
           }
         },
         {
           "id": "Image",
-          "props": "PNG or RGBA bytes up to 2 MiB, or a file path, `columns` and `rows` up to 255, and `alt` text",
+          "props": [
+            "source",
+            "alt"
+          ],
           "surfaces": [
             "terminal"
           ],
+          "description_ja": "PNG か生のピクセルを描く。kitty 0.28 以降・Ghostty・iTerm2 3.5 以降で絵になり、それ以外では暗い `alt` が出る。`source` は `png`・`rgba`・`file` のいずれかで、iTerm2 と tmux では `file` を使わず `png` か `rgba` を渡す。1つの `Image` は 255 列 × 255 行まで。",
           "source": {
-            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
-            "anchor": "#elements"
+            "url": "https://code.claude.com/docs/en/plugins/mods/gallery.md",
+            "anchor": "#image-and-client"
           }
         }
       ]
     },
     "limits": {
-      "description": "hook と mods API 呼び出しの時間・大きさの上限。id は canon が付けた名前、`target` は公式の Limit の列、`value` は公式の Value の列（原文のまま）。時間の上限を超えた hook は飛ばされる。",
+      "description": "hook と mods API の呼び出し、ツリー、描画の大きさ・時間・回数の上限。`target` が対象、`value` が上限。Reference ページの Limits の表を主とし、他のページが述べる上限を足した。",
       "complete": true,
-      "complete_basis": "公式の Limits の表が全件を列挙しており、全部を収めた",
+      "complete_basis": "Reference ページの Limits の表の全行を収めた（行ごとに id を付けて分けた）。表に無い上限のうち、Interface・API ページが数値で述べるものも足した。他のページに数値で述べる上限が残っている可能性は排除していない。",
       "stated_total": null,
       "items": [
         {
           "id": "hook-execution-time",
-          "target": "A hook's own execution time for one event, not counting time inside `next` or a mods API call other than `$.clock.sleep`",
-          "value": "10 seconds, or 50 milliseconds for a `prompt.edit` hook",
+          "target": "hook 自身の実行時間（1つの event あたり。`next` の中と `$.clock.sleep` 以外の mods API 呼び出しの時間は数えない）",
+          "value": "10 秒（`prompt.edit` の hook は 50 ミリ秒）。超えた hook は飛ばされる",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "ui-key-hooks-total",
+          "target": "1回のキー押下に対する全 `ui.key` hook の合計の実行時間（mods API 呼び出しを含む）",
+          "value": "50 ミリ秒",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
             "anchor": "#limits"
@@ -2652,17 +1723,26 @@
         },
         {
           "id": "catch-handler-time",
-          "target": "A `.catch` handler's execution time",
-          "value": "1 second",
+          "target": "`.catch` ハンドラの実行時間",
+          "value": "1 秒",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
             "anchor": "#limits"
           }
         },
         {
-          "id": "session-end-hooks-time",
-          "target": "All `session.end` hooks together",
-          "value": "As long as the SessionEnd hook budget, 1.5 seconds unless you change it, counted from when your settings `SessionEnd` hooks finish",
+          "id": "render-register-api-wait",
+          "target": "`ui.render` / `plugin.register` hook が、1つの event で mods API の呼び出しを待てる時間",
+          "value": "`ui.render` は 30 秒。`plugin.register` は 10 秒（`$.ui.ask` を除く）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "session-end-hooks-total",
+          "target": "全 `session.end` hook の合計の時間",
+          "value": "SessionEnd hook の予算（既定 1.5 秒）。settings の `SessionEnd` hook が終わった時点から数える",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
             "anchor": "#limits"
@@ -2670,8 +1750,17 @@
         },
         {
           "id": "process-run-timeout",
-          "target": "`$.process.run` timeout",
-          "value": "30 seconds by default, 10 minutes at most",
+          "target": "`$.process.run` のタイムアウト",
+          "value": "既定 30 秒、最長 10 分",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "process-run-output",
+          "target": "`$.process.run` の `stdout` と `stderr`",
+          "value": "それぞれ 4 MiB（超えると `isStdoutTruncated` / `isStderrTruncated` が `true`）",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
             "anchor": "#limits"
@@ -2679,8 +1768,8 @@
         },
         {
           "id": "model-complete-max-tokens",
-          "target": "`$.model.complete` `maxTokens`",
-          "value": "1024 by default, up to 64,000 or the model's output limit",
+          "target": "`$.model.complete` の `maxTokens`",
+          "value": "既定 1024、最大 64,000 またはモデルの出力上限",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
             "anchor": "#limits"
@@ -2688,44 +1777,179 @@
         },
         {
           "id": "fs-file-size",
-          "target": "`$.fs.read` and `$.fs.write`",
-          "value": "4 MiB for one file",
+          "target": "`$.fs.read` と `$.fs.write`",
+          "value": "1ファイル 4 MiB（v2.1.326 以降は `$.fs.read(path, { offset, length })` で分割して読める）",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
             "anchor": "#limits"
           }
         },
         {
-          "id": "drop-deny-reason-length",
-          "target": "A hook's `drop` reason or `config.set` `deny` reason",
-          "value": "4,096 characters. The end of a longer reason is cut, and the drop or deny still applies.",
+          "id": "http-request-body",
+          "target": "`$.http.fetch` のリクエスト本文",
+          "value": "4 MiB（文字数で数える）。超える呼び出しは reject する",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
             "anchor": "#limits"
           }
         },
         {
-          "id": "tree-text-length",
-          "target": "Text in one tree",
-          "value": "The first 100,000 characters are drawn",
+          "id": "http-response-body",
+          "target": "`$.http.fetch` のレスポンス本文",
+          "value": "4 MiB（先頭 4 MiB だけが `text` に入る）。`Content-Length` が超過を示すと reject（`is over the 4194304-byte limit`）。204・205・304 と `HEAD` では無視",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
             "anchor": "#limits"
           }
         },
         {
-          "id": "element-string-length",
-          "target": "A `Code`'s `language` or `path`, a `Select` option's `value`, or a `Client`'s `module`",
-          "value": "10,000 characters. If one is longer, Claude Code draws its own version of the site.",
+          "id": "http-call-time",
+          "target": "1回の `$.http.fetch` 呼び出し（リダイレクトと本文を含む）",
+          "value": "30 秒",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
             "anchor": "#limits"
           }
         },
         {
-          "id": "link-href-length",
-          "target": "A `Link`'s `href`",
-          "value": "2,048 characters. A longer `href` keeps the whole tree from drawing.",
+          "id": "http-redirects",
+          "target": "1回の `$.http.fetch` が辿るリダイレクト",
+          "value": "5 回",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "drop-deny-reason",
+          "target": "hook の `drop` の reason と `config.set` の `deny` の reason",
+          "value": "4,096 文字（超えた末尾は切られ、drop・deny は有効のまま）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "ask-user-question-elements",
+          "target": "全 mod が質問ダイアログの上に足す要素",
+          "value": "端末 12 行、Desktop・VS Code 48 行（40 列幅換算）。超えるとダイアログは要素なしで出る",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#change-what-claude-code-already-draws"
+          }
+        },
+        {
+          "id": "added-namespace-call-timeout",
+          "target": "`engine.create` で他の mod が足したメソッドの呼び出し",
+          "value": "10 秒（超えると `did not answer within 10000ms` で reject）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "tree-text",
+          "target": "1つのツリーの中のテキスト",
+          "value": "先頭 100,000 文字が描かれる",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "string-props",
+          "target": "`Code` の `language`・`path`、`Select` の option の `value`、`Client` の `module`",
+          "value": "10,000 文字（超えると、それを返した `ui.render` hook が失敗する）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "link-href",
+          "target": "`Link` の `href`",
+          "value": "2,048 文字（超えると、それを返した `ui.render` hook が失敗する）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "tree-nesting-depth",
+          "target": "1つのツリーの入れ子の深さ",
+          "value": "ルート要素の下 32 段",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "tree-value-depth-size",
+          "target": "props の値を含めたツリーの深さと大きさ",
+          "value": "リストとオブジェクトの入れ子 100 段、書き出した値 1,000,000 個まで（v2.1.326 以降）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "tree-elements",
+          "target": "1つのツリーの要素とテキストの子の数",
+          "value": "20,000",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "raster-cells-per-tree",
+          "target": "1つのツリーの `Raster` のセル数（各 `Raster` の `columns` × `rows` の合計）",
+          "value": "262,144",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "raster-size",
+          "target": "1つの `Raster`",
+          "value": "512 列 × 256 行",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "image-size",
+          "target": "1つの `Image`",
+          "value": "255 列 × 255 行",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "svg-source",
+          "target": "1つの `Svg` の `source`",
+          "value": "131,072 文字",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "above-prompt-stack",
+          "target": "プロンプトの上に積んだ行",
+          "value": "要素・`Raster` のセル・`Image` のバイト数は行をまたいで足され、1つのツリーの上限に対して数える",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "image-bytes-per-tree",
+          "target": "1つのツリーの全 `Image` の PNG または RGBA のバイト数",
+          "value": "2 MiB",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
             "anchor": "#limits"
@@ -2734,7 +1958,7 @@
         {
           "id": "store-size",
           "target": "`$.store`",
-          "value": "4 MiB of JSON in total",
+          "value": "全体で JSON 4 MiB",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
             "anchor": "#limits"
@@ -2743,16 +1967,70 @@
         {
           "id": "session-messages-count",
           "target": "`$.session.messages()`",
-          "value": "The newest 4,096 entries",
+          "value": "新しい 4,096 件",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
             "anchor": "#limits"
           }
         },
         {
-          "id": "invalidate-redraw-rate",
-          "target": "`$.ui.invalidate('ui.render')` redraws",
-          "value": "Throttled to 10 a second, or 30 in the terminal for the visible pane, the expanded band, and the hint line under the prompt. Calls that come sooner are coalesced.",
+          "id": "session-redact-text",
+          "target": "`$.session.redact` に渡すテキスト",
+          "value": "100,000 文字（超えると reject）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "ui-invalidate-throttle",
+          "target": "`$.ui.invalidate('ui.render')` による再描画",
+          "value": "1 秒に 10 回まで（ターミナルの表示中のペイン・展開した帯・プロンプト下のヒント行は 30 回）。速く来た呼び出しは1回にまとめられる",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "ui-pointer-clicks",
+          "target": "`ui.pointer` のクリック",
+          "value": "1 秒に 2 回（残りはアプリが破棄）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "shader-values",
+          "target": "`Shader` の `values`",
+          "value": "数値 8 個",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "backdrop-svg-nesting",
+          "target": "Desktop のバックドロップの `Svg` の `source` のタグの入れ子",
+          "value": "128 段（ルートの `<svg>` を含む）。超えると `Svg` は描かれない",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "backdrop-svg-filter-elements",
+          "target": "Desktop のバックドロップの `Svg` の `source` の要素数",
+          "value": "`fe` で始まるフィルタ要素 512 個、`<pattern>`・`<mask>`・`<clipPath>`・`<marker>` 合計 256 個。どちらかを超えると描かれない",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "backdrop-svg-link-depth",
+          "target": "Desktop のバックドロップの `Svg` の入れ子の最深段 × リンク数",
+          "value": "4,096（リンク数は `<use>`・`<pattern>`・`<mask>`・`<clipPath>`・`<marker>` の合計で、`id` 属性の数が上限）。超えると描かれない",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
             "anchor": "#limits"
@@ -2761,16 +2039,61 @@
         {
           "id": "toast-duration",
           "target": "`$.ui.toast`",
-          "value": "Shown for 4 seconds unless you pass `{ timeoutMs }`",
+          "value": "表示は 4 秒（`{ timeoutMs }` で変更）",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
             "anchor": "#limits"
           }
         },
         {
-          "id": "unrequested-pane-width",
-          "target": "A pane opened without the user asking",
-          "value": "Placed from 144 terminal columns, 110 after they've opened it once",
+          "id": "unprompted-pane-width",
+          "target": "ユーザーが求めずに mod が開いたペイン",
+          "value": "ターミナルが 144 列以上のときに出る（ユーザーが一度自分で開いた後は 110 列）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "placed-rows",
+          "target": "1つの mod が1つの会話に同時に持てる `$.ui.place` の行",
+          "value": "500 行（超えると新しい `id` は `{ isPlaced: false, reason: 'a plugin holds at most 500 placed rows' }`）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "api-argument-nesting",
+          "target": "mods API 呼び出しの引数の入れ子の深さ",
+          "value": "28,000 段（v2.1.299 以降）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "next-argument-nesting",
+          "target": "`next` に渡す変更した event の入れ子（`ui.render` と async generator hook を除く）",
+          "value": "28,000 段（v2.1.299 以降）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "hook-return-nesting",
+          "target": "hook の戻り値の入れ子（`ui.render`・`ui.resolve`・async generator hook を除く）",
+          "value": "28,000 段（v2.1.299 以降）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
+            "anchor": "#limits"
+          }
+        },
+        {
+          "id": "module-scope-nesting",
+          "target": "hooks module の1ファイルの中で入れ子にできるスコープ（関数・ブロック・ループ）",
+          "value": "2,000",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
             "anchor": "#limits"
@@ -2778,8 +2101,8 @@
         },
         {
           "id": "name-format",
-          "target": "Command, tool, subagent type, and pane names",
-          "value": "Letters, digits, `_`, and `-`, up to 64 characters",
+          "target": "コマンド名・ツール名・サブエージェント種別名・ペイン名・`Placed` の行の `id`・バックドロップの `scene`",
+          "value": "英数字・`_`・`-` の 64 文字まで",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
             "anchor": "#limits"
@@ -2787,11 +2110,65 @@
         },
         {
           "id": "plugin-test-time",
-          "target": "One `claude plugin test` test",
-          "value": "5 seconds unless the test sets `timeoutMs`",
+          "target": "`claude plugin test` の1つのテスト",
+          "value": "5 秒（テストの `timeoutMs` で変更）",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/mods/reference.md",
             "anchor": "#limits"
+          }
+        },
+        {
+          "id": "pane-width-max",
+          "target": "トランスクリプトの横のペインの幅（`columns` の要求・ユーザーの調整）",
+          "value": "ターミナル幅の 45% まで",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#open-a-pane-at-the-right-time"
+          }
+        },
+        {
+          "id": "vscode-pane-inline-rows",
+          "target": "VS Code 拡張の幅 800 px 未満のパネルで、ペインがスクロールせずに見せる行数",
+          "value": "12 行",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#draw-in-the-vs-code-extension"
+          }
+        },
+        {
+          "id": "vscode-status-toast-text",
+          "target": "VS Code 拡張のステータス行とトースト",
+          "value": "ステータス行は 200 文字または 2 行で切られ、トーストは 500 文字で切られる",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#draw-in-the-vs-code-extension"
+          }
+        },
+        {
+          "id": "cache-breakpoints",
+          "target": "`$.model.complete` の1リクエストのキャッシュブレークポイント",
+          "value": "4 個まで（超えると `r.reason` が `api-error`）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#use-prompt-caching"
+          }
+        },
+        {
+          "id": "wasm-compile-size",
+          "target": "`$.wasm.compile` に渡すファイル",
+          "value": "64 MiB まで",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/api.md",
+            "anchor": "#reach-files-processes-and-the-network"
+          }
+        },
+        {
+          "id": "theme-message-variants",
+          "target": "`$.theme.set` の `style` の `UserMessage`・`AssistantMessage` に渡すオブジェクトのリスト",
+          "value": "4 個まで",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/mods/interface.md",
+            "anchor": "#choose-which-parts-of-the-conversation-to-style"
           }
         }
       ]

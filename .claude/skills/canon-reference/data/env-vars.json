@@ -1,78 +1,17 @@
 {
   "id": "env-vars",
-  "description": "Claude Code が読む環境変数のうち、canon の生成物（settings の env・hook・status line・MCP・サブエージェント・skills）が参照しうるものの一覧。",
+  "description": "生成で使う環境変数と、settings の env で無視される環境変数の一覧",
   "collections": {
     "vars": {
-      "description": "id は変数名。used_for はその変数が関わる機能（canon-reference の機能ファイルの id）。settings の env で無視される変数は env-vars:ignored-in-env にある。",
+      "description": "Claude Code が読む環境変数のうち、生成で使うものを選んだ一覧。used_for は使う場面",
       "complete": false,
-      "complete_basis": "生成で使うものだけを選んだ。選んだ基準は、(1) hook・status line・MCP サーバーのスクリプトが読む、Claude Code が設定する変数、(2) canon が生成する設定（モデルのエイリアス・output style・サブエージェント・hooks・MCP・skills・CLAUDE.md の読み込み・Bash の時間と出力）の効き方を変える変数。認証・プロバイダー・プロキシ・テレメトリ・表示・自動更新の変数は含めない。",
+      "complete_basis": "公式 env-vars は約440の変数を表で列挙するが、生成で使うものだけを選んだ。選んだ基準は、モデル・認証・プロバイダー・サブエージェント・コンテキスト管理・MCP・メモリ・プラグイン・テレメトリ・更新・サンドボックス周辺の settings.env で使う変数と、hook・status line のスクリプトが読む変数とし、端末表示・内部診断・Desktop 専用の変数は含めていない。収めていない変数を「無い」と扱わない",
       "stated_total": null,
       "items": [
         {
-          "id": "CLAUDECODE",
-          "description_ja": "Claude Code が起動するサブプロセス（Bash・PowerShell ツール、hook のコマンド、status line のコマンド、stdio の MCP サーバー）で `1` になる。IDE 拡張の統合ターミナルでも設定される。スクリプトが Claude Code の中で動いているかの判定に使う。",
-          "used_for": [
-            "hooks",
-            "statusline",
-            "mcp"
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/env-vars.md",
-            "anchor": "#variables"
-          }
-        },
-        {
-          "id": "CLAUDE_CODE_CHILD_SESSION",
-          "description_ja": "Bash・PowerShell・Monitor ツール、hook のコマンド、status line のコマンドで Claude Code が起動したサブプロセスで `1` になる。stdio の MCP サーバーと IDE 拡張では設定されないので、CLAUDECODE より確実に入れ子のセッションを見分けられる。",
-          "used_for": [
-            "hooks",
-            "statusline"
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/env-vars.md",
-            "anchor": "#variables"
-          }
-        },
-        {
-          "id": "CLAUDE_CODE_SESSION_ID",
-          "description_ja": "Bash・PowerShell ツール、hook のコマンド、stdio の MCP サーバーのサブプロセスに現在のセッション ID が入る。Bash・PowerShell・hooks では hook の JSON 入力の session_id と一致し、/clear で更新される。",
-          "used_for": [
-            "hooks",
-            "mcp"
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/env-vars.md",
-            "anchor": "#variables"
-          }
-        },
-        {
-          "id": "CLAUDE_ENV_FILE",
-          "description_ja": "Bash コマンドの前に同じシェルで実行するシェルスクリプトのパス。virtualenv などの有効化をコマンド間で保つのに使う。SessionStart・Setup・CwdChanged・FileChanged の hooks からも設定される。",
-          "used_for": [
-            "hooks"
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/env-vars.md",
-            "anchor": "#variables"
-          }
-        },
-        {
-          "id": "CLAUDE_CONFIG_DIR",
-          "description_ja": "設定ディレクトリ（既定は ~/.claude）を変える。settings・セッションの履歴・プラグインはこの下に置かれる。settings ファイルに書くときは絶対パスにする。",
-          "used_for": [
-            "settings"
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/env-vars.md",
-            "anchor": "#variables"
-          }
-        },
-        {
           "id": "ANTHROPIC_MODEL",
-          "description_ja": "使うモデルの設定値（エイリアスかモデル名）。",
-          "used_for": [
-            "settings"
-          ],
+          "description_ja": "セッションのモデル設定名。model キーより優先され、--model が更に優先する",
+          "used_for": "モデル指定（settings.env・CI）",
           "source": {
             "url": "https://code.claude.com/docs/en/env-vars.md",
             "anchor": "#variables"
@@ -80,10 +19,8 @@
         },
         {
           "id": "ANTHROPIC_DEFAULT_MODEL",
-          "description_ja": "新しいセッションが既定で始まるモデル。",
-          "used_for": [
-            "settings"
-          ],
+          "description_ja": "新規セッションの既定モデル。どのファイルも model を設定していないときだけ効く",
+          "used_for": "モデル指定",
           "source": {
             "url": "https://code.claude.com/docs/en/env-vars.md",
             "anchor": "#variables"
@@ -91,11 +28,8 @@
         },
         {
           "id": "ANTHROPIC_DEFAULT_OPUS_MODEL",
-          "description_ja": "opus エイリアスが解決するモデル ID。opusplan が plan モードで使うモデルでもある。",
-          "used_for": [
-            "settings",
-            "subagents"
-          ],
+          "description_ja": "opus エイリアスが指す実モデル ID（opusplan の plan mode でも使う）",
+          "used_for": "モデルエイリアスの固定",
           "source": {
             "url": "https://code.claude.com/docs/en/env-vars.md",
             "anchor": "#variables"
@@ -103,11 +37,8 @@
         },
         {
           "id": "ANTHROPIC_DEFAULT_SONNET_MODEL",
-          "description_ja": "sonnet エイリアスが解決するモデル ID。opusplan が plan モード以外で使うモデルでもある。",
-          "used_for": [
-            "settings",
-            "subagents"
-          ],
+          "description_ja": "sonnet エイリアスが指す実モデル ID（opusplan の非 plan 時にも使う）",
+          "used_for": "モデルエイリアスの固定",
           "source": {
             "url": "https://code.claude.com/docs/en/env-vars.md",
             "anchor": "#variables"
@@ -115,11 +46,8 @@
         },
         {
           "id": "ANTHROPIC_DEFAULT_HAIKU_MODEL",
-          "description_ja": "haiku エイリアスが解決するモデル ID。バックグラウンドの処理にも使われる。",
-          "used_for": [
-            "settings",
-            "subagents"
-          ],
+          "description_ja": "haiku エイリアスが指す実モデル ID。バックグラウンド処理にも使う",
+          "used_for": "モデルエイリアスの固定",
           "source": {
             "url": "https://code.claude.com/docs/en/env-vars.md",
             "anchor": "#variables"
@@ -127,11 +55,8 @@
         },
         {
           "id": "ANTHROPIC_DEFAULT_FABLE_MODEL",
-          "description_ja": "fable エイリアスが解決するモデル ID。",
-          "used_for": [
-            "settings",
-            "subagents"
-          ],
+          "description_ja": "fable エイリアスが指す実モデル ID",
+          "used_for": "モデルエイリアスの固定",
           "source": {
             "url": "https://code.claude.com/docs/en/env-vars.md",
             "anchor": "#variables"
@@ -139,10 +64,8 @@
         },
         {
           "id": "CLAUDE_CODE_SUBAGENT_MODEL",
-          "description_ja": "ほかの方法でモデルを割り当てられていないサブエージェント・agent team のメンバー・workflow のエージェントの既定のモデル。Claude が起動時に渡すモデルと、エージェント定義の model フィールド（inherit を含む）がこれに優先する。",
-          "used_for": [
-            "subagents"
-          ],
+          "description_ja": "別途モデルを指定されないサブエージェント・チームメイト・ワークフロー agent の既定モデル。agent 定義の model が優先",
+          "used_for": "サブエージェントのモデル",
           "source": {
             "url": "https://code.claude.com/docs/en/env-vars.md",
             "anchor": "#variables"
@@ -150,10 +73,8 @@
         },
         {
           "id": "CLAUDE_CODE_SUBAGENT_MODEL_FORCE",
-          "description_ja": "`1` でサブエージェント・agent team のメンバー・workflow のエージェントに1つのモデルを強制する。",
-          "used_for": [
-            "subagents"
-          ],
+          "description_ja": "1 でサブエージェント等のモデルを1つに強制する",
+          "used_for": "サブエージェントのモデル",
           "source": {
             "url": "https://code.claude.com/docs/en/env-vars.md",
             "anchor": "#variables"
@@ -161,78 +82,89 @@
         },
         {
           "id": "CLAUDE_CODE_EFFORT_LEVEL",
-          "description_ja": "対応モデルの effort level（low・medium・high・xhigh・max・auto）。`--effort`・`/effort`・modelSettings・effortLevel に優先する。maxEffortLevel の上限は残る。",
-          "used_for": [
-            "settings",
-            "skills",
-            "subagents"
-          ],
+          "description_ja": "effort（low・medium・high・xhigh・max）を指定する。--effort・/effort・effortLevel より優先",
+          "used_for": "effort 指定",
           "source": {
             "url": "https://code.claude.com/docs/en/env-vars.md",
             "anchor": "#variables"
           }
         },
         {
-          "id": "CLAUDE_CODE_AUTO_COMPACT_WINDOW",
-          "description_ja": "auto-compact の窓（トークン数）を決める。`--autocompact` と、settings の `autoCompactWindow`・`modelSettings` の `autoCompactWindow` に優先する。",
-          "used_for": [
-            "settings"
-          ],
+          "id": "CLAUDE_CODE_SUBAGENT_EFFORT",
+          "description_ja": "サブエージェントとワークフロー agent の既定 effort",
+          "used_for": "サブエージェントの effort",
           "source": {
             "url": "https://code.claude.com/docs/en/env-vars.md",
             "anchor": "#variables"
           }
         },
         {
-          "id": "MAX_THINKING_TOKENS",
-          "description_ja": "extended thinking のトークン予算を固定する。`0` で Anthropic API の thinking を切る（切れないモデルがある）。adaptive reasoning のモデルでは正の値の数そのものは無視される。",
-          "used_for": [
-            "settings"
-          ],
+          "id": "ANTHROPIC_API_KEY",
+          "description_ja": "X-Api-Key ヘッダーで送る API キー。設定するとサブスクリプションより優先される",
+          "used_for": "認証（秘密値は settings に書かない）",
           "source": {
             "url": "https://code.claude.com/docs/en/env-vars.md",
             "anchor": "#variables"
           }
         },
         {
-          "id": "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH",
-          "description_ja": "メインの会話の下に重ねられるサブエージェントの層の数（既定 3）。`1` で入れ子を止める。",
-          "used_for": [
-            "subagents"
-          ],
+          "id": "ANTHROPIC_AUTH_TOKEN",
+          "description_ja": "Authorization ヘッダーに付けるカスタム値（Bearer が前置される）",
+          "used_for": "認証",
           "source": {
             "url": "https://code.claude.com/docs/en/env-vars.md",
             "anchor": "#variables"
           }
         },
         {
-          "id": "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS",
-          "description_ja": "1セッションで同時に動かせるサブエージェントの数（既定 20）。超えると Agent ツールが起動を断る。",
-          "used_for": [
-            "subagents"
-          ],
+          "id": "ANTHROPIC_BASE_URL",
+          "description_ja": "API エンドポイントをプロキシ・gateway へ向ける",
+          "used_for": "プロキシ・gateway 経由",
           "source": {
             "url": "https://code.claude.com/docs/en/env-vars.md",
             "anchor": "#variables"
           }
         },
         {
-          "id": "CLAUDE_CODE_DISABLE_EXPLORE_PLAN_AGENTS",
-          "description_ja": "`1` で組み込みの Explore と Plan のサブエージェントを無効にする。同名の独自サブエージェントには影響しない。",
-          "used_for": [
-            "subagents"
-          ],
+          "id": "CLAUDE_CODE_USE_BEDROCK",
+          "description_ja": "Amazon Bedrock を使う",
+          "used_for": "プロバイダー選択",
           "source": {
             "url": "https://code.claude.com/docs/en/env-vars.md",
             "anchor": "#variables"
           }
         },
         {
-          "id": "CLAUDE_CODE_FORK_SUBAGENT",
-          "description_ja": "fork モード（Claude が会話を分岐したサブエージェントを起動できる）を制御する。対話セッションでは既定で有効。`1` で `claude -p` と Agent SDK でも有効、`0` で全セッションで無効。",
-          "used_for": [
-            "subagents"
-          ],
+          "id": "CLAUDE_CODE_USE_VERTEX",
+          "description_ja": "Google Cloud の Agent Platform を使う",
+          "used_for": "プロバイダー選択",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_USE_FOUNDRY",
+          "description_ja": "Microsoft Foundry を使う",
+          "used_for": "プロバイダー選択",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "API_TIMEOUT_MS",
+          "description_ja": "API リクエスト1回がレスポンスヘッダーを受け取るまでの待ち時間（既定 600000）",
+          "used_for": "タイムアウト",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_MAX_RETRIES",
+          "description_ja": "失敗した API リクエストの再試行回数（既定 10）",
+          "used_for": "リトライ",
           "source": {
             "url": "https://code.claude.com/docs/en/env-vars.md",
             "anchor": "#variables"
@@ -240,10 +172,8 @@
         },
         {
           "id": "BASH_DEFAULT_TIMEOUT_MS",
-          "description_ja": "前面の Bash・PowerShell ツールのコマンドの既定のタイムアウト（ミリ秒。既定 120000）。",
-          "used_for": [
-            "settings"
-          ],
+          "description_ja": "フォアグラウンドの Bash・PowerShell コマンドの既定タイムアウト（既定 120000）",
+          "used_for": "Bash の制限",
           "source": {
             "url": "https://code.claude.com/docs/en/env-vars.md",
             "anchor": "#variables"
@@ -251,10 +181,8 @@
         },
         {
           "id": "BASH_MAX_TIMEOUT_MS",
-          "description_ja": "モデルが前面の Bash・PowerShell ツールのコマンドに設定できる最大のタイムアウト（ミリ秒。既定 600000）。",
-          "used_for": [
-            "settings"
-          ],
+          "description_ja": "モデルが設定できる Bash・PowerShell のタイムアウト上限（既定 600000）",
+          "used_for": "Bash の制限",
           "source": {
             "url": "https://code.claude.com/docs/en/env-vars.md",
             "anchor": "#variables"
@@ -262,157 +190,35 @@
         },
         {
           "id": "BASH_MAX_OUTPUT_LENGTH",
-          "description_ja": "Bash の出力をコマンドの結果に読み戻す最大の文字数（既定 30000、最大 150000）。bashOutputMaxChars を設定するとこの変数は無視される。",
-          "used_for": [
-            "settings"
-          ],
+          "description_ja": "Bash 出力を結果へ読み戻す最大文字数（既定 30000、最大 150000）。bashOutputMaxChars があれば無視される",
+          "used_for": "Bash の制限",
           "source": {
             "url": "https://code.claude.com/docs/en/env-vars.md",
             "anchor": "#variables"
           }
         },
         {
-          "id": "MCP_TIMEOUT",
-          "description_ja": "MCP サーバーの起動のタイムアウト（ミリ秒。既定 30000）。",
-          "used_for": [
-            "mcp"
-          ],
+          "id": "CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR",
+          "description_ja": "メインセッションで各 Bash・PowerShell コマンドの後に元の作業ディレクトリへ戻る",
+          "used_for": "Bash の挙動",
           "source": {
             "url": "https://code.claude.com/docs/en/env-vars.md",
             "anchor": "#variables"
           }
         },
         {
-          "id": "MCP_TOOL_TIMEOUT",
-          "description_ja": "MCP ツールの実行のタイムアウト（ミリ秒）。.mcp.json のサーバーごとの timeout がそのサーバーではこれに優先する。",
-          "used_for": [
-            "mcp"
-          ],
+          "id": "CLAUDE_ENV_FILE",
+          "description_ja": "各 Bash コマンドの前に同じシェルで実行されるスクリプトのパス（virtualenv などの有効化の持続に使う）",
+          "used_for": "Bash の環境",
           "source": {
             "url": "https://code.claude.com/docs/en/env-vars.md",
             "anchor": "#variables"
           }
         },
         {
-          "id": "MAX_MCP_OUTPUT_TOKENS",
-          "description_ja": "MCP ツールの応答に許すトークン数の上限（既定 25000）。10000 を超えると警告を出す。",
-          "used_for": [
-            "mcp"
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/env-vars.md",
-            "anchor": "#variables"
-          }
-        },
-        {
-          "id": "ENABLE_TOOL_SEARCH",
-          "description_ja": "MCP の tool search を制御する。未設定では MCP ツールを既定で遅延読み込みする。true・auto・auto:N・false を取る。",
-          "used_for": [
-            "mcp"
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/env-vars.md",
-            "anchor": "#variables"
-          }
-        },
-        {
-          "id": "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
-          "description_ja": "`1` で auto memory を無効にする。`0` で `--bare` や autoMemoryEnabled: false があっても有効にする。",
-          "used_for": [
-            "claude-md"
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/env-vars.md",
-            "anchor": "#variables"
-          }
-        },
-        {
-          "id": "CLAUDE_CODE_DISABLE_CLAUDE_MDS",
-          "description_ja": "`1` で user・project・auto memory を含むすべての CLAUDE.md をコンテキストに読み込まない。",
-          "used_for": [
-            "claude-md"
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/env-vars.md",
-            "anchor": "#variables"
-          }
-        },
-        {
-          "id": "CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD",
-          "description_ja": "`1` で `--add-dir` で足したディレクトリからもメモリファイル（CLAUDE.md・.claude/CLAUDE.md・.claude/rules/*.md・CLAUDE.local.md）を読む。既定では読まない。",
-          "used_for": [
-            "claude-md",
-            "rules"
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/env-vars.md",
-            "anchor": "#variables"
-          }
-        },
-        {
-          "id": "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS",
-          "description_ja": "`1` で Claude Code 同梱の skills と workflows を無効にする。プラグイン・.claude/skills/・.claude/commands/ の skills には影響しない。disableBundledSkills と同等。",
-          "used_for": [
-            "skills"
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/env-vars.md",
-            "anchor": "#variables"
-          }
-        },
-        {
-          "id": "SLASH_COMMAND_TOOL_CHAR_BUDGET",
-          "description_ja": "Skill ツールに見せる skill のメタデータの文字数の予算を上書きする。既定はコンテキストウィンドウの1%で、取れないときは 8000 文字。互換のために残る旧名。",
-          "used_for": [
-            "skills"
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/env-vars.md",
-            "anchor": "#variables"
-          }
-        },
-        {
-          "id": "CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS",
-          "description_ja": "`1` で組み込みのコミット・PR の手順の指示と git status のスナップショットを Claude のコンテキストから外す。独自の git の手順の skills を使うときに役立つ。includeGitInstructions に優先する。",
-          "used_for": [
-            "claude-md",
-            "skills"
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/env-vars.md",
-            "anchor": "#variables"
-          }
-        },
-        {
-          "id": "CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS",
-          "description_ja": "SessionEnd の hooks の時間予算（ミリ秒）。timeout を持たない各 hook のタイムアウトにもなる。既定は 1.5 秒で、settings ファイルの hook の最大の timeout まで（上限 60 秒）引き上げられる。",
-          "used_for": [
-            "hooks"
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/env-vars.md",
-            "anchor": "#variables"
-          }
-        },
-        {
-          "id": "CLAUDE_CODE_STOP_HOOK_BLOCK_CAP",
-          "description_ja": "Stop・SubagentStop の hook がターンの終了を連続でブロックできる回数（既定 8）。超えると Claude Code がターンを終える。`0` で上限を外す。",
-          "used_for": [
-            "hooks"
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/env-vars.md",
-            "anchor": "#variables"
-          }
-        },
-        {
-          "id": "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB",
-          "description_ja": "`1` で Claude Code が起動するサブプロセス（Bash コマンド・hooks・stdio の MCP サーバー）の環境から認証情報を取り除く。GitHub のトークンとプロキシの設定は残す。",
-          "used_for": [
-            "hooks",
-            "mcp",
-            "permissions"
-          ],
+          "id": "CLAUDE_CODE_SHELL",
+          "description_ja": "Bash ツールが使うシェル（bash または zsh のパス）",
+          "used_for": "Bash の環境",
           "source": {
             "url": "https://code.claude.com/docs/en/env-vars.md",
             "anchor": "#variables"
@@ -420,23 +226,305 @@
         },
         {
           "id": "CLAUDE_CODE_SHELL_PREFIX",
-          "description_ja": "Claude Code が起動するシェルコマンド（Bash ツール・hook のコマンド・status line のコマンド・stdio の MCP サーバーの起動コマンド）を包むコマンドの前置き。ログや監査に使う。PowerShell の hooks と exec 形式の hooks には付かない。",
-          "used_for": [
-            "hooks",
-            "statusline",
-            "mcp"
-          ],
+          "description_ja": "Bash・フック・status line・stdio MCP の起動コマンドを包むコマンドプレフィックス（ログ・監査用）",
+          "used_for": "フックの監査",
           "source": {
             "url": "https://code.claude.com/docs/en/env-vars.md",
             "anchor": "#variables"
           }
         },
         {
-          "id": "CLAUDE_CODE_PLUGIN_DIRS",
-          "description_ja": "セッションで読み込むプラグインのディレクトリ。各パスを `--plugin-dir` と同じく読み込む。Unix は `:`、Windows は `;` で区切り、絶対パスか `~` 始まりで書く（相対パスは飛ばされる）。",
-          "used_for": [
-            "plugins"
-          ],
+          "id": "CLAUDE_CODE_USE_POWERSHELL_TOOL",
+          "description_ja": "PowerShell ツールの有効・無効",
+          "used_for": "Windows の設定",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "MAX_THINKING_TOKENS",
+          "description_ja": "拡張思考の固定トークン予算",
+          "used_for": "思考の設定",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_DISABLE_THINKING",
+          "description_ja": "API リクエストから thinking パラメータを省く（プロキシ互換用）",
+          "used_for": "思考の設定",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_MAX_OUTPUT_TOKENS",
+          "description_ja": "ほとんどのリクエストの出力トークン上限",
+          "used_for": "出力上限",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_FILE_READ_MAX_OUTPUT_TOKENS",
+          "description_ja": "ファイル読み取りのトークン上限（既定 25000）を上書きする",
+          "used_for": "出力上限",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "MAX_MCP_OUTPUT_TOKENS",
+          "description_ja": "MCP ツール応答の最大トークン数（既定 25000）",
+          "used_for": "MCP の制限",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "MCP_TIMEOUT",
+          "description_ja": "MCP サーバー起動のタイムアウト（ミリ秒、既定 30000）",
+          "used_for": "MCP の制限",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "MCP_TOOL_TIMEOUT",
+          "description_ja": "MCP ツール実行のタイムアウト（ミリ秒）",
+          "used_for": "MCP の制限",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "ENABLE_TOOL_SEARCH",
+          "description_ja": "MCP tool search の制御。未設定か true で MCP ツールを遅延させ、auto・auto:N・false が選べる",
+          "used_for": "MCP のツール定義のコンテキスト節約",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "ENABLE_CLAUDEAI_MCP_SERVERS",
+          "description_ja": "false で claude.ai MCP サーバーの取得を止める。設定ファイルからは disableClaudeAiConnectors を使う",
+          "used_for": "MCP の制御",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "DISABLE_AUTO_COMPACT",
+          "description_ja": "1 で自動 compact と idle compaction を無効にする。autoCompactEnabled を上書きする",
+          "used_for": "コンテキスト管理",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "DISABLE_COMPACT",
+          "description_ja": "1 で /compact を含むすべての compact を無効にする",
+          "used_for": "コンテキスト管理",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE",
+          "description_ja": "auto-compact ウィンドウの何 % で自動 compact を起動するか（1〜100）",
+          "used_for": "コンテキスト管理",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_AUTO_COMPACT_WINDOW",
+          "description_ja": "auto-compact ウィンドウをトークン数（100000 以上）で指定する",
+          "used_for": "コンテキスト管理",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_IDLE_COMPACT_MIN_TOKENS",
+          "description_ja": "idle compaction が適用されるコンテキストサイズ（既定 200000、下限 100000）",
+          "used_for": "コンテキスト管理",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_MAX_CONTEXT_TOKENS",
+          "description_ja": "アクティブなモデルの想定コンテキストウィンドウを上書きする",
+          "used_for": "gateway 経由のモデル",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_DISABLE_1M_CONTEXT",
+          "description_ja": "1 で 1M コンテキストウィンドウ対応を無効にする",
+          "used_for": "コンプライアンス",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_PROMPT_CACHE_TTL",
+          "description_ja": "メイン会話のプロンプトキャッシュ TTL（5m または 1h）。promptCacheTtl より優先",
+          "used_for": "キャッシュ設定",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_SUBAGENT_PROMPT_CACHE_TTL",
+          "description_ja": "メイン会話以外のリクエストのプロンプトキャッシュ TTL（5m または 1h）",
+          "used_for": "キャッシュ設定",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "DISABLE_PROMPT_CACHING",
+          "description_ja": "1 で全モデルのプロンプトキャッシュを無効にする",
+          "used_for": "キャッシュ設定",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "DISABLE_TELEMETRY",
+          "description_ja": "空でない値でテレメトリをオプトアウトする（0 や false でもオプトアウト）",
+          "used_for": "プライバシー",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "DISABLE_ERROR_REPORTING",
+          "description_ja": "空でない値でエラー報告をオプトアウトする",
+          "used_for": "プライバシー",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC",
+          "description_ja": "自動更新・テレメトリ・エラー報告など非必須のネットワーク通信を止める",
+          "used_for": "プライバシー・閉域環境",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "DO_NOT_TRACK",
+          "description_ja": "1 で DISABLE_TELEMETRY と同じくテレメトリをオプトアウトする",
+          "used_for": "プライバシー",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_ENABLE_TELEMETRY",
+          "description_ja": "1 で OpenTelemetry のデータ収集を有効にする。project・local の settings では無視される",
+          "used_for": "テレメトリ",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "DISABLE_AUTOUPDATER",
+          "description_ja": "1 で自動バックグラウンド更新を止める（手動 claude update は可）",
+          "used_for": "更新管理",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "DISABLE_UPDATES",
+          "description_ja": "1 で手動を含むすべての更新を止める",
+          "used_for": "更新管理",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "DISABLE_COST_WARNINGS",
+          "description_ja": "1 でコスト警告を出さない",
+          "used_for": "通知抑止",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_DISABLE_AUTO_MEMORY",
+          "description_ja": "1 で auto memory を無効にする。0 で --bare や autoMemoryEnabled:false に反して強制的にオンにする",
+          "used_for": "メモリ",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_DISABLE_CLAUDE_MDS",
+          "description_ja": "1 で user・project・auto memory を含むすべての CLAUDE.md をコンテキストに読み込まない",
+          "used_for": "メモリ",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD",
+          "description_ja": "1 で --add-dir のディレクトリからも CLAUDE.md・.claude/rules/*.md・CLAUDE.local.md を読み込む",
+          "used_for": "メモリ",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_NEW_INIT",
+          "description_ja": "1 で /init が、生成するファイル（CLAUDE.md・skill・フック）を尋ねる対話フローを実行する",
+          "used_for": "/init",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_PROJECT_DIR_NAME",
+          "description_ja": "CLAUDE_CONFIG_DIR と併用し、transcript と auto memory を置く projects/ 配下のディレクトリ名を決める。起動環境からだけ読まれる",
+          "used_for": "メモリの保存先",
           "source": {
             "url": "https://code.claude.com/docs/en/env-vars.md",
             "anchor": "#variables"
@@ -444,10 +532,467 @@
         },
         {
           "id": "CLAUDE_CODE_SIMPLE_SYSTEM_PROMPT",
-          "description_ja": "Claude Code の完全なシステムプロンプトと、ツールの説明を短くしたプロンプトのどちらを使うかを選ぶ。`1` で常に短い方、`0`・`false`・`no`・`off` で常に完全な方。未設定のときはモデルによって既定が変わる。どちらでもツール一式・hooks・MCP サーバー・CLAUDE.md の探索は保たれる。",
-          "used_for": [
-            "output-styles"
-          ],
+          "description_ja": "フルのシステムプロンプトと短縮版（ツール説明を省略）のどちらを使うか選ぶ。1 で短縮版",
+          "used_for": "システムプロンプト",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_SIMPLE",
+          "description_ja": "1 で最小のシステムプロンプトと Bash・ファイル読み書きツールだけで動く（--bare と同じ）",
+          "used_for": "最小モード",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS",
+          "description_ja": "1 で run_in_background パラメータと Ctrl+B を外し、バックグラウンド実行を止める",
+          "used_for": "タスク制御",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING",
+          "description_ja": "1 でファイルチェックポイントを無効にする（/rewind がコードを戻せなくなる）",
+          "used_for": "チェックポイント",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS",
+          "description_ja": "1 でコミット・PR の組み込み指示と git status スナップショットを外す。includeGitInstructions より優先",
+          "used_for": "git 指示",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_DISABLE_WEB_FETCH",
+          "description_ja": "1 で WebFetch ツールを無効にする（WebSearch は残る）",
+          "used_for": "ツール制御",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_DISABLE_WORKFLOWS",
+          "description_ja": "1 でワークフローを無効にする。disableWorkflows と同等",
+          "used_for": "ワークフロー",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_DISABLE_CRON",
+          "description_ja": "1 でセッション内の定期タスク（/loop・CronCreate）を無効にする",
+          "used_for": "スケジュール",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_DISABLE_BUNDLED_SKILLS",
+          "description_ja": "1 で同梱の skill とワークフローを無効にする",
+          "used_for": "skill",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_DISABLE_POLICY_SKILLS",
+          "description_ja": "1 でシステム全体の managed skill ディレクトリから skill を読み込まない",
+          "used_for": "skill（コンテナ・CI）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_DISABLE_EXPLORE_PLAN_AGENTS",
+          "description_ja": "1 で組み込みの Explore・Plan サブエージェントを無効にする",
+          "used_for": "サブエージェント",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS",
+          "description_ja": "1 で agent teams（実験的、既定無効）を有効にする",
+          "used_for": "agent teams",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_FORK_SUBAGENT",
+          "description_ja": "fork モード（既定オン）の制御。0 でオフ",
+          "used_for": "サブエージェント",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS",
+          "description_ja": "1セッションで同時に動けるサブエージェント数（既定は20以上）",
+          "used_for": "サブエージェント",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH",
+          "description_ja": "メイン会話の下に許すサブエージェントの階層数（既定 3）",
+          "used_for": "サブエージェント",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_MAX_TURNS",
+          "description_ja": "明示の上限がないときの agentic ターン数の上限。--max-turns が優先",
+          "used_for": "-p 実行",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_TASK_LIST_ID",
+          "description_ja": "複数セッションでタスクリストを共有する ID",
+          "used_for": "タスク",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_ENABLE_TASKS",
+          "description_ja": "タスク追跡ツールの選択。0 で旧 TodoWrite",
+          "used_for": "タスク",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_DISABLE_ADVISOR_TOOL",
+          "description_ja": "1 で advisor ツールを無効にする",
+          "used_for": "ツール制御",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_DISABLE_FAST_MODE",
+          "description_ja": "1 で fast mode を無効にする",
+          "used_for": "ツール制御",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_AUTO_MODE_MODEL",
+          "description_ja": "auto mode の分類器リクエストに使うモデル（完全なモデル ID）",
+          "used_for": "auto mode",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_PLUGIN_DIRS",
+          "description_ja": "セッション用に読み込むプラグインディレクトリ（--plugin-dir と同様。Unix は : 区切り）",
+          "used_for": "プラグイン",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_PLUGIN_CACHE_DIR",
+          "description_ja": "プラグインのルートディレクトリを上書きする（既定 ~/.claude/plugins）",
+          "used_for": "プラグイン",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_PLUGIN_SEED_DIR",
+          "description_ja": "読み取り専用のプラグインシードディレクトリ（コンテナイメージに事前投入するため）",
+          "used_for": "プラグイン（コンテナ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL",
+          "description_ja": "1 で公式 marketplace の自動登録を止める",
+          "used_for": "プラグイン",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "FORCE_AUTOUPDATE_PLUGINS",
+          "description_ja": "1 で主の自動更新が無効でもプラグインの自動更新を強制する",
+          "used_for": "プラグイン",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_PROVIDER_MANAGED_BY_HOST",
+          "description_ja": "プロバイダーのルーティングを管理するホストが設定する。設定されると settings 内のプロバイダー選択・エンドポイント・認証の変数を無視する",
+          "used_for": "埋め込みホスト",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_API_KEY_HELPER_TTL_MS",
+          "description_ja": "apiKeyHelper の認証情報を更新する間隔（ミリ秒）",
+          "used_for": "認証",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_OAUTH_TOKEN",
+          "description_ja": "claude.ai 認証用の OAuth アクセストークン。project・local の settings では無視される",
+          "used_for": "認証（CI）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB",
+          "description_ja": "1 で Bash・フック・stdio MCP などのサブプロセスの環境から認証情報を取り除く",
+          "used_for": "セキュリティ",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CONFIG_DIR",
+          "description_ja": "設定ディレクトリを上書きする（既定 ~/.claude）。project・local の settings では無視される",
+          "used_for": "設定の置き場",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_TMPDIR",
+          "description_ja": "内部の一時ファイル用ディレクトリを上書きする。project・local の settings では無視される",
+          "used_for": "設定の置き場",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_DEBUG_LOGS_DIR",
+          "description_ja": "デバッグログのファイルパスを上書きする（名前に反してディレクトリではない）",
+          "used_for": "デバッグ",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_SAFE_MODE",
+          "description_ja": "1 でカスタマイズを無効にして safe mode で起動する（設定の切り分け用）",
+          "used_for": "トラブルシュート",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS",
+          "description_ja": "1 で pre-release の anthropic-beta ヘッダーと関連フィールドを外す（プロキシ互換用）",
+          "used_for": "gateway 互換",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_CLIENT_CERT",
+          "description_ja": "mTLS 認証のクライアント証明書ファイルのパス",
+          "used_for": "ネットワーク",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "HTTP_PROXY",
+          "description_ja": "HTTP プロキシサーバーを指定する",
+          "used_for": "ネットワーク",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "HTTPS_PROXY",
+          "description_ja": "HTTPS プロキシサーバーを指定する",
+          "used_for": "ネットワーク",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "NO_PROXY",
+          "description_ja": "プロキシを経由せず直接リクエストするドメイン・IP の一覧",
+          "used_for": "ネットワーク",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_AUTO_CONNECT_IDE",
+          "description_ja": "IDE の自動接続を上書きする。autoConnectIde より優先",
+          "used_for": "IDE",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_IDE_SKIP_AUTO_INSTALL",
+          "description_ja": "1 で /ide による IDE 拡張のインストールを止める（autoInstallIdeExtension:false と同等）",
+          "used_for": "IDE",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION",
+          "description_ja": "false でプロンプト提案を無効にする。promptSuggestionEnabled より優先",
+          "used_for": "UI",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "SLASH_COMMAND_TOOL_CHAR_BUDGET",
+          "description_ja": "Skill ツールへ見せる skill メタデータの文字数予算を上書きする（旧名）",
+          "used_for": "skill 一覧の予算",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_REMOTE",
+          "description_ja": "cloud セッションで実行中に自動で true になる。フックやセットアップスクリプトの検出用",
+          "used_for": "フック・スクリプト",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_SESSION_ID",
+          "description_ja": "Bash・フック・stdio MCP のサブプロセスに自動で設定される現在のセッション ID",
+          "used_for": "フック・スクリプト",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_DISABLE_ATTACHMENTS",
+          "description_ja": "1 で添付処理を無効にする（@ の file mention が展開されない）。project・local の settings では無視される",
+          "used_for": "コンテキスト",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_DISABLE_FILE_MENTIONS",
+          "description_ja": "1 で @ によるファイル・ディレクトリ mention の展開を止める。project・local の settings では無視される",
+          "used_for": "コンテキスト",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "DISABLE_DOCTOR_COMMAND",
+          "description_ja": "1 で /doctor を隠す（managed 配備向け）",
+          "used_for": "managed 配備",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDECODE",
+          "description_ja": "Claude Code が起動するサブプロセス（Bash・PowerShell ツール、tmux のセッション、hook のコマンド、status line のコマンド、stdio の MCP サーバー）で `1` になる。IDE 拡張の統合ターミナルでも設定される。スクリプトが Claude Code の中で動いているかの判定に使う",
+          "used_for": "スクリプトの実行環境の判定（hook・status line・MCP サーバー）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_CHILD_SESSION",
+          "description_ja": "Bash・PowerShell・Monitor ツール、hook のコマンド、status line のコマンドで Claude Code が起動したサブプロセスで `1` になる。stdio の MCP サーバーと IDE 拡張では設定されないので、CLAUDECODE より確実に入れ子のセッションを見分けられる",
+          "used_for": "スクリプトの実行環境の判定（hook・status line）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS",
+          "description_ja": "SessionEnd の hook の時間予算（ミリ秒）。timeout を持たない各 hook のタイムアウトにもなる。既定は 1.5 秒で、settings ファイルの hook の最大の timeout まで（上限 60 秒）自動で引き上げられる。プラグインの hook の timeout は予算を引き上げない",
+          "used_for": "hook（SessionEnd）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/env-vars.md",
+            "anchor": "#variables"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_STOP_HOOK_BLOCK_CAP",
+          "description_ja": "Stop・SubagentStop の hook がターンの終了を連続でブロックできる回数（既定 8）。超えると Claude Code がターンを終える。`0` で上限を外す",
+          "used_for": "hook（Stop・SubagentStop）",
           "source": {
             "url": "https://code.claude.com/docs/en/env-vars.md",
             "anchor": "#variables"
@@ -456,16 +1001,16 @@
       ]
     },
     "ignored-in-env": {
-      "description": "settings の env に書いても Claude Code が捨てる変数。`ignored_from: project-local` は project と local の settings（.claude/settings.json・.claude/settings.local.json）から無視され、shell・user settings・managed settings では効く。`ignored_from: all-files` はどの settings ファイルからも無視される。`kind: pattern` の id の `*` は任意の文字列。`off_value_allowed_ja` は、project と local からでも効く例外の値（テレメトリを止める値）。",
-      "complete": false,
-      "complete_basis": "公式が全件を列挙していない。Variables Claude Code ignores in env の節は、OS のディレクトリの変数・Windows の変数・ホスティング環境の識別の変数などを「such as」で例示している。節に名前が載るものはすべて収めた",
+      "description": "settings の env ブロックで Claude Code が無視する変数。project-local は project・local の設定ファイルだけで無視され、all-files はどの設定ファイルでも無視される。kind が pattern の id は * を任意の文字列とみなす名前の族",
+      "complete": true,
+      "complete_basis": "公式 settings-reference の「Variables Claude Code ignores in env」の節に名前または族が載るものをすべて収めた。公式が「such as」で例示する族（Windows の ProgramFiles ファミリー、ホスト所有の識別用変数）は、名前が載るものだけを収めた",
       "stated_total": null,
       "items": [
         {
           "id": "CLAUDE_CONFIG_DIR",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "Claude Code が自分のファイルを置く・書く場所を決める変数",
+          "description_ja": "Claude Code 自身のファイルの保存先を決める変数",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -475,7 +1020,7 @@
           "id": "CLAUDE_CODE_TMPDIR",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "Claude Code が自分のファイルを置く・書く場所を決める変数",
+          "description_ja": "Claude Code 自身のファイルの保存先を決める変数",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -485,7 +1030,7 @@
           "id": "HOME",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "Claude Code が自分のファイルを置く・書く場所を決める変数",
+          "description_ja": "OS のディレクトリ変数",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -495,7 +1040,7 @@
           "id": "TMPDIR",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "Claude Code が自分のファイルを置く・書く場所を決める変数",
+          "description_ja": "OS のディレクトリ変数",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -505,7 +1050,7 @@
           "id": "TMP",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "Claude Code が自分のファイルを置く・書く場所を決める変数",
+          "description_ja": "OS のディレクトリ変数",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -515,7 +1060,7 @@
           "id": "TEMP",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "Claude Code が自分のファイルを置く・書く場所を決める変数",
+          "description_ja": "OS のディレクトリ変数",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -525,7 +1070,7 @@
           "id": "XDG_*",
           "kind": "pattern",
           "ignored_from": "project-local",
-          "group_ja": "Claude Code が自分のファイルを置く・書く場所を決める変数",
+          "description_ja": "OS のディレクトリ変数（XDG ファミリー）",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -535,7 +1080,7 @@
           "id": "SystemRoot",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "Claude Code が起動するプロセスのプログラムとマシン全体の設定を選ぶ Windows の変数",
+          "description_ja": "Windows のプログラム・マシン全体の設定を選ぶ変数",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -545,7 +1090,7 @@
           "id": "ComSpec",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "Claude Code が起動するプロセスのプログラムとマシン全体の設定を選ぶ Windows の変数",
+          "description_ja": "Windows のプログラム・マシン全体の設定を選ぶ変数",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -555,7 +1100,7 @@
           "id": "ProgramData",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "Claude Code が起動するプロセスのプログラムとマシン全体の設定を選ぶ Windows の変数",
+          "description_ja": "Windows のプログラム・マシン全体の設定を選ぶ変数",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -565,7 +1110,7 @@
           "id": "LOCALAPPDATA",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "Claude Code が起動するプロセスのプログラムとマシン全体の設定を選ぶ Windows の変数",
+          "description_ja": "Windows のプログラム・マシン全体の設定を選ぶ変数",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -575,7 +1120,7 @@
           "id": "PATHEXT",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "Claude Code が起動するプロセスのプログラムとマシン全体の設定を選ぶ Windows の変数",
+          "description_ja": "Windows のプログラム・マシン全体の設定を選ぶ変数",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -585,7 +1130,7 @@
           "id": "PSModulePath",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "Claude Code が起動するプロセスのプログラムとマシン全体の設定を選ぶ Windows の変数",
+          "description_ja": "Windows のプログラム・マシン全体の設定を選ぶ変数",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -595,7 +1140,7 @@
           "id": "ProgramFiles*",
           "kind": "pattern",
           "ignored_from": "project-local",
-          "group_ja": "Claude Code が起動するプロセスのプログラムとマシン全体の設定を選ぶ Windows の変数",
+          "description_ja": "Windows の ProgramFiles ファミリー",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -605,7 +1150,7 @@
           "id": "OTEL_LOG_RAW_API_BODIES",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "セッションの内容を外に出す変数",
+          "description_ja": "セッションの内容を外へ出す変数",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -615,7 +1160,7 @@
           "id": "ENABLE_BETA_TRACING_DETAILED",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "セッションの内容を外に出す変数",
+          "description_ja": "セッションの内容を外へ出す変数",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -625,7 +1170,7 @@
           "id": "BETA_TRACING_ENDPOINT",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "セッションの内容を外に出す変数",
+          "description_ja": "セッションの内容を外へ出す変数",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -635,7 +1180,7 @@
           "id": "CLAUDE_CODE_ENABLE_TELEMETRY",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "テレメトリを有効にする・送り先を決める・取り込む内容を決める OpenTelemetry の exporter の変数",
+          "description_ja": "OpenTelemetry エクスポーターの変数。無効化する値（セレクターの none、内容変数の 0 など）だけは project・local からも有効",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -645,7 +1190,7 @@
           "id": "CLAUDE_CODE_ENHANCED_TELEMETRY_BETA",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "テレメトリを有効にする・送り先を決める・取り込む内容を決める OpenTelemetry の exporter の変数",
+          "description_ja": "OpenTelemetry エクスポーターの変数。無効化する値（セレクターの none、内容変数の 0 など）だけは project・local からも有効",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -655,7 +1200,7 @@
           "id": "ENABLE_ENHANCED_TELEMETRY_BETA",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "テレメトリを有効にする・送り先を決める・取り込む内容を決める OpenTelemetry の exporter の変数",
+          "description_ja": "OpenTelemetry エクスポーターの変数。無効化する値（セレクターの none、内容変数の 0 など）だけは project・local からも有効",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -665,8 +1210,7 @@
           "id": "OTEL_LOGS_EXPORTER",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "テレメトリを有効にする・送り先を決める・取り込む内容を決める OpenTelemetry の exporter の変数",
-          "off_value_allowed_ja": "`none`",
+          "description_ja": "OpenTelemetry エクスポーターの変数。無効化する値（セレクターの none、内容変数の 0 など）だけは project・local からも有効",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -676,8 +1220,7 @@
           "id": "OTEL_METRICS_EXPORTER",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "テレメトリを有効にする・送り先を決める・取り込む内容を決める OpenTelemetry の exporter の変数",
-          "off_value_allowed_ja": "`none`",
+          "description_ja": "OpenTelemetry エクスポーターの変数。無効化する値（セレクターの none、内容変数の 0 など）だけは project・local からも有効",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -687,8 +1230,7 @@
           "id": "OTEL_TRACES_EXPORTER",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "テレメトリを有効にする・送り先を決める・取り込む内容を決める OpenTelemetry の exporter の変数",
-          "off_value_allowed_ja": "`none`",
+          "description_ja": "OpenTelemetry エクスポーターの変数。無効化する値（セレクターの none、内容変数の 0 など）だけは project・local からも有効",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -698,8 +1240,7 @@
           "id": "OTEL_LOG_USER_PROMPTS",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "テレメトリを有効にする・送り先を決める・取り込む内容を決める OpenTelemetry の exporter の変数",
-          "off_value_allowed_ja": "`0` などの無効にする値",
+          "description_ja": "OpenTelemetry エクスポーターの変数。無効化する値（セレクターの none、内容変数の 0 など）だけは project・local からも有効",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -709,7 +1250,7 @@
           "id": "OTEL_LOG_ASSISTANT_RESPONSES",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "テレメトリを有効にする・送り先を決める・取り込む内容を決める OpenTelemetry の exporter の変数",
+          "description_ja": "OpenTelemetry エクスポーターの変数。無効化する値（セレクターの none、内容変数の 0 など）だけは project・local からも有効",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -719,8 +1260,7 @@
           "id": "OTEL_LOG_TOOL_CONTENT",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "テレメトリを有効にする・送り先を決める・取り込む内容を決める OpenTelemetry の exporter の変数",
-          "off_value_allowed_ja": "`0` などの無効にする値",
+          "description_ja": "OpenTelemetry エクスポーターの変数。無効化する値（セレクターの none、内容変数の 0 など）だけは project・local からも有効",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -730,19 +1270,7 @@
           "id": "OTEL_LOG_TOOL_DETAILS",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "テレメトリを有効にする・送り先を決める・取り込む内容を決める OpenTelemetry の exporter の変数",
-          "off_value_allowed_ja": "`0` などの無効にする値",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#variables-claude-code-ignores-in-env"
-          }
-        },
-        {
-          "id": "OTEL_EXPORTER_OTLP_*",
-          "kind": "pattern",
-          "ignored_from": "project-local",
-          "group_ja": "テレメトリを有効にする・送り先を決める・取り込む内容を決める OpenTelemetry の exporter の変数",
-          "pattern_note_ja": "名前が `_ENDPOINT`・`_HEADERS`・`_PROTOCOL`・`_CERTIFICATE`・`_CLIENT_KEY`・`_INSECURE` で終わるもの（汎用とシグナルごとの形）",
+          "description_ja": "OpenTelemetry エクスポーターの変数。無効化する値（セレクターの none、内容変数の 0 など）だけは project・local からも有効",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -752,7 +1280,7 @@
           "id": "OTEL_EXPORTER_PROMETHEUS_HOST",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "テレメトリを有効にする・送り先を決める・取り込む内容を決める OpenTelemetry の exporter の変数",
+          "description_ja": "OpenTelemetry エクスポーターの変数。無効化する値（セレクターの none、内容変数の 0 など）だけは project・local からも有効",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -762,7 +1290,77 @@
           "id": "OTEL_EXPORTER_PROMETHEUS_PORT",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "テレメトリを有効にする・送り先を決める・取り込む内容を決める OpenTelemetry の exporter の変数",
+          "description_ja": "OpenTelemetry エクスポーターの変数。無効化する値（セレクターの none、内容変数の 0 など）だけは project・local からも有効",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#variables-claude-code-ignores-in-env"
+          }
+        },
+        {
+          "id": "OTEL_RESOURCE_INCLUDE_HOST",
+          "kind": "name",
+          "ignored_from": "project-local",
+          "description_ja": "OpenTelemetry エクスポーターの変数。無効化する値（セレクターの none、内容変数の 0 など）だけは project・local からも有効",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#variables-claude-code-ignores-in-env"
+          }
+        },
+        {
+          "id": "OTEL_EXPORTER_OTLP_*_ENDPOINT",
+          "kind": "pattern",
+          "ignored_from": "project-local",
+          "description_ja": "OpenTelemetry の OTLP エクスポーター変数（汎用形と信号別の形）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#variables-claude-code-ignores-in-env"
+          }
+        },
+        {
+          "id": "OTEL_EXPORTER_OTLP_*_HEADERS",
+          "kind": "pattern",
+          "ignored_from": "project-local",
+          "description_ja": "OpenTelemetry の OTLP エクスポーター変数（汎用形と信号別の形）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#variables-claude-code-ignores-in-env"
+          }
+        },
+        {
+          "id": "OTEL_EXPORTER_OTLP_*_PROTOCOL",
+          "kind": "pattern",
+          "ignored_from": "project-local",
+          "description_ja": "OpenTelemetry の OTLP エクスポーター変数（汎用形と信号別の形）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#variables-claude-code-ignores-in-env"
+          }
+        },
+        {
+          "id": "OTEL_EXPORTER_OTLP_*_CERTIFICATE",
+          "kind": "pattern",
+          "ignored_from": "project-local",
+          "description_ja": "OpenTelemetry の OTLP エクスポーター変数（汎用形と信号別の形）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#variables-claude-code-ignores-in-env"
+          }
+        },
+        {
+          "id": "OTEL_EXPORTER_OTLP_*_CLIENT_KEY",
+          "kind": "pattern",
+          "ignored_from": "project-local",
+          "description_ja": "OpenTelemetry の OTLP エクスポーター変数（汎用形と信号別の形）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#variables-claude-code-ignores-in-env"
+          }
+        },
+        {
+          "id": "OTEL_EXPORTER_OTLP_*_INSECURE",
+          "kind": "pattern",
+          "ignored_from": "project-local",
+          "description_ja": "OpenTelemetry の OTLP エクスポーター変数（汎用形と信号別の形）",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -772,7 +1370,7 @@
           "id": "CLAUDE_CODE_PROCESS_WRAPPER",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "Claude Code の起動や同期のしかたを変える変数",
+          "description_ja": "Claude Code の起動・同期の方法を変える変数",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -782,7 +1380,7 @@
           "id": "CLAUDE_CODE_SYNC_SKILLS",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "Claude Code の起動や同期のしかたを変える変数",
+          "description_ja": "Claude Code の起動・同期の方法を変える変数",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -792,7 +1390,7 @@
           "id": "CLAUDE_CODE_SYNC_PLUGINS",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "Claude Code の起動や同期のしかたを変える変数",
+          "description_ja": "Claude Code の起動・同期の方法を変える変数",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -802,7 +1400,7 @@
           "id": "CLAUDE_CODE_PLUGIN_CACHE_DIR",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "Claude Code の起動や同期のしかたを変える変数",
+          "description_ja": "Claude Code の起動・同期の方法を変える変数",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -812,7 +1410,47 @@
           "id": "CLAUDE_CODE_PLUGIN_SEED_DIR",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "Claude Code の起動や同期のしかたを変える変数",
+          "description_ja": "Claude Code の起動・同期の方法を変える変数",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#variables-claude-code-ignores-in-env"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_OAUTH_TOKEN",
+          "kind": "name",
+          "ignored_from": "project-local",
+          "description_ja": "claude.ai のサインインを設定する変数",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#variables-claude-code-ignores-in-env"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_OAUTH_REFRESH_TOKEN",
+          "kind": "name",
+          "ignored_from": "project-local",
+          "description_ja": "claude.ai のサインインを設定する変数",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#variables-claude-code-ignores-in-env"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_OAUTH_SCOPES",
+          "kind": "name",
+          "ignored_from": "project-local",
+          "description_ja": "claude.ai のサインインを設定する変数",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#variables-claude-code-ignores-in-env"
+          }
+        },
+        {
+          "id": "CLAUDE_AX_*",
+          "kind": "pattern",
+          "ignored_from": "project-local",
+          "description_ja": "スクリーンリーダーモード（CLAUDE_AX_SCREEN_READER など）の変数",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -822,27 +1460,7 @@
           "id": "CLAUDE_CODE_USER_DIALOG_TIMEOUT_MS",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "答えの無いダイアログのタイマーを決める変数",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#variables-claude-code-ignores-in-env"
-          }
-        },
-        {
-          "id": "CLAUDE_AFK_TIMEOUT_MS",
-          "kind": "name",
-          "ignored_from": "project-local",
-          "group_ja": "答えの無いダイアログのタイマーを決める変数",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#variables-claude-code-ignores-in-env"
-          }
-        },
-        {
-          "id": "CLAUDE_AFK_COUNTDOWN_MS",
-          "kind": "name",
-          "ignored_from": "project-local",
-          "group_ja": "答えの無いダイアログのタイマーを決める変数",
+          "description_ja": "ダイアログタイマー・添付処理・ファイル mention に関する変数",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -852,7 +1470,17 @@
           "id": "CLAUDE_CODE_DISABLE_ATTACHMENTS",
           "kind": "name",
           "ignored_from": "project-local",
-          "group_ja": "添付の処理を止める変数",
+          "description_ja": "ダイアログタイマー・添付処理・ファイル mention に関する変数",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#variables-claude-code-ignores-in-env"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_DISABLE_FILE_MENTIONS",
+          "kind": "name",
+          "ignored_from": "project-local",
+          "description_ja": "ダイアログタイマー・添付処理・ファイル mention に関する変数",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -862,7 +1490,7 @@
           "id": "CLAUDE_CODE_REMOTE",
           "kind": "name",
           "ignored_from": "all-files",
-          "group_ja": "Claude Code のホスティング環境が持つ識別の変数",
+          "description_ja": "ホスティング環境が所有する識別用変数",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -872,7 +1500,7 @@
           "id": "CLAUDE_CODE_ACCOUNT_UUID",
           "kind": "name",
           "ignored_from": "all-files",
-          "group_ja": "Claude Code のホスティング環境が持つ識別の変数",
+          "description_ja": "ホスティング環境が所有する識別用変数",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -882,7 +1510,7 @@
           "id": "CLAUDE_CODE_MESSAGING_SOCKET",
           "kind": "name",
           "ignored_from": "all-files",
-          "group_ja": "Claude Code が自分で設定するか、起動時の環境からだけ読む変数",
+          "description_ja": "Claude Code が起動環境からだけ読む（または自分で export する）変数。どの設定ファイルの env でも無視される",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -892,7 +1520,7 @@
           "id": "CLAUDE_CODE_MESSAGING_TOKEN",
           "kind": "name",
           "ignored_from": "all-files",
-          "group_ja": "Claude Code が自分で設定するか、起動時の環境からだけ読む変数",
+          "description_ja": "Claude Code が起動環境からだけ読む（または自分で export する）変数。どの設定ファイルの env でも無視される",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -902,7 +1530,7 @@
           "id": "CLAUDE_CODE_PROJECT_DIR_NAME",
           "kind": "name",
           "ignored_from": "all-files",
-          "group_ja": "Claude Code が自分で設定するか、起動時の環境からだけ読む変数",
+          "description_ja": "Claude Code が起動環境からだけ読む（または自分で export する）変数。どの設定ファイルの env でも無視される",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -912,7 +1540,17 @@
           "id": "CLAUDE_CODE_RESTRICTED",
           "kind": "name",
           "ignored_from": "all-files",
-          "group_ja": "Claude Code が自分で設定するか、起動時の環境からだけ読む変数",
+          "description_ja": "Claude Code が起動環境からだけ読む（または自分で export する）変数。どの設定ファイルの env でも無視される",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#variables-claude-code-ignores-in-env"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_ATTRIBUTION_PROJECT",
+          "kind": "name",
+          "ignored_from": "all-files",
+          "description_ja": "Claude Code が起動環境からだけ読む（または自分で export する）変数。どの設定ファイルの env でも無視される",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -922,7 +1560,7 @@
           "id": "CLAUDE_CODE_DISABLE_POWERSHELL_CMD_RM_DENY",
           "kind": "name",
           "ignored_from": "all-files",
-          "group_ja": "Claude Code が自分で設定するか、起動時の環境からだけ読む変数",
+          "description_ja": "Claude Code が起動環境からだけ読む（または自分で export する）変数。どの設定ファイルの env でも無視される",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -932,7 +1570,7 @@
           "id": "CLAUDE_CODE_DISABLE_DANGEROUS_RM_TIMEOUT",
           "kind": "name",
           "ignored_from": "all-files",
-          "group_ja": "Claude Code が自分で設定するか、起動時の環境からだけ読む変数",
+          "description_ja": "Claude Code が起動環境からだけ読む（または自分で export する）変数。どの設定ファイルの env でも無視される",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -942,7 +1580,7 @@
           "id": "CLAUDE_CODE_DISABLE_SUBSTITUTION_RM_PROMPT",
           "kind": "name",
           "ignored_from": "all-files",
-          "group_ja": "Claude Code が自分で設定するか、起動時の環境からだけ読む変数",
+          "description_ja": "Claude Code が起動環境からだけ読む（または自分で export する）変数。どの設定ファイルの env でも無視される",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"
@@ -952,7 +1590,77 @@
           "id": "CLAUDE_CODE_DISABLE_INLINE_SHELL_RM_PROMPT",
           "kind": "name",
           "ignored_from": "all-files",
-          "group_ja": "Claude Code が自分で設定するか、起動時の環境からだけ読む変数",
+          "description_ja": "Claude Code が起動環境からだけ読む（または自分で export する）変数。どの設定ファイルの env でも無視される",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#variables-claude-code-ignores-in-env"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_STRICT_INLINE_SHELL_RM_PROMPT",
+          "kind": "name",
+          "ignored_from": "all-files",
+          "description_ja": "Claude Code が起動環境からだけ読む（または自分で export する）変数。どの設定ファイルの env でも無視される",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#variables-claude-code-ignores-in-env"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_DISABLE_MOUNTED_DRIVE_RM_PROMPT",
+          "kind": "name",
+          "ignored_from": "all-files",
+          "description_ja": "Claude Code が起動環境からだけ読む（または自分で export する）変数。どの設定ファイルの env でも無視される",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#variables-claude-code-ignores-in-env"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_DISABLE_ULTRAREVIEW_TRUST_CHECK",
+          "kind": "name",
+          "ignored_from": "all-files",
+          "description_ja": "Claude Code が起動環境からだけ読む（または自分で export する）変数。どの設定ファイルの env でも無視される",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#variables-claude-code-ignores-in-env"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_EVEN_MORE_DANGEROUSLY_SKIP_PERMISSIONS",
+          "kind": "name",
+          "ignored_from": "all-files",
+          "description_ja": "Claude Code が起動環境からだけ読む（または自分で export する）変数。どの設定ファイルの env でも無視される",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#variables-claude-code-ignores-in-env"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_WARN_DISK_FREE_GIB",
+          "kind": "name",
+          "ignored_from": "all-files",
+          "description_ja": "Claude Code が起動環境からだけ読む（または自分で export する）変数。どの設定ファイルの env でも無視される",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#variables-claude-code-ignores-in-env"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_WARN_MEMORY_FREE_GIB",
+          "kind": "name",
+          "ignored_from": "all-files",
+          "description_ja": "Claude Code が起動環境からだけ読む（または自分で export する）変数。どの設定ファイルの env でも無視される",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#variables-claude-code-ignores-in-env"
+          }
+        },
+        {
+          "id": "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE",
+          "kind": "name",
+          "ignored_from": "project-local",
+          "description_ja": "Code Mode を有効にする変数。shell・user・--settings からだけ有効で、managed・project・local の settings では有効にならない",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#variables-claude-code-ignores-in-env"

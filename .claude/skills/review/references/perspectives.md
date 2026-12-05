@@ -35,7 +35,7 @@
 - **読まれない冗長**: 判断に使われない説明・自明な注意書きで、実効的な指示が埋もれていないか。
 - **責務の肥大**: change-plan（大の経路は `## 機能と責務`）が与えた1文の責任に対して、実体が別の責務まで抱えていないか。
 - **preload の妥当性**: 常に読み込む Skill が、本当に常時要るか（毎回のコストになる）。
-- **量の目安**: verify は行数を検査しない。CLAUDE.md の200行（`features/claude-md.md`）や SKILL.md の500行（`features/skills.md` V-skills-17）を超えていないかは、ここで見る。超えていれば、何を Rules・Skill・references へ分けるべきかを具体的に示す。
+- **量の目安**: verify は行数を検査しない。CLAUDE.md の200行（`features/claude-md.md`）や SKILL.md の500行（`features/skills.md` V-skills-10）を超えていないかは、ここで見る。超えていれば、何を Rules・Skill・references へ分けるべきかを具体的に示す。
 - 指摘は、「どのファイルの何が、重複か冗長か」を具体的に示す。抽象的な「冗長です」は、行動に移せない。
 
 ## 5. 参照元の整合（`impact` の該当）

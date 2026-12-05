@@ -7,250 +7,320 @@ sources:
   - https://code.claude.com/docs/en/plugins/create.md
   - https://code.claude.com/docs/en/plugins/components.md
   - https://code.claude.com/docs/en/plugins/dependencies.md
-  - https://code.claude.com/docs/en/plugins/publish.md
-  - https://code.claude.com/docs/en/plugins/create-marketplace.md
-  - https://code.claude.com/docs/en/plugins/host-marketplace.md
-  - https://code.claude.com/docs/en/plugins/relevance.md
   - https://code.claude.com/docs/en/plugins/loading.md
   - https://code.claude.com/docs/en/plugins/manifest-reference.md
-  - https://code.claude.com/docs/en/plugins/marketplace-reference.md
   - https://code.claude.com/docs/en/plugins/cli-reference.md
   - https://code.claude.com/docs/en/sub-agents.md
+  - https://code.claude.com/docs/en/plugins/marketplace-reference.md
+  - https://code.claude.com/docs/en/plugins/create-marketplace.md
+  - https://code.claude.com/docs/en/plugins/host-marketplace.md
+  - https://code.claude.com/docs/en/plugins/publish.md
+  - https://code.claude.com/docs/en/plugins/relevance.md
 ---
 
-# Plugins
+# プラグイン（マニフェスト・コンポーネント・依存・読み込み・CLI・コードインテリジェンス・marketplace）
+
+marketplace の仕様（`marketplace.json`・plugin source・配布・更新・提案）は、各節の「marketplace」の小節に置く。Mods は `plugin-mods.md` に置く。
 
 ## 1. 概要
 
-- プラグインは、skill・agent・hook・MCP サーバーなどのコンポーネントを1つのディレクトリにまとめ、Claude Code が一体としてインストールし読み込む単位である。[仕様]
-  > "A Claude Code plugin is a directory of skills, agents, hooks, MCP servers, or other components that Claude Code installs and loads as one unit."
-- manifest は `.claude-plugin/plugin.json` で、任意。無いときは既定の配置（`plugin-manifest:components`）にあるコンポーネントが読み込まれ、名前はマーケットプレイスのエントリ名か（`--plugin-dir` なら）ディレクトリ名になる。manifest を書くと必須なのは `name` だけ（`plugin-manifest:fields/name`）。[仕様]
-- すべてのコンポーネントはプラグイン名で名前空間化される。skill は `/<plugin>:<skill>`、agent は `<plugin>:<name>`、MCP サーバーは `plugin:<plugin>:<server>`、その MCP ツールは `mcp__plugin_<plugin>_<server>__<tool>` になる。hook には接頭辞が無い。[仕様]
-- 読み込みの時点とコンテキストへの効き方 [仕様]:
-  - プラグインはセッション開始時か `/reload-plugins` で読み込まれる。設定やディスクの変更は、どちらかを経るまで実行中のセッションに届かない。
-  - 有効なプラグインは、使わないセッションでも毎ターンのコンテキストに載る。Claude が自分で呼べる skill・agent・command の名前と description が毎ターン載り、本文は使われたときだけ読み込まれる。MCP サーバーはセッションと並んで動き、hook はイベントごとに発火する。
-  - プラグインのルートの `CLAUDE.md` はコンテキストとして読み込まれない。指示をコンテキストに入れるには skill にする。
-- 配布の経路は、マーケットプレイス（`.claude-plugin/marketplace.json` を持つリポジトリかディレクトリ。プラグインの一覧と取得元を載せるカタログ）を通すのが基本である。ほかに、`--plugin-dir`/`--plugin-url` でのセッション限りの読み込み、`~/.claude/skills/` か `<project>/.claude/skills/` の下に置く skills ディレクトリのプラグイン、claude.ai からの同期がある。[仕様]
+- プラグインは、skill・agent・hook・MCP サーバー・LSP サーバーなどのコンポーネントを1つのディレクトリにまとめ、Claude Code が1つの単位として install して読み込むもの。マニフェストは `.claude-plugin/plugin.json` で、必須のキーは `name` だけ。マニフェスト自体も任意で、無ければ標準の配置のコンポーネントを読み込む。[仕様]
+- 有効なプラグインは、使われないセッションも含め毎セッションに加わる。自動で呼べる skill・agent・command は名前と説明が毎ターンのコンテキストに入り、プラグインの MCP サーバーはセッションごとに動き、hook はそのイベントで発火し、実行するものは利用者の権限で動く。[仕様]
+- コンポーネントの名前はプラグイン名の名前空間に入る（skill は `/<plugin>:<name>`、agent は `<plugin>:<name>`、MCP サーバーは `plugin:<plugin>:<server>`、出力スタイルは `<plugin>:<name>`）。同名の skill を2つのプラグインが持っても衝突しない。[仕様]
+- コンポーネントの種類・既定の場所・manifest のキーは `plugin-manifest:components`、`plugin.json` のキーは `plugin-manifest:fields`、プラグインのルート配下の配置は `paths:files` の `scope: plugin` の行を正とする。
+
+### marketplace
+
+- marketplace は、プラグインの一覧と各プラグインの取得元を持つカタログで、`.claude-plugin/marketplace.json` を置いたリポジトリかディレクトリである。ホスト型のストアではない。利用者は一度 marketplace を追加し、`<plugin>@<marketplace>` の形でプラグインを install する。[仕様]
+- marketplace のルートは、`.claude-plugin/` を含むディレクトリである。相対パスの plugin source は、`.claude-plugin/` でなくこのルートから解決する。[仕様]
+- 利用者は同じ `name` の marketplace を2つ同時に登録できない。[仕様]
+- Claude Code は、最初の対話セッションで公式の marketplace（`claude-plugins-official`）を自動で追加する（管理ポリシーが禁じる場合を除く）。コミュニティの marketplace は自動では追加されない。[仕様]
+- `marketplace.json` のフィールドは `marketplace:fields`、plugin source と marketplace source の型は `marketplace:source-types` を正とする。
 
 ## 2. 使う場面・使わない場面
 
-- **使う**: 複数の skill・subagent・hook・MCP サーバーを1つにまとめて、チームに配る、多くのプロジェクトに入れる、版付きで公開するとき。[仕様]
-  > "Make a plugin when you want to share the setup with teammates, install it in several projects, or publish versioned releases."
-- **使わない**: 1つのプロジェクトか自分だけで使う構成。skill・subagent・hook・MCP は単体で動くので、`.claude/` や `~/.claude/` に置けばよい。[仕様]
-  > "Keep that standalone setup while it serves one project or only you."
+- 使う場面: 複数の skill・agent・hook・MCP サーバーを1単位にして、他人に配る・複数のプロジェクトに入れる・版を付けて公開する。[仕様]
+  > "Use a plugin when you want several skills, subagents, hooks, or MCP servers packaged as one unit."
+- 使わない場面: 1つのプロジェクトか自分だけで使う設定は、`.claude/` や `~/.claude/` の単体の skill・agent・hook・MCP 設定のままでよい。単体の設定をプラグインに移すと名前にプラグイン名の接頭辞が付き、場所も変わる。[仕様]
 - 近い機能との違い:
-  - **`.claude/` の単体の構成**: プロジェクトの `.claude/` はリポジトリと一緒に配られ、名前に接頭辞が付かない。プラグインは接頭辞が付くので別プラグインの同名 skill と衝突しないが、利用者ごとにインストールか有効化が要る。[仕様]
-  - **skills ディレクトリのプラグイン**: `<project>/.claude/skills/<name>/.claude-plugin/plugin.json` を置くと、マーケットプレイス無しでそのリポジトリの全員に読み込まれる（`<name>@skills-dir`）。ワークスペースの信頼の後でだけ読み込まれる。宣言した MCP サーバーはプロジェクトの `.mcp.json` と同じサーバーごとの承認を経る。MCP バンドル（`.mcpb`・`.dxt`）とプラグインのディレクトリの外のファイルで宣言したサーバーは飛ばされ、monitor は読み込まれない（inline かプラグインの中の `.mcp.json` で宣言する）。[仕様]
-  - **Mods**: hook を JavaScript の関数で書き、画面に描けるプラグインは mod と呼ぶ。`plugin-mods` の機能ファイルで扱う。[仕様]
-- 有効にすると常時コンテキストを消費し、プラグインの hook・MCP サーバー・`bin/` の実行ファイルは利用者の権限で動く。導入の判断ではこの費用と信頼を見る。[仕様]
-- claude.ai と Cowork では読み込まれるコンポーネントの組が違い、トップレベルに `bin/` を持つプラグインはインストールされない。クラウドセッションはローカルの設定のプラグインを読み込まない。[仕様]
+  - hook は plugin の `hooks/hooks.json` に置く。毎回必ず守らせる規則（保護ファイルへの編集の遮断など）は skill でなく hook にする。[仕様]
+  - プラグインのルートの `CLAUDE.md` はコンテキストに読み込まれない。指示を載せたいときは skill に書く。[仕様]
+  - プラグインの agent は `hooks`・`mcpServers`・`permissionMode`・`initialPrompt` を無視する（`frontmatter:plugin-agent`）。agent 単位でなく plugin の hooks・MCP サーバーとして置く。[仕様]
+  - 言語サーバーは、公式のコードインテリジェンスのプラグインがその言語を覆うならそれを install し、無いときだけ `.lsp.json` を書く。[仕様]
+- 配布の方法（marketplace・ディレクトリ掲載・マーケットを使わない共有）は `plugins.md` を参照する。
+
+### marketplace
+
+- 使う場面: チームや組織が選んだ利用者に、プラグインを名前で install させ、更新を届け続けたい。リポジトリは非公開でもよく、複数のプラグインを載せられる。[仕様]
+- 使わない場面（近い選択肢）: [仕様]
+  - 数人に1つのプラグインを渡すだけなら、marketplace なしでプラグインのフォルダか `.zip` を渡し、`--plugin-dir` か `~/.claude/skills/` で読み込んでもらう（更新は届かない）。
+  - 誰にでも届けたいなら、Anthropic のディレクトリへ提出する（有料の claude.ai プランが要る）。公式の marketplace はディレクトリの窓口では提出を受け付けない。
+  - 自分で使うだけなら `--plugin-dir` か skills-dir に置く。
+- 利用者に選ばせたくない・強制したいときは、marketplace に項目は無く、管理設定の `enabledPlugins`・`strictKnownMarketplaces` などを使う（管理の詳細は扱わない）。[仕様]
 
 ## 3. 仕様の要約
 
-### manifest とコンポーネント
+### マニフェストとパス
 
-- `plugin.json` のキーは `plugin-manifest:fields`、既定の配置は `plugin-manifest:components` を正とする。[仕様]
-- 不明なトップレベルのキーは取り除かれ、プラグインは読み込まれる（`claude plugin validate` は警告）。`userConfig` の選択肢、`channels` の要素、`lspServers` の設定、monitors の要素は strict で、不明なキーがあるとプラグインは読み込まれない。[仕様]
-- コンポーネントのパスはプラグインのルートからの相対で、`./` で始める。例外は `skills` の `"."` と、`mcpServers` の `https://` のバンドル URL。パスはルートの中に解決され、存在しなければならない。macOS と Linux ではバックスラッシュを含むパスを拒否する。[仕様]
-- manifest のキーと既定の場所の関係は `component_relation` に持つ。値は3種類ある。[仕様]
-  - `replaces`: 既定のディレクトリを走査しなくなる（`commands`・`agents`・`outputStyles`・`workflows`・`experimental.themes`・`experimental.monitors`）。既定も残すには、そのディレクトリも明示して並べる。
-  - `adds`: 既定に加える（`skills`）。
-  - `merges`: 既定のファイルを先に読み、manifest の宣言を合わせる（`hooks`・`mcpServers`・`lspServers`）。
-- hook のファイルはトップレベルの `"hooks"` キーで包み、中身は settings の `hooks`（`settings:keys/hooks`）と同じ形にする。包まないファイルは読み込みに失敗する。manifest のインラインの `hooks` はイベントのマップそのものを書く。プラグインの hook は、プラグインの skill が使われるかに関わらず、読み込まれた時点から発火する。[仕様]
-- `.lsp.json` はサーバー名から設定へのマップで、包むキーが無い。`claude plugin validate` はこのファイルを読まず、1件でも不正ならファイル全体が飛ばされる。サーバーのバイナリはプラグインに入らず、利用者の `PATH` から起動される。[仕様]
-- プラグインのルートの `settings.json`（または `settings` キー）で効くのは `settings:keys/agent` と `settings:keys/subagentStatusLine` だけで、他のキーは捨てられる。プラグインの既定値は settings の中で最も弱い層である。[仕様]
-- `bin/` の実行ファイルは、プラグインが有効な間 Bash ツールの `PATH` に載る。利用者自身の `PATH` の後ろに付くので、システムのコマンドを上書きできない。[仕様]
+- 最上位キーの一覧と型・既定は `plugin-manifest:fields`。未知の最上位キーは取り除かれてプラグインは読み込まれ、validate は警告する。`userConfig` の各オプション・`channels` の各エントリ・`lspServers` の各設定・`experimental.monitors` の各エントリは strict で、未知のキーはエラーとなりプラグインは読み込まれない。[仕様]
+- コンポーネントのパスはプラグインのルートからの相対で、`./` で始める（`commands/foo.md` は検証に失敗する）。例外は、`skills` の `"."`（ルート）と、`mcpServers` の https の bundle URL。パスはプラグインのルートの内側に解決でき、実在する必要がある（`..` を含むと拒否される）。macOS と Linux ではバックスラッシュを含むパスも拒否される。[仕様]
+  > "Every component path in a manifest is relative to the plugin root and must start with `./`."
+- マニフェストのキーが既定の場所と組み合わさる方法は `plugin-manifest:components` の `combine` が示す。`commands`・`agents`・`outputStyles`・`workflows`・`experimental.themes`・`experimental.monitors` は既定の場所を**置き換える**（既定も残すなら `["./commands/", "./extras/"]` のように明示する）。`skills` は既定に**追加**される。`hooks`・`mcpServers`・`lspServers` は既定のファイルの後に**マージ**され、後の同名サーバーが前を置き換える。[仕様]
+- `agents` は `.md` ファイルだけを受け付け（ディレクトリ不可）、`skills` の要素はディレクトリでなければならない。`commands` をオブジェクトで書くときは、各値が `source` か `content` のどちらか1つだけを持つ（両方・どちらも無しは検証失敗）。[仕様]
+- `.claude-plugin/` の中に置くのは `plugin.json` だけ。skills・commands・hooks などはプラグインのルートに置く。[仕様]
+  > "Only `plugin.json` goes inside `.claude-plugin/`. Components saved there don't load."
+- 名前の規則: `name` は空でなく、空白・`@`・`:`・パス区切り・制御文字を含めず、kebab-case にする。Anthropic のものに見える名前（`claude-`・`anthropic-`・`anthropics-`・`cc-plugin-` で始まる名前など）は validate がエラーにし、`claude plugin init` と `claude plugin tag` も拒否する（Claude Code 自体は読み込む）。[仕様]
+- マニフェストの `version` を設定すると、利用者は変えるまでその版に留まる。省略すると git の marketplace ではコミット SHA が版になる。詳細は `plugins.md`。[仕様]
 
-### プラグインの agent
+### コンポーネント
 
-- 受け付ける frontmatter は `frontmatter:plugin-agent` を正とする。`supported: false` のキー（`permissionMode`・`hooks`・`mcpServers`・`initialPrompt`）は無視される。hook と MCP サーバーはプラグインの階層で持たせる。[仕様]
-- 名前は `<plugin>:<name>` で、`agents/` のサブフォルダはコロンで繋いで名前に入る。frontmatter が解釈できなくてもファイル名で読み込まれる。[仕様]
+- **skills**: `skills/<name>/SKILL.md`。コマンド名は `/<plugin>:<ディレクトリ名>`で、frontmatter の `name` はプラグイン接頭辞を残したまま最後のセグメントを置き換える。skills/ も `skills` キーも無いルートに `SKILL.md` があると単一の skill として読み込まれるが、その場合は `name` を frontmatter に設定する（無いと marketplace 経由の install でキャッシュのディレクトリ名が skill 名になる）。[仕様]
+- **commands**: 古い形式。新しいプラグインには skills/ を使う。skill と同じ frontmatter を取る。[仕様]
+- **agents**: `agents/**/*.md`。サブフォルダは名前に入る（`agents/review/security.md` は `my-plugin:review:security`）。frontmatter の対応は `frontmatter:plugin-agent`。`name` が256文字を超えるとそのフィールドは無視されてファイル名が agent 名になり、frontmatter が解析できないと全フィールドが無視されて、ファイル名の agent（説明は `Agent from <plugin> plugin`）として読み込まれる。[仕様]
+- **hooks**: `hooks/hooks.json` と manifest の `hooks` の両方が読み込まれ、合わさる。ファイルは最上位の `"hooks"` キーで包み、インラインのオブジェクトは包まないイベントの対応そのもの。イベント名・ハンドラーは `hook-events:events`・`hook-events:handler-types` を参照する。プラグインの hook は、プラグインの skill の利用を待たず、セッションが読み込んだ時点から発火する。同名のプラグインが2つ有効なときは、片方の `hooks/hooks.json` の hook だけが登録される。`hooks/hooks.json` に `modules` キーで JavaScript のモジュールを列挙したプラグインは Mod になる（`plugin-mods.md`）。[仕様]
+- **MCP サーバー**: `.mcp.json`（`mcpServers` ラッパーは省略できる）。サーバー名は `plugin:<plugin>:<server>`、ツール名は `mcp__plugin_<plugin>_<server>__<tool>` で、権限規則と hook の matcher にはこのツール名を書く（サーバー名だけの matcher は発火しない）。`.mcpb`・`.dxt` の bundle もパスか https の URL で指せる。[仕様]
+- **LSP サーバー**: `.lsp.json`（ラッパー無しで、サーバー名を直接設定に対応づける）。`command` と `extensionToLanguage` が必須で、各設定は strict。プラグインは接続を設定するだけで、サーバーのバイナリは入れない（無いと起動に失敗する）。同じ拡張子を2つの有効なサーバーが主張すると、先に登録された方だけが使われる。stdout には LSP のプロトコルだけを出し、ログは stderr に出す。[仕様]
+- **bin/**: プラグインが有効な間、Bash ツールの `PATH` に入る（利用者の `PATH` の後ろ）。claude.ai と Cowork は、`bin/` を持つプラグインを install しない。[仕様]
+- **monitors**: `monitors/monitors.json`。セッション開始時（または `when` の条件）に起動し、出力が通知として Claude に届く。`-p` では起動しない。コマンドはサンドボックスの外で利用者の全権限で動く。[仕様]
+- **出力スタイル・テーマ・workflow**: `output-styles/`・`themes/`・`workflows/`。出力スタイルの書式は `output-styles.md`、workflow は選定ガイド（`selection.md`）、テーマは扱わない。[仕様]
+- **channels**: MCP サーバーに結びつく `channels` エントリ。`server` は `mcpServers` のキーと一致させる。[仕様]
 
-### パスの変数と利用者の設定
+### 変数と userConfig
 
-- `${CLAUDE_PLUGIN_ROOT}` はインストールされた版のディレクトリを指し、更新で変わる。`${CLAUDE_PLUGIN_DATA}`（`~/.claude/plugins/data/<id>/`）は更新をまたいで残る。`${CLAUDE_PROJECT_DIR}` はプロジェクトのルート。[仕様]
-  > "`${CLAUDE_PLUGIN_ROOT}` changes when the plugin updates, so don't write state there."
-- これらの変数は Bash ツールで Claude が実行するコマンドの環境には無い。skill・command・agent の本文では `${...}` を書けば読み込み時に置換される。[仕様]
-- `userConfig`（`plugin-manifest:fields/userConfig`）の値は、MCP・LSP の設定、exec 形式の hook の `args`、skill と agent の本文で `${user_config.KEY}` として参照でき、hook のプロセスには `CLAUDE_PLUGIN_OPTION_<KEY>` として渡る。`sensitive: true` の値は `settings.json` ではなく安全な保管場所に入る。シェルを通る欄（シェル形式の hook の `command`・monitor の `command`・MCP の `headersHelper`）は `${user_config.*}` を拒否する。[仕様]
+- `${CLAUDE_PLUGIN_ROOT}`（インストール先。更新で変わるので状態を書かない）・`${CLAUDE_PLUGIN_DATA}`（更新をまたいで残る。`node_modules` やキャッシュ用）・`${CLAUDE_PROJECT_DIR}` がある。hook・MCP・LSP のプロセスには環境変数として渡るが、Claude が Bash ツールで実行するコマンドには渡らない。skill・command・agent の本文では `${...}` を書けば読み込み時に置換される。monitor のコマンドには環境変数としては渡らない。[仕様]
+- `userConfig` の値は、`${user_config.KEY}`（MCP・LSP の設定、exec 形式の hook の `args`、skill・agent の本文で置換。skill・agent の本文では `sensitive` でない値だけ）か、環境変数 `CLAUDE_PLUGIN_OPTION_<KEY>`（hook プロセス）で参照する。shell 形式の hook のコマンド・monitor のコマンド・MCP の `headersHelper` は `${user_config.*}` を拒否し、エラーになる。`sensitive: true` の値は settings.json でなく安全な保管先に入る。[仕様]
+- 設定ダイアログは `/plugin` で install・有効化したとき、未設定のオプションに対して開く。`claude plugin install` は尋ねない（`--config KEY=VALUE` で渡すか、`claude plugin configure --values-stdin` で保存する）。`--plugin-dir` で読み込んでもダイアログは出ず、`/plugin configure <plugin>` で開く。[仕様]
+- shell 形式の hook（`args` を使わず `command` に書く形）では、`${CLAUDE_PLUGIN_ROOT}` を二重引用符で囲み、パスが空白を含んでも1語に保つ。exec 形式（`args`）なら引用符は不要。引用符の外に置くと validate が警告する。[仕様]
 
-### マーケットプレイス
+### 依存
 
-- `marketplace.json` のキーは `marketplace:fields`、プラグインとマーケットプレイスの取得元の種別は `marketplace:source-types` を正とする。必須は `name`・`owner`・`plugins` と、各エントリの `name`・`source`。不明なキーは無視される（`claude plugin validate` は警告）。[仕様]
-- 相対パスのソースは、`.claude-plugin/` ではなく、それを含むマーケットプレイスのルートから解決される。マーケットプレイスを `marketplace.json` の URL で追加したときは、相対パスは解決できない。[仕様]
-- エントリと `plugin.json` の関係 [仕様]:
-  - `plugin.json` が無ければ、エントリが manifest になる。
-  - `plugin.json` があれば、`plugin.json` が manifest になる。`strict`（既定 `true`）のとき、エントリのコンポーネントのフィールドは追記される。`strict: false` でエントリがコンポーネントを宣言すると衝突し、読み込みに失敗する。
-  - 版は `plugin.json` の `version` が勝つ。`defaultEnabled` と表示用のフィールドはエントリが勝つ。
-- エントリ名はインストールと有効化のキー（`enabledPlugins` に書く `<entry-name>@<marketplace>`）で、manifest 名はコンポーネントの接頭辞になる。[仕様]
+- `dependencies` の書式は `plugin-manifest:fields/dependencies`。バージョン制約を付けると、利用者は制約の範囲の版を受け取り続ける。制約は git のタグ `<plugin-name>--v<version>` に対して解決される（`claude plugin tag` で作る）。タグを持たない source（`npm`・`archive`・`command`）では、依存先の `plugin.json` の `version` が検査され、`version` の無い `plugin.json` はどの制約も満たさない。[仕様]
+- 別の marketplace の依存は、既定では install されない。ルートの marketplace の `allowCrossMarketplaceDependenciesOn` にその marketplace を載せる（詳細は `plugins.md`）。[仕様]
+- `name` と `dependencies` だけのプラグインは、プラグイン一式を1コマンドで入れる束（バンドル）として使える。[仕様]
+- install すると依存も同じスコープで install・有効化される。他の有効なプラグインが依存している間は disable できない。uninstall では自動で入った依存が残り、`claude plugin prune` で消す。複数のプラグインの制約が重ならないと、2つ目の install は失敗する。[仕様]
 
-### 有効化・スコープ・版
+### 読み込みと有効化
 
-- 有効化は `settings:keys/enabledPlugins`、マーケットプレイスの宣言は `settings:keys/extraKnownMarketplaces` で行う。スコープは user（`~/.claude/settings.json`）・project（`.claude/settings.json`）・local（`.claude/settings.local.json`）。[仕様]
-- 優先順位は低い順に `--add-dir`・user・project・local・flag・managed で、プラグイン id ごとにキー単位で合成される。[仕様]
-- project の settings で `true` にしただけでは、未インストールのマシンに外部ソースのプラグインは取得されない（各自のインストールが要る）。例外は、相対パスのソースか seed ディレクトリにある場合。[仕様]
-- 版の決まり方 [仕様]:
-  - 優先順は、manifest の `version`、エントリの `version`、ソースから導いた値（git の commit SHA など）の順。
-  - `version` を固定すると、文字列を変えるまで利用者に更新が届かない。
-  - ローカルパスで追加したマーケットプレイスの相対パスのプラグインは、その場で読み込まれる。そのため版に関わらず、次のセッションか `/reload-plugins` で変更が反映される。
-- 自動更新は公式のマーケットプレイスでは既定で有効、それ以外では既定で無効。`marketplace.json` に自動更新を有効にするフィールドは無い。[仕様]
+- プラグインの id は `<name>@<origin>`。origin は marketplace の名前のほか、`inline`（`--plugin-dir`・`--plugin-url`・`CLAUDE_CODE_PLUGIN_DIRS`）・`skills-dir`（`~/.claude/skills/` か `.claude/skills/` に置いたプラグイン）・`synced`（claude.ai アカウントから同期）の予約名がある。[仕様]
+- 有効化は `enabledPlugins` で決まり、低い方から `--add-dir`・`user`・`project`・`local`・`flag`・`managed` の6つの出所の中で、そのプラグイン id を書いた最も優先度の高いものが効く。インストールのスコープは `user`・`project`・`local` の3つで、`project` の `enabledPlugins` はコミットして共有できるが、各自の機械では別途 install が要る。[仕様]
+- プラグインは次の3段階を通る: 設定で宣言される → `~/.claude/plugins/`（`known_marketplaces.json`・`installed_plugins.json`・`cache/`）に取得される → 実行中のセッションに読み込まれる。install・update・enable・disable を `/plugin` の外で行ったら `/reload-plugins` か新しいセッションで反映する。[仕様]
+- marketplace 経由のプラグインはキャッシュ（`cache/<marketplace>/<plugin>/<version>/`）に複製されて読み込まれるため、プラグインのディレクトリの外のファイル（`../shared` など）は見つからない。ローカルパスの marketplace の相対パスのプラグイン・`--plugin-dir`・skills-dir のプラグインは、その場で読み込まれる。[仕様]
+- プラグインの `package.json` とロックファイル（`bun.lock`・`npm-shrinkwrap.json`・`package-lock.json` のいずれか）が両方あると、キャッシュへの複製時に Node.js の依存が自動で入る（スクリプト無し・レジストリのパッケージだけ・60秒で打ち切り）。無効にする設定は無い。入らなかったときは、hook から `${CLAUDE_PLUGIN_DATA}` へ入れる。[仕様]
+- プロジェクトのリポジトリ経由で共有するプラグイン（`.claude/skills/` や `enabledPlugins`）は、信頼の確認を通ってから読み込まれ、MCP の bundle・プラグインの外のファイルを指す MCP サーバー・バックグラウンドの monitor は読み込まれない。管理者が `strictPluginOnlyCustomization` や `strictKnownMarketplaces` で制限すると、skills-dir のプラグインは黙ってスキップされることがある。[仕様]
 
-### 依存関係
+### CLI
 
-- `dependencies` の要素は、名前、`name@marketplace`、`{ name, marketplace, version }`（`version` は semver の範囲）のいずれか。範囲は依存先のリポジトリの git タグ `<plugin-name>--v<version>` に対して解決される。[仕様]
-- 別のマーケットプレイスの依存は、インストールするプラグインのマーケットプレイスの `allowCrossMarketplaceDependenciesOn`（`marketplace:fields/allowCrossMarketplaceDependenciesOn`）に載っていなければインストールされない。[仕様]
+- `claude plugin <subcommand>` は `init`・`install`・`uninstall`・`enable`・`disable`・`update`・`list`・`details`・`configure`・`restore-set-aside`・`prune`・`eval`・`tag`・`test`・`validate` と、`marketplace` の `add`・`list`・`remove`・`update`。全コマンドの終了コードは成功が `0`、失敗が `1` で、`validate` だけが予期しない失敗で `2` を返す。`--scope` は `user`・`project`・`local`（`update` は `managed` も）。[仕様]
+- `claude plugin validate <path>` は、plugin の manifest・marketplace・skills・agents・commands のフロントマターを検査し、`Validation passed`（`0`）・`Validation passed with warnings`（`0`）・`Validation failed`（`1`）を返す。`--strict` は警告も失敗にする。`--json` は同じ判定を JSON で出す。`.lsp.json` の不正は validate を通ってしまい、`/plugin` の Errors タブにだけ出る。[仕様]
+- `/plugin` はセッション内の管理画面（`/plugins`・`/marketplace` は別名）。非対話の `claude -p` では使えない。`/reload-plugins [--force]` は保留中の変更を実行中のセッションに適用し、プロンプトキャッシュを壊す変更（MCP サーバーや `LSP` ツールの増減）は `--force` が要る。[仕様]
+- 開発中は `claude --plugin-dir <path>`（ディレクトリか `.zip`。フォルダにプラグインを並べたものも可）か `--plugin-url` で、install せずにそのセッションだけ読み込む。`~/.claude/skills/<name>/` 以下に `.claude-plugin/plugin.json` を持つフォルダを置く（`claude plugin init` が作る）と、毎セッション `<name>@skills-dir` として読み込まれる。同名のプラグインがあると、セッション限りのコピーが優先される。[仕様]
 
-### 検証と確認の道具
+### コードインテリジェンス
 
-- `claude plugin validate <path>` は manifest の正否を最終的に判定する。`--strict` を付けると警告でも exit 1 になり、予期しない失敗は exit 2。marketplace と plugin の manifest、skill・agent・command の frontmatter を検査する。[仕様]
-- `.lsp.json`、マーケットプレイスの実行で他ディレクトリにあるプラグインのファイル、エントリの `hooks` のファイルパス形式は、`validate` が検出しない。読み込み時のエラーは `/plugin` の **Errors** タブと `claude plugin list` で確かめる。[仕様]
+- 言語サーバーのプラグインは、診断（編集後に型エラーなどをコンテキストに流す）とコード移動（読み取り専用の `LSP` ツール）を Claude に与える。公式 marketplace に言語ごとのプラグインがあり、言語サーバーのバイナリは利用者が別に入れる。端末のセッションで動き、クラウドのセッションでは起動しない。[仕様]
+- 言語サーバーのバイナリが `PATH` にあって対応するプラグインが無いと、編集後に「LSP plugin recommendation」ダイアログが最大1セッション1回出る。「無効化」・「5回無視」の状態は `~/.claude.json` のキーで持つ。[仕様]
+
+### marketplace
+
+#### marketplace.json
+
+- 必須は `name`・`owner`（`name` が必須）・`plugins`。各エントリで必須なのは `name` と `source`（`marketplace:fields`）。未知のキーは無視され、validate が警告する（タイプミスが黙って通る）。[仕様]
+- `name`（marketplace・プラグインとも）は英数字・`.`・`_`・`-` で、英数字で始める。plugin id（`plugin@marketplace`）の各部分は a-z・A-Z・数字・`.`・`_`・`-` だけで、英数字で始める。違うと install できず、validate が失敗にする。[仕様]
+- 予約された marketplace 名（公式・コミュニティ・ディレクトリの名前、それらの別綴り、`inline`・`builtin`・`skills-dir`・`synced`・`claude-plugin-test`、`claudeai-` で始まる名前、JavaScript のオブジェクトが持つメンバー名、既に登録された GitHub の `<owner>-<repo>` の取得先フォルダ名）は使えない。公式・コミュニティの名前は、`github` か `git` の source が `github.com/anthropics/` のときだけ許される。[仕様]
+- エントリのフィールドは、固有のもの（`marketplace:fields/plugins[].source`・`plugins[].strict`・`plugins[].relevance`・`plugins[].headers`・`plugins[].headersHelper` など）に加え、ディレクトリ掲載用を除くすべての `plugin.json` のフィールドを受け付ける。[仕様]
+
+#### エントリと plugin.json の関係
+
+- `plugin.json` が無いプラグインでは、エントリがマニフェストになる（`strict` に関係なく）。エントリの `hooks` はインラインのオブジェクトで書く（ファイルパスや配列はロード時にエラー。validate は通る）。[仕様]
+- `plugin.json` があるとき、`strict` が `true`（既定）なら、エントリの `commands`・`agents`・`skills`・`outputStyles`・`themes` は `plugin.json` に追記され、`hooks` はイベントごとにエントリの matcher が置き換える。`strict: false` でエントリがこれらのどれかを宣言すると競合になり、プラグインは読み込まれない（`Plugin <name> has conflicting manifests`）。エントリの `mcpServers`・`lspServers`・`userConfig`・`channels` は `plugin.json` があると効かない。[仕様]
+- `defaultEnabled` と表示用のフィールドは、エントリの値が `plugin.json` に優先する。`version` は `plugin.json` が優先する。[仕様]
+- 取得前に `plugin.json` を読めるのは相対パスの source だけで、それ以外の source は、install まで利用者にエントリの値だけが見える。[仕様]
+
+#### plugin source
+
+- 型は `marketplace:source-types` の `plugin:*`（相対パス・`github`・`url`・`git-subdir`・`npm`・`archive`・`command`）。同じ型名の `url`・`github`・`npm` が marketplace source にもあり、意味が違う（marketplace の `url` は `marketplace.json` への直接のリンクで、plugin の `url` は clone する git リポジトリ）。[仕様]
+- 相対パスの source は、marketplace のファイルを Claude Code が持つ場合（`github`・`git`・`file`・`directory`）だけ解決できる。`marketplace.json` の URL だけで追加した marketplace（`url`）では相対パスが解決できず、`settings` の source では拒否される。オブジェクトの source（`github`・`git-subdir` など）を使う。[仕様]
+- `github`・`url`・`git-subdir` は `ref`（分岐かタグ）と `sha`（40文字の小文字のコミット）を取り、両方あれば `sha` をチェックアウトする。`archive` は `sha256`（64桁の16進）で固定できる。[仕様]
+- `command` source は、利用者の機械でコマンドを実行してプラグインを得る。利用者が表示されたコマンドを承認する必要があり、Claude Code は承認されたコマンドだけを実行する。Claude Code は `command` source の依存を自動では install しない。[仕様]
+- 取得元を取りまちがえやすい点: 相対パスに `..`・バックスラッシュ（macOS・Linux）は不可。`npm` の package に git アドレス・フォルダ・`file:`・`npm:` のエイリアスは不可。`archive` の URL は https で、loopback・link-local・クラウドメタデータのホストは不可。ダウンロードの上限は marketplace.json が5 MiB（10秒）、archive の zip が256 MiB（120秒、リダイレクト5回まで）。[仕様]
+
+#### 版と更新
+
+- プラグインの版は、source が `command` のもの以外では、`plugin.json` の `version`、次に marketplace エントリの `version`、どちらも無ければ source の種類で決まる（git の source はコミット SHA の先頭12文字、`archive` は SHA-256 の先頭12文字、`npm` や git でないローカルは `unknown`）。`command` では、出力のハッシュから導く。[仕様]
+- 版が変わらない限り、利用者は更新を受け取らない。`version` を固定して新しいコミットを push しても届かない。リリースのたびに `version` を上げるか、`plugin.json` とエントリの両方で `version` を省いてコミット追従にする。両方に `version` を書くと `plugin.json` が黙って優先され、validate が不一致を警告する。[仕様]
+- 自動更新は marketplace ごとの設定で、`marketplace.json` にその項目は無い。Anthropic の公式の marketplace と claude.ai から追加した marketplace は既定でオン、他の marketplace は既定でオフ。利用者が `/plugin` の Marketplaces で、または管理者が `extraKnownMarketplaces` の `autoUpdate` で切り替える。自動更新は、最初のメッセージの後、最大10分のランダムな遅延の後に走り、更新を実行中のセッションに反映するには `/reload-plugins` が要る。`headersHelper` を持つエントリは自動更新で飛ばされる。[仕様]
+- 利用者は、`/plugin marketplace update <name>` か `claude plugin update <plugin>@<name>` で更新する。`name@marketplace` の install は先に marketplace を更新する。[仕様]
+- 特定の版に留めるには、エントリの `ref` と `sha`、追加コマンドの `#<ref>`、`<plugin>--v<version>` のタグを使う。安定版と先行版は、別の `name` の marketplace を2つ置き、同じプラグインを異なる `ref` で指す。[仕様]
+- 名前の変更・削除: プラグインの `name` は変えない。変えるときは `renames`（旧名から新名へ、削除したものは `null`）を足し、`forceRemoveDeletedPlugins` で利用者の機械から消せる。`renames` は追記だけの履歴として扱い、鎖は `plugins` の名前か `null` で終わらせる。[仕様]
+- 版タグ: `claude plugin tag` が `<name>--v<version>` の注釈付きタグを作る（`plugin.json` とエントリの版が合い、作業ツリーが綺麗で、タグが無いことを確かめる）。他のプラグインの `dependencies` の制約はこのタグに対して解決される。[仕様]
+- 古い Claude Code の利用者に合う版を残すには、`engines` を `plugin.json` に置き（エントリには置かない）、範囲外になった版より前の互換リリースを、最上位から5つ以内のタグに残す。[仕様]
+
+#### 配布・アクセス
+
+- ホストは GitHub・他の git ホスト・`marketplace.json` の URL・共有ファイルシステムのディレクトリのいずれか。`owner/repo` の省略形は常に github.com を指す。他の git ホストは完全な URL を渡す。プロジェクトで共有するには `claude plugin marketplace add <source> --scope project` で `.claude/settings.json` を書いてコミットする。[仕様]
+- 非公開の git の marketplace は、利用者の機械の git の資格情報で複製される（SSH は `ssh-agent`、HTTPS は資格情報ヘルパー。プロンプトは出ない）。marketplace.json に git のトークンを持たせる項目は無い。git アカウントの無い利用者には、`archive`（HTTPS の zip）の source か公開リポジトリの `url`・`git-subdir` を使う。Git LFS の中身は取得されない。[仕様]
+- 追加する形: `claude plugin marketplace add <source>`（`owner/repo`・`owner/repo#ref`・git の URL・`marketplace.json` の URL・ローカルのパス）。`--scope` は `user`（既定）・`project`・`local`、`--sparse` は git の sparse checkout、`--claudeai` は claude.ai の marketplace。`remove` は最後に宣言したスコープから消すとき、キャッシュを消してそこから install したプラグインを uninstall する。[仕様]
+
+#### 提案（relevance）
+
+- エントリの `relevance`（`marketplace:fields/plugins[].relevance`）に、`topic` と `signals` を書くと、セッションが信号に合ったとき Claude Code が、そのプラグインを提案する（スピナーのヒント・セッション開始時の通知・`/plugin` の Discover の先頭）。信号の照合はローカルで行われ、報告されない。自動では install せず、必ず利用者が確認する。[仕様]
+- 提案は、管理者が marketplace を `pluginSuggestionMarketplaces` に載せたときだけ端末に出る。上限を超える値があると、エントリ全体が無効になり、利用者は install できない。[仕様]
+
+#### 検証メッセージ
+
+- `claude plugin validate <marketplace のルート>` は、JSON の構文・必須フィールド・名前の規則・`..` を含む相対 source・未知のフィールド（警告）・`engines` の範囲・`renames` の鎖・相対パスのプラグインの `plugin.json` を検査する。次は検査しない: 存在しない相対 source のディレクトリ・取得元（`github` の `repo` や `path`）の誤り・エントリの `hooks` がファイルパスのとき（これらは追加や install のときに失敗する）。[仕様]
 
 ## 4. 設計の指針
 
-- **プラグインにするかを先に決める**。共有・複数プロジェクト・版付き配布のどれも要らなければ、単体の `.claude/` 構成にする。[仕様]
-- **常時コンテキストの量を設計の制約にする**。[仕様]
-  - Claude が自分で呼べる skill・agent・command の description は、有効な間ずっと毎ターン載る。
-  - 利用者が明示的に呼ぶだけの skill は、Claude が自分で呼べないよう frontmatter で制御する（公式の例は `disable-model-invocation: true`）。
-- **必ず守らせる規則は hook に、手順や知識は skill に置く**。[仕様]
-  > "If a rule must hold every time, such as blocking edits to protected files, add it to the plugin as a hook rather than a skill."
-- **プラグインの hook は有効な間ずっと発火する**ので、`matcher` で対象を絞る。プラグイン自身の MCP ツールに当てるときは、`mcp__plugin_<plugin>_<server>__<tool>` の完全な名前を書く。サーバー名だけの matcher は発火しない。[仕様]
-- **agent に hook・MCP・permissionMode を持たせたい場合**: プラグインの agent ではこれらが無視される。プラグインの階層の hook・MCP にするか、agent を `.claude/agents/` に置く単体の構成を選ぶ。[仕様]
-- **状態とファイルの置き場所** [仕様]:
-  - 同梱のファイルは `${CLAUDE_PLUGIN_ROOT}` で参照する。
-  - 依存パッケージ・キャッシュ・生成物は `${CLAUDE_PLUGIN_DATA}` に置く。
-  - キャッシュに写されたプラグインは、ルートの外（`../shared` など）を参照できない。
-- **名前は永続的に扱う**。[仕様]
-  - `name@marketplace` がインストール・有効化・設定のキーなので、改名は既存のインストールを壊す。
-  - 表示名は `displayName` で変える。
-  - 改名や削除が避けられないときは、`renames` で移行させる。
-- **版の方針を1つに決める**。[仕様]
-  - 選択肢は2つ。リリースのたびに `version` を上げるか、git でホストするマーケットプレイスでは `version` を省いて commit SHA で追跡させるか。
-  - `plugin.json` とエントリの両方に `version` を書かない。
-- **秘密の値は `userConfig` の `sensitive: true` で受け取り**、設定ファイルに直接書かない。[仕様]
-- **依存先の API に頼るなら版の範囲を付ける**。範囲が無い依存は、次の更新で依存先の最新リリースに移る。[仕様]
-- **リポジトリの全員に配る経路** [仕様]:
-  - マーケットプレイスを `extraKnownMarketplaces` に、プラグインを `enabledPlugins` に入れた `.claude/settings.json` をコミットする。この場合も、外部ソースのプラグインは各自のインストールが要る。
-  - プラグインを `.claude/skills/<name>/` に置く skills ディレクトリのプラグインにする。
-- **言語サーバー**: 公式の code intelligence プラグインがある言語はそれを入れ、無い言語だけ `.lsp.json` を書く。[仕様]
+- 単体の設定で足りる間はプラグインにしない。プラグインは、配る・複数のプロジェクトに入れる・版を付けたいときの形で、配った瞬間に毎セッションのコンテキスト・プロセスの費用を負う。[仕様]
+- 1つのプラグインに入れるコンポーネントは、同じ利用者が同時に要るものだけにする。使われない skill・agent の説明も毎ターンのコンテキストに入るため（自動で呼ばれる skill・agent・command）。[仕様]（まとめ方の基準は canon の規律で、公式の仕様ではない。）
+- 手順・知識は skill、毎回必ず起きるべきことは hook、外部システムは MCP サーバー、言語の診断は LSP サーバーに分ける。プラグインはそれらの入れ物にすぎず、決定論が要る部分を指示文に書かない。[仕様]（選び方は `selection.md`。）
+- 状態は `${CLAUDE_PLUGIN_ROOT}` でなく `${CLAUDE_PLUGIN_DATA}` に置く。ルートは更新のたびに変わる。依存パッケージは、自動で入る条件（`package.json` とロックファイル）を満たすか、`${CLAUDE_PLUGIN_DATA}` に hook で入れる。[仕様]
+- 秘密・トークンは `userConfig` に `sensitive: true` で宣言し、skill・agent の本文には書かない（`sensitive` の値は本文に置換されない）。shell 形式の hook には `${user_config.*}` を書かず、環境変数か exec 形式の `args` で渡す。[仕様]
+- プラグインの名前は一度決めたら変えない（利用者の install・設定が名前に紐づくため）。表示名を変えたいときは `displayName` を使う。[仕様]
+- 依存するプラグインには、検証した範囲のバージョン制約を付け、制約を満たすタグを依存先に打ってもらう。制約が無いと、依存先の更新があなたのプラグインを壊す。[仕様]
+- 評価（`claude plugin eval`）で、プラグインが Claude の振る舞いを意図どおりに変えるかを確かめる。ロードできることと効くことは別である。[仕様] [知見]
+  > "Create evaluations BEFORE writing extensive documentation."
+- 配布先が claude.ai や Cowork を含むなら、`bin/` を持たせず、ローカルの stdio の MCP サーバーでなくリモート（https）のサーバーを使う。claude.ai と Cowork で読み込まれる成分は Claude Code と違う。[仕様]
+
+### marketplace
+
+- marketplace に載せる前に、プラグインを単体で `claude plugin validate --strict` し、ローカルの marketplace から install して読み込めることを確かめる。[仕様]
+- 同じリポジトリに複数のプラグインを載せるなら、各プラグインを marketplace のルートのサブディレクトリ（`./plugins/<name>`）に置く。プラグインがルートにあると、1つの `SKILL.md` や設定が、サブモジュールを全部取得させる原因になりうる。[仕様]
+- エントリの `name` は、プラグインの `plugin.json` の `name` と同じにする。違うと、マニフェスト名で install する利用者が「見つからない」と言われる。[仕様]
+- marketplace の `name` は、他の作者が選びにくい名前にする。重なると同じ名前を同時に登録できない。[仕様]
+- 版は、リリースごとに `version` を上げるか、省いてコミットに追従させるかのどちらかに決める。迷ったら `plugin.json` だけに `version` を置く。[仕様]
+- 取得元は信頼できるものに固定する。公開するリポジトリ・`archive` では、`sha`・`sha256` で固定すると、取得先が変わっても別の内容が入らない。[仕様]（固定を勧めるのは、安全側へ倒す canon の規律で、公式は固定の方法を示すだけである。）
+- 公式のプラグインのうち、claude.ai・Cowork 向けのものは、`bin/` を持たず、リモート MCP を使う。組織の同期では、プラグインの source も受け付ける型が限られる。[仕様]
+- プラグインの提案（relevance）は、利用者の作業に確かに関係する信号だけに絞る。`cwd` は唯一、セッション開始時に照合できる。[仕様]
 
 ## 5. 生成の規約
 
-- 置き場所 [仕様]:
-  - `plugin.json` だけを `.claude-plugin/` に置く。ほかはすべてプラグインのルートに置く。
-  - 新しいコマンドは `commands/` ではなく `skills/<name>/SKILL.md` で書く。
-  - プラグインのルートに `CLAUDE.md` を置かない。
-- manifest のコンポーネントのパスは `./` で始め、`..` を使わない。hook のコマンドと MCP の設定では、同梱のファイルを `${CLAUDE_PLUGIN_ROOT}/...` で参照する。[仕様]
-- シェル形式の hook の `command` では、`${CLAUDE_PLUGIN_ROOT}` を含むパスを二重引用符で囲む。`args` を使う exec 形式なら引用符は要らない。[仕様]
-
-最小の manifest（`name` だけが必須）[仕様]:
-
-```json
-{
-  "name": "my-plugin",
-  "description": "Review, formatting, and database tools for this team",
-  "version": "1.0.0",
-  "author": { "name": "Your Name" }
-}
-```
-
-配置の型 [仕様]:
+最小のプラグイン（skill 1つ）:
 
 ```text
 my-plugin/
 ├── .claude-plugin/
 │   └── plugin.json
-├── skills/
-│   └── review/
-│       └── SKILL.md
-├── agents/
-│   └── security-reviewer.md
-├── hooks/
-│   └── hooks.json
-├── scripts/
-│   └── format.sh
-└── .mcp.json
+└── skills/
+    └── hello/
+        └── SKILL.md
 ```
-
-`hooks/hooks.json`（`"hooks"` で包む）[仕様]:
 
 ```json
 {
-  "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "Write|Edit",
-        "hooks": [
-          { "type": "command", "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/format.sh\"" }
-        ]
-      }
-    ]
-  }
+  "name": "my-plugin",
+  "description": "このプラグインが提供するものの短い説明",
+  "version": "1.0.0",
+  "author": { "name": "作者名" }
 }
 ```
 
-同じリポジトリの中で配るマーケットプレイス（エントリの `name` を `plugin.json` の `name` と揃える）[仕様]:
+- 書く場所と手順（canon の規律で、公式の仕様ではない）: `plugin.json` は `.claude-plugin/` に置き、他のコンポーネントはプラグインのルートに置く。標準の配置（`plugin-manifest:components`）に置けるものは manifest にパスを書かない。パスを書くときは `./` で始め、`${CLAUDE_PLUGIN_ROOT}` は hook・MCP・LSP の設定の中だけで使う。
+- 既定の場所を置き換えるキー（`commands` など）を使うときは、既定のディレクトリも一緒に列挙するか、既定のフォルダの中のパスを指す。さもないと既定のフォルダは無視され、`claude plugin list` と `/plugin` に警告が出る。[仕様]
+- hook は `hooks/hooks.json` に `"hooks"` で包んで書く。MCP サーバーは `.mcp.json`、LSP サーバーは `.lsp.json`（ラッパー無し）に書く。MCP のツール名を matcher に書くときは `mcp__plugin_<plugin>_<server>__<tool>` の形にする。[仕様]
+- `skills/<name>/SKILL.md` の frontmatter は `frontmatter:skill`、`agents/*.md` は `frontmatter:plugin-agent`、出力スタイルは `output-styles.md` に従う。[仕様]
+- 生成したら、プラグインのディレクトリで `claude plugin validate . --strict` を実行して終了コード `0` を確かめ、`claude --plugin-dir .` で読み込んで `/plugin` の Errors タブが空であることを確かめる。[仕様]
+
+### marketplace
+
+最小の marketplace:
+
+```text
+my-marketplace/
+├── .claude-plugin/
+│   └── marketplace.json
+└── plugins/
+    └── my-first-plugin/
+        ├── .claude-plugin/
+        │   └── plugin.json
+        └── skills/
+```
 
 ```json
 {
-  "name": "your-marketplace",
-  "owner": { "name": "Your Org" },
+  "name": "my-marketplace",
+  "description": "チーム向けのプラグイン",
+  "owner": { "name": "管理者名" },
   "plugins": [
-    { "name": "my-plugin", "source": "./plugins/my-plugin", "description": "Review and formatting tools" }
+    {
+      "name": "my-first-plugin",
+      "source": "./plugins/my-first-plugin",
+      "description": "プラグインの説明"
+    }
   ]
 }
 ```
 
-プロジェクトでマーケットプレイスとプラグインを宣言する `.claude/settings.json` [仕様]:
-
-```json
-{
-  "extraKnownMarketplaces": {
-    "your-marketplace": {
-      "source": { "source": "github", "repo": "your-org/your-marketplace" }
-    }
-  },
-  "enabledPlugins": {
-    "my-plugin@your-marketplace": true
-  }
-}
-```
+- `.claude-plugin/marketplace.json` を marketplace のルートに置き、相対パスの `source` はルートから `./` で始める。リポジトリ全体が1つのプラグインなら `"source": "./"` と書く。[仕様]
+- プラグインのリポジトリ自体を marketplace にするときは、同じ `.claude-plugin/` に `marketplace.json` を置き、エントリの `name` を `plugin.json` の `name` と同じにして `"source": "./"` を指す。[仕様]
+- 外のリポジトリのプラグインは `{ "source": "github", "repo": "owner/repo" }` や `{ "source": "git-subdir", "url": "owner/repo", "path": "tools/x" }` で指す。`ref`・`sha` は必要なときだけ付ける。[仕様]
+- 書いたら、marketplace のルートで `claude plugin validate .` を実行し、`claude plugin marketplace add ./<path>` と `claude plugin install <plugin>@<marketplace>` で install して、`claude plugin list` に `enabled` で出ることを確かめる。[仕様]
+- 利用者向けの手順（canon の規律で、公式の仕様ではない）: README に、marketplace の追加と install の2行（`claude plugin marketplace add <source>`・`claude plugin install <plugin>@<marketplace>`）を書く。`claude plugin validate` は、README にこの行が無いと助言（Advice）を出す（判定には影響しない）。
 
 ## 6. 検証ルール
 
-- **V-plugins-01**: `plugin.json` のトップレベルのキーは、`plugin-manifest:fields` のいずれかの `id` と一致する（`experimental.*` は `experimental` の下のキーとして）。[仕様]
-- **V-plugins-02**: `plugin.json` があれば `name` を持つ（`plugin-manifest:fields/name` の `required`）。[仕様]
-- **V-plugins-03**: `plugin.json` の `name` は kebab-case である。また、`plugin-manifest:fields/name` の `reserved_prefixes` で始まらず、`reserved_values` と一致しない。[仕様]
-- **V-plugins-04**: manifest のコンポーネントのキー（`plugin-manifest:fields` のうち `component_relation` を持つもの）の各パスは `./` で始まり、`..` とバックスラッシュを含まない。例外は `skills` の `"."`、`mcpServers` の `https://` の `.mcpb`/`.dxt` の URL。[仕様]
-- **V-plugins-05**: manifest が指すコンポーネントのパスが、プラグインの中に存在する。`agents` の各要素は `.md` ファイル、`skills` の各要素はディレクトリである。[仕様]
-- **V-plugins-06**: `.claude-plugin/` の中に `plugin.json` と `marketplace.json` 以外を置かない。コンポーネント（`plugin-manifest:components` の `default_location`）はプラグインのルートに置く。[仕様]
-- **V-plugins-07**: hook のファイル（`plugin-manifest:components/hooks` の `hooks/hooks.json` と、`hooks` キーが指す `.json`）は、トップレベルに `"hooks"` キーを持つ。その下のキーは `hook-events:events` のいずれかの `id` と一致する。[仕様]
-- **V-plugins-08**: `userConfig`・`channels`・`lspServers`・`experimental.monitors` の各要素は、`plugin-manifest:fields` の該当要素の `option_fields`・`entry_fields`・`server_fields` にあるキーだけを持ち、`required: true` のキーをすべて持つ。`userConfig` の `type` は `allowed_values` のいずれかである。[仕様]
-- **V-plugins-09**: `commands` のオブジェクトマップの各値は、`source` と `content` のちょうど一方を持つ（`plugin-manifest:fields/commands` の `entry_fields`）。[仕様]
-- **V-plugins-10**: プラグインの `settings.json` と `settings` キーは、`settings:keys/agent` と `settings:keys/subagentStatusLine` 以外のキーを持たない。[仕様]
-- **V-plugins-11**: `agents/` の agent の frontmatter のキーは、`frontmatter:plugin-agent` の `supported: true` の要素のいずれかである。`allowed_values` を持つキーの値は、そのいずれかである。[仕様]
-- **V-plugins-12**: シェル形式の hook の `command`（`args` を持たないもの）と monitor の `command` は、`${user_config.` を含まない（`plugin-manifest:fields/userConfig`）。[仕様]
-- **V-plugins-13**: プラグインのルート（`plugin-manifest:components` の基準）に `CLAUDE.md` が無い。[仕様]
-- **V-plugins-14**: `marketplace.json` は、`marketplace:fields` のうち `level: top-level` で `required: true` のキーを持つ。各エントリは、`level: plugin-entry` で `required: true` のキーを持つ。[仕様]
-- **V-plugins-15**: `marketplace.json` の `name` は、`marketplace:fields/name` の `reserved_names` のどの値とも一致せず、どの接頭辞でも始まらない。ただし `github.com/anthropics/` から来る公式・community・directory の名前は除く。[仕様]
-- **V-plugins-16**: エントリの `source` が文字列なら、`marketplace:source-types/plugin:relative-path` の規則（`./` で始まる、`"."`、または `metadata.pluginRoot` の下の素の名前）に従い、`..` を含まない。オブジェクトなら、`source` の値は `marketplace:source-types` の `kind: plugin` の要素の `type_name` のいずれかである。[仕様]
-- **V-plugins-17**: エントリの `headersHelper` を設定するなら、そのエントリは `"strict": false` を持つ（`marketplace:fields/plugins[].headersHelper`）。[仕様]
-- **V-plugins-18**: エントリの `hooks`（`plugin-manifest:fields/hooks`）はインラインのオブジェクトで書く（ファイルパスか配列で書くと、読み込み時にエラーになる）。[仕様]
-- **V-plugins-19**: `strict: false`（`marketplace:fields/plugins[].strict`）のエントリが `plugin.json` を持つプラグインを指すなら、そのエントリは `commands`・`agents`・`skills`・`hooks`・`outputStyles`・`themes` を宣言しない。[仕様]
-- **V-plugins-20**: 相対パスのエントリでは、`plugin.json` とエントリの両方に `version`（`marketplace:fields/plugins[].version`）を書かない。また、エントリの `name` は、指す先の `plugin.json` の `name` と一致する。[仕様]
+- **V-plugins-01**: `.claude-plugin/plugin.json` は JSON として解析でき、トップレベルが JSON object である。[仕様]
+- **V-plugins-02**: `plugin.json` の `name` は空でなく、空白・`@`・`:`・パス区切り・制御文字を含まず、kebab-case で、`plugin-manifest:fields/name` の予約の規則（`claude-` などの接頭辞・予約語）に当たらない。[仕様]
+- **V-plugins-03**: `.claude-plugin/` の直下にあるのは `plugin.json`（と、marketplace のルートでは `marketplace.json`）だけで、skills・commands・agents・hooks などのコンポーネントを置かない。[仕様]
+- **V-plugins-04**: `plugin.json` の最上位キーは `plugin-manifest:fields` のいずれかの `id`（`experimental.*` は `experimental` の下のキー）と一致する。[仕様]
+- **V-plugins-05**: `plugin.json` が宣言するコンポーネントのパス（`plugin-manifest:fields` の `skills`・`commands`・`agents`・`hooks`・`mcpServers`・`lspServers`・`outputStyles`・`workflows`・`experimental.themes`・`experimental.monitors` の値）は、`./` で始まり（`skills` の `"."` と `mcpServers` の https の bundle URL を除く）、`..` を含まず、プラグインのルートの内側に実在する。[仕様]
+- **V-plugins-06**: `agents` の各要素は `.md` ファイルで（ディレクトリでない）、`skills` の各要素はディレクトリである。`mcpServers` の bundle のパス・URL は `.mcpb` か `.dxt` で終わる。[仕様]
+- **V-plugins-07**: `commands` をオブジェクトで書くとき、各値は `source` と `content` のどちらか1つだけを持つ。[仕様]
+- **V-plugins-08**: `userConfig` のキーは英数字と下線で、数字で始まらない。各オプションは `type`（`string`・`number`・`boolean`・`directory`・`file`）・`title`・`description` を持ち、`plugin-manifest:fields/userConfig` の `sub_fields` にないキーを持たない。`options` は `multiple`・`sensitive` でない `string` にだけ付き、各要素は1〜64文字である。[仕様]
+- **V-plugins-09**: `lspServers`（と `.lsp.json`）の各設定は `command` と、1件以上の `extensionToLanguage`（キーは `.` で始まる）を持ち、`plugin-manifest:fields/lspServers` の `sub_fields` にないキーを持たない。`.lsp.json` はサーバー名を最上位に置き、ラッパーで包まない。[仕様]
+- **V-plugins-10**: `experimental.monitors`（と `monitors/monitors.json`）の各エントリは `name`・`command`・`description` を持ち、`when` は `always` か `on-skill-invoke:<skill>` の形で、`command` に `${user_config.` を含まない。[仕様]
+- **V-plugins-11**: `channels` の各エントリは `server` を持ち、その値は同じプラグインの `mcpServers`（`.mcp.json` を含む）のキーに実在する。[仕様]
+- **V-plugins-12**: `hooks/hooks.json` と、manifest の `hooks` が指す `.json` ファイルは、最上位の `"hooks"` キーで包まれ、その下のキーは `hook-events:events` の `id` である。manifest にインラインで書く場合は包まず、イベント名のキーを直接置く。[仕様]
+- **V-plugins-13**: shell 形式の hook の `command` と monitor の `command` と MCP の `headersHelper` に `${user_config.` を書かない。shell 形式の `command` で `${CLAUDE_PLUGIN_ROOT}` を使うなら二重引用符で囲む。[仕様]
+- **V-plugins-14**: `agents/**/*.md` の frontmatter に、`frontmatter:plugin-agent` の `supported` が `false` のキー（`permissionMode`・`hooks`・`mcpServers`・`initialPrompt`）を書かない。`isolation` は `worktree` だけである。[仕様]
+- **V-plugins-15**: プラグインのルートに `CLAUDE.md` を置かない（読み込まれず、validate が警告する）。[仕様]
+- **V-plugins-16**: `dependencies` の各要素は、文字列（`name` か `name@marketplace`）か、`name` を持つオブジェクトである。オブジェクトの `version` は semver の範囲で、`marketplace` は文字列である。[仕様]
+- **V-plugins-17**: `engines` はオブジェクトで、`claude-code` の値は semver の範囲（`>=2.1.0` の形）である。[仕様]
+- **V-plugins-18**: `plugin.json` の `homepage` は URL として解析できる。ディレクトリ掲載用の `icon`・`documentationUrl`・`supportUrl`・`privacyPolicyUrl`・`termsOfServiceUrl` は `plugin.json` にだけ書き、marketplace のエントリには書かない。[仕様]
+- **V-plugins-19**: プラグインのディレクトリで `claude plugin validate <path> --strict` が終了コード `0` を返す。[仕様]
+- **V-plugins-20**: hook の matcher がプラグイン自身の MCP ツールを指すときは、`mcp__plugin_<plugin>_<server>__<tool>` の完全な名前になる（サーバー名だけの matcher を書かない）。[仕様]
+
+- **V-plugins-21**: `.claude-plugin/marketplace.json` は JSON として解析でき、トップレベルが JSON object で、`marketplace:fields/name`・`marketplace:fields/owner`・`marketplace:fields/plugins` を持つ。`owner.name` は空でない。[仕様]
+- **V-plugins-22**: `marketplace.json` の `name` は英数字・`.`・`_`・`-` で英数字から始まり、`..` を含まない。`marketplace:fields/name` の `reserved_names`（公式・コミュニティ・ディレクトリの名前、Claude Code が内部で使う名前、JavaScript のオブジェクトのメンバー名）のどれでもなく、`reserved_prefix`（`claudeai-`）で始まらない。[仕様]
+- **V-plugins-23**: 各エントリは `name` と `source` を持つ。`name` は英数字・`.`・`_`・`-` で英数字から始まり、marketplace の中で重複しない。[仕様]
+- **V-plugins-24**: 各エントリの `source` は、`./` で始まる相対パス（`.` と `metadata.pluginRoot` の下の素の名前を除く）か、`source` キーが `marketplace:source-types` の `plugin:*` のいずれかの型を指すオブジェクトである。相対パスは `..` を含まず、marketplace のルートの内側に実在する。[仕様]
+- **V-plugins-25**: `github` の source は `repo` を持つ。`sha` は40文字の小文字の16進、`archive` の `sha256` は64桁の16進、`archive` の `url` は `https://` である。`command` の `timeout` は1〜600の整数で、`mode` は `copy` か `link` である。`npm` の `package` は git アドレス・フォルダ・`file:`・`npm:` でない。[仕様]
+- **V-plugins-26**: `plugin.json` を持つ相対パスのプラグインのエントリは、`strict: false` のとき `commands`・`agents`・`skills`・`hooks`・`outputStyles`・`themes` を宣言しない。エントリの `hooks` はファイルパスや配列でなく、イベント名をキーにしたオブジェクトである。[仕様]
+- **V-plugins-27**: `headers` と `headersHelper` は `archive` の source のエントリにだけ付く。`headersHelper` を付けるエントリは `"strict": false` である。[仕様]
+- **V-plugins-28**: `renames` の各鎖は、`plugins` のプラグインの `name` か `null` で終わる。有効なプラグイン名でない値を指さない。[仕様]
+- **V-plugins-29**: エントリの `engines` はオブジェクトで、`claude-code` の値は semver の範囲である。[仕様]
+- **V-plugins-30**: エントリの `relevance` はオブジェクトで、`topic` は64文字以内、`signals` は `marketplace:fields/plugins[].relevance` の `sub_fields` の上限（各信号の件数と文字数）を超えない。[仕様]
+- **V-plugins-31**: 相対パスのプラグインでは、エントリの `name` はそのプラグインの `plugin.json` の `name` と同じである。`version` を、エントリと `plugin.json` の両方に書かない。[仕様]
+- **V-plugins-32**: 他の marketplace を指す `dependencies` の要素（`marketplace` を持つもの）は、その marketplace の名前が、ルートの `allowCrossMarketplaceDependenciesOn` に含まれる。[仕様]
+- **V-plugins-33**: marketplace のルートで `claude plugin validate <path> --strict` が終了コード `0` を返す。[仕様]
+- **V-plugins-34**: 他のプラグインがバージョン制約で依存するプラグインの各リリースには、タグ `<plugin-name>--v<version>` があり、`<version>` は、そのコミットの `plugin.json` の `version` と一致する。[仕様]
 
 ## 7. 品質基準
 
-- **Q-plugins-01**: プラグインにする理由（チームへの共有・複数プロジェクトへの導入・版付きの配布）が要件から説明できる。そうでなければ単体の `.claude/` 構成になっている。[仕様]
-- **Q-plugins-02**: Claude が自分で呼べる skill・agent が本当に自動で呼ばれる必要のあるものに絞られている。利用者が明示的に呼ぶだけのものは、自動で呼ばれないよう制御されている。有効な間ずっと毎ターンのコンテキストを使うため。[仕様]
-- **Q-plugins-03**: 毎回守らせる規則が skill の指示ではなく hook で強制されている。プラグインに入れたい指示は `CLAUDE.md` ではなく skill になっている。[仕様]
-- **Q-plugins-04**: プラグインの hook の `matcher` が、目的のツールやイベントに絞られている。プラグインの hook は、そのプラグインを使わない場面でも発火するため。[仕様]
-- **Q-plugins-05**: プラグインの agent が、無視されるキー（`permissionMode`・`hooks`・`mcpServers`・`initialPrompt`）に頼った設計になっていない。[仕様]
-- **Q-plugins-06**: 永続化すべき状態・依存パッケージ・キャッシュが `${CLAUDE_PLUGIN_DATA}` に置かれている。`${CLAUDE_PLUGIN_ROOT}` には書かれていない。[仕様]
-- **Q-plugins-07**: 秘密の値が `userConfig` の `sensitive: true` で受け取られ、manifest・`.mcp.json`・hook のコマンドに直接書かれていない。[仕様]
-- **Q-plugins-08**: 版の方針（毎回上げる、または省いて commit で追跡する）が1つに決まっていて、利用者に更新が届く。[仕様]
-- **Q-plugins-09**: プラグイン名が配布後も変えない前提で選ばれている。表示の都合は `displayName` で吸収されている。[仕様]
-- **Q-plugins-10**: プロジェクトで配る場合に、利用者がプラグインを手元に揃える手順まで含めて設計されている。プロジェクトの `enabledPlugins` だけでは外部ソースのプラグインは取得されないため（例外は相対パスのソースか skills ディレクトリのプラグイン）。[仕様]
-- **Q-plugins-11**: 依存するプラグインの API（MCP ツール名・skill 名）に頼る箇所に、検証済みの版の範囲が付いている。別のマーケットプレイスの依存なら、`allowCrossMarketplaceDependenciesOn` が設定されている。[仕様]
-- **Q-plugins-12**: 言語サーバーを足す場合は、公式の code intelligence プラグインで足りないことを確かめてから `.lsp.json` が書かれている。バイナリを利用者が別に入れる必要があることが伝わる。[仕様]
+- **Q-plugins-01**: プラグインにする理由（配る・複数のプロジェクトに入れる・版を付ける）があるか。1つのプロジェクトか自分だけで使う設定なら単体の配置を勧める。[仕様]
+- **Q-plugins-02**: 1つのプラグインのコンポーネントが、同時に要る単位にまとまっているか。毎ターンのコンテキストに説明が入る自動呼び出しの skill・agent・command が多すぎないか。[仕様]（まとまりの基準は canon の規律）
+- **Q-plugins-03**: 決定論が要る規則を skill や agent の指示文に書かず、hook にしているか。指示を載せるつもりで `CLAUDE.md` をプラグインのルートに置いていないか。[仕様]
+- **Q-plugins-04**: 状態・キャッシュ・依存を `${CLAUDE_PLUGIN_DATA}` に置き、`${CLAUDE_PLUGIN_ROOT}` に書いていないか。ルートの外のファイル（`../`）に依存していないか（marketplace 経由ではキャッシュに複製されるため見つからない）。[仕様]
+- **Q-plugins-05**: 秘密の値を `userConfig` の `sensitive: true` で受け、本文・設定ファイルに直書きしていないか。[仕様]
+- **Q-plugins-06**: `name` が恒久的な識別子として選ばれているか（kebab-case。表示名は `displayName`）。後から変えると既存の利用者の install が失われる。[仕様]
+- **Q-plugins-07**: 依存するプラグインに、検証したバージョン範囲の制約が付いているか。制約が広すぎて依存先の更新で壊れないか。[仕様]
+- **Q-plugins-08**: 言語サーバーのプラグインで、バイナリを利用者が別に入れる前提（`PATH` にあること）が README などに書かれ、公式のプラグインが既にその言語を覆っていないか確かめられているか。[仕様] [知見]
+  > "Avoid assuming tools are installed"
+- **Q-plugins-09**: claude.ai・Cowork へも届ける設計なら、`bin/` を持たず、リモート MCP を使い、そこで読み込まれる成分の違いを踏まえているか。[仕様]
+- **Q-plugins-10**: プラグインの内容を段階的に開示する形（概要は短く、詳細は参照先に置く）になっているか。プラグインに入れる skill の本文が最初から全部コンテキストに入る作りになっていないか。[知見]
+  > "Claude loads information in stages as needed, rather than consuming context upfront."
+- **Q-plugins-11**: `claude plugin eval` などの評価ケースで、プラグインが振る舞いを変えることを確かめているか。[仕様] [知見]
+
+- **Q-plugins-12**: marketplace を作る理由（選んだ利用者に名前で install させ、更新を届ける）があるか。1つのプラグインを数人に渡すだけなら、marketplace なしの共有で足りないか。[仕様]
+- **Q-plugins-13**: 版の戦略（`version` を上げるか、省いてコミットに追従させるか）が1つに決まっていて、`plugin.json` とエントリで二重に書かれていないか。[仕様]
+- **Q-plugins-14**: プラグインの `name` が恒久的か。変更・削除の必要が出たとき、`renames` で利用者を移せるか。[仕様]
+- **Q-plugins-15**: 取得元の固定（`sha`・`sha256`）と、利用者に求める承認（`command` の source・`headersHelper`）が、利用者に説明できるものか。[仕様]（固定の勧めは canon の規律）
+- **Q-plugins-16**: 非公開の marketplace のアクセスが、利用者の機械の git の資格情報で成り立つか。git アカウントの無い利用者に届ける経路（`archive`・共有ディレクトリ）が要るか。[仕様]
+- **Q-plugins-17**: 配布先に claude.ai・Cowork を含むなら、`bin/` やローカルの stdio の MCP サーバーに頼っていないか。[仕様]
+- **Q-plugins-18**: 提案の信号（relevance）が、そのプラグインが本当に役に立つ作業だけに合うか。広すぎる信号で無関係なセッションに提案していないか。[仕様]
+- **Q-plugins-19**: 利用者の追加・install 手順が README などに書かれているか（validate の助言が出ていないか）。[仕様]
+- **Q-plugins-20**: `marketplace.json` の URL だけで配る marketplace（`url` の marketplace source）のエントリが、相対パスの `source` を持たず、オブジェクトの source（`github`・`git-subdir` など）を使っているか。[仕様]
 
 ## 8. 出典
 
@@ -262,16 +332,17 @@ spec:
 - https://code.claude.com/docs/en/plugins/create.md
 - https://code.claude.com/docs/en/plugins/components.md
 - https://code.claude.com/docs/en/plugins/dependencies.md
-- https://code.claude.com/docs/en/plugins/publish.md
-- https://code.claude.com/docs/en/plugins/create-marketplace.md
-- https://code.claude.com/docs/en/plugins/host-marketplace.md
-- https://code.claude.com/docs/en/plugins/relevance.md
 - https://code.claude.com/docs/en/plugins/loading.md
 - https://code.claude.com/docs/en/plugins/manifest-reference.md
-- https://code.claude.com/docs/en/plugins/marketplace-reference.md
 - https://code.claude.com/docs/en/plugins/cli-reference.md
 - https://code.claude.com/docs/en/sub-agents.md
+- https://code.claude.com/docs/en/plugins/marketplace-reference.md
+- https://code.claude.com/docs/en/plugins/create-marketplace.md
+- https://code.claude.com/docs/en/plugins/host-marketplace.md
+- https://code.claude.com/docs/en/plugins/publish.md
+- https://code.claude.com/docs/en/plugins/relevance.md
 
 insight:
 
-- （なし）
+- https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices.md
+- https://platform.claude.com/docs/en/agents-and-tools/agent-skills/overview.md

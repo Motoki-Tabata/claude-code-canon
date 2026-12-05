@@ -1,67 +1,63 @@
 {
   "id": "marketplace",
-  "description": "マーケットプレイスのファイル（.claude-plugin/marketplace.json）のフィールドと、プラグインソース・マーケットプレイスソースの種別の一覧。",
+  "description": "マーケットプレイス（marketplace.json）のフィールドとプラグインの source の種類の一覧",
   "collections": {
     "fields": {
-      "description": "marketplace.json のトップレベルのキー（level: top-level）と、plugins の各エントリ固有のキー・エントリで意味の変わる manifest のキー（level: plugin-entry、id は plugins[].<キー>）。エントリはこのほか、ディレクトリ掲載用のフィールドを除く plugin-manifest:fields のキーも受け付ける。",
-      "complete": true,
-      "complete_basis": "公式の Top-level fields 表（Claude Code が読む全キー）と Plugin entries 表を全部収めた。Top-level fields 表で1行にまとめられた metadata.description と metadata.version は別の要素にした",
+      "description": "marketplace.json のフィールド。kind が top-level のものはファイルの最上位キー、entry のものは plugins 配列の各エントリのキーで、id は plugins[].<名前> にする（トップレベルと同名のキーを区別するため）。エントリは、ここに挙げた固有のフィールドに加えて、ディレクトリ掲載用を除くすべての plugin.json フィールド（description・version・author・commands・hooks など）も受け付ける。sub_fields は入れ子のオブジェクトの中身。",
+      "complete": false,
+      "complete_basis": "最上位キーは公式の表が「Claude Code が読むキーのすべて」として列挙し、全行を収めた。しかしエントリは、表に挙げる固有のフィールドに加えて plugin.json の全フィールドを受け付けると公式が述べ、その分は plugin-manifest:fields に任せて重ねて収めていないため、コレクション全体としては全件でない。",
       "stated_total": null,
       "items": [
         {
           "id": "name",
-          "level": "top-level",
+          "kind": "top-level",
           "type": "string",
           "required": true,
           "default": null,
-          "description_ja": "マーケットプレイスの識別子。英数字・`.`・`_`・`-` で、英数字で始まり、`..` を含まない。それ以外は `claude plugin validate` が失敗にする。利用者はプラグイン id の `@` の後ろに書く（例: `my-plugin@my-marketplace`）。予約名がある（reserved_names）。",
+          "description_ja": "marketplace の識別子。英数字・.・_・- で、英数字で始め、.. を含めない。利用者は plugin id の @ の後ろにこの名前を打つ。reserved_names の名前は使えない（公式・コミュニティ・ディレクトリの名前は、github か git の source が github.com/anthropics/ のときだけ許される）。",
           "reserved_names": {
-            "value": {
-              "official": [
-                "claude-code-marketplace",
-                "claude-code-plugins",
-                "claude-plugins-official",
-                "anthropic-marketplace",
-                "anthropic-plugins",
-                "agent-skills",
-                "anthropic-agent-skills",
-                "life-sciences",
-                "knowledge-work-plugins",
-                "claude-for-legal",
-                "claude-for-financial-services",
-                "financial-services-plugins",
-                "first-party-plugins",
-                "claude-tag-plugins"
-              ],
-              "community": [
-                "claude-community",
-                "claude-plugins-community",
-                "healthcare"
-              ],
-              "plugin-directory": [
-                "anthropic-plugin-directory",
-                "claude-plugin-directory"
-              ],
-              "non-marketplace-origins": [
-                "inline",
-                "builtin",
-                "skills-dir",
-                "synced",
-                "claude-plugin-test"
-              ],
-              "any-casing": [
-                "npm",
-                "pip",
-                "uv",
-                "cargo",
-                "github",
-                "gh"
-              ],
-              "prefixes": [
-                "claudeai-"
-              ]
-            },
-            "note_ja": "official・community・plugin-directory は github.com/anthropics/ 配下の github か git のソースから来るときだけ使える。ほかに、公式のマーケットプレイスを装う名前（非 ASCII 文字を含む名前など）と、予約名の別表記（末尾のドット、ハイフンの代わりのアンダースコア以外の記号）も使えない",
+            "official": [
+              "claude-code-marketplace",
+              "claude-code-plugins",
+              "claude-plugins-official",
+              "anthropic-marketplace",
+              "anthropic-plugins",
+              "agent-skills",
+              "anthropic-agent-skills",
+              "life-sciences",
+              "knowledge-work-plugins",
+              "claude-for-legal",
+              "claude-for-financial-services",
+              "financial-services-plugins",
+              "first-party-plugins",
+              "claude-tag-plugins"
+            ],
+            "community": [
+              "claude-community",
+              "claude-plugins-community",
+              "healthcare"
+            ],
+            "directory": [
+              "anthropic-plugin-directory",
+              "claude-plugin-directory"
+            ],
+            "claude_code_internal": [
+              "inline",
+              "builtin",
+              "skills-dir",
+              "synced",
+              "claude-plugin-test"
+            ],
+            "javascript_members": [
+              "constructor",
+              "hasOwnProperty",
+              "isPrototypeOf",
+              "propertyIsEnumerable",
+              "toLocaleString",
+              "toString",
+              "valueOf"
+            ],
+            "reserved_prefix": "claudeai-",
             "source": {
               "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
               "anchor": "#reserved-names"
@@ -74,11 +70,31 @@
         },
         {
           "id": "owner",
-          "level": "top-level",
+          "kind": "top-level",
           "type": "object",
           "required": true,
           "default": null,
-          "description_ja": "管理者の情報。`name` が必須で、`email` と `url` は任意。",
+          "description_ja": "保守者の情報。name は必須、email と url は任意。",
+          "sub_fields": [
+            {
+              "id": "name",
+              "type": "string",
+              "required": true,
+              "description_ja": "保守者名"
+            },
+            {
+              "id": "email",
+              "type": "string",
+              "required": false,
+              "description_ja": "連絡先メール"
+            },
+            {
+              "id": "url",
+              "type": "string",
+              "required": false,
+              "description_ja": "保守者の URL"
+            }
+          ],
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#top-level-fields"
@@ -86,11 +102,11 @@
         },
         {
           "id": "plugins",
-          "level": "top-level",
+          "kind": "top-level",
           "type": "array",
           "required": true,
           "default": null,
-          "description_ja": "プラグインのエントリの配列。エントリは1件ずつ検証され、1件が不正でもマーケットプレイス全体は失敗しない。",
+          "description_ja": "プラグインエントリの配列。各エントリは個別に検証され、無効なエントリが1つあっても marketplace 全体は失敗しない。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#top-level-fields"
@@ -98,11 +114,11 @@
         },
         {
           "id": "$schema",
-          "level": "top-level",
+          "kind": "top-level",
           "type": "string",
           "required": false,
           "default": null,
-          "description_ja": "エディタの補完用の JSON Schema の URL。読み込み時に無視される。",
+          "description_ja": "エディタの補完用の JSON Schema URL。読み込み時に無視される。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#top-level-fields"
@@ -110,11 +126,11 @@
         },
         {
           "id": "description",
-          "level": "top-level",
+          "kind": "top-level",
           "type": "string",
           "required": false,
           "default": null,
-          "description_ja": "利用者に見せるマーケットプレイスの説明。無いと `claude plugin validate` が警告する。",
+          "description_ja": "利用者に見せる marketplace の説明。無いと validate が警告する。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#top-level-fields"
@@ -122,11 +138,11 @@
         },
         {
           "id": "version",
-          "level": "top-level",
+          "kind": "top-level",
           "type": "string",
           "required": false,
           "default": null,
-          "description_ja": "マーケットプレイスの manifest の版。",
+          "description_ja": "marketplace マニフェストのバージョン。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#top-level-fields"
@@ -134,11 +150,11 @@
         },
         {
           "id": "metadata.description",
-          "level": "top-level",
+          "kind": "top-level",
           "type": "string",
           "required": false,
           "default": null,
-          "description_ja": "`description` の別の置き場所。",
+          "description_ja": "description の代わりの置き場所。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#top-level-fields"
@@ -146,11 +162,11 @@
         },
         {
           "id": "metadata.version",
-          "level": "top-level",
+          "kind": "top-level",
           "type": "string",
           "required": false,
           "default": null,
-          "description_ja": "`version` の別の置き場所。",
+          "description_ja": "version の代わりの置き場所。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#top-level-fields"
@@ -158,11 +174,11 @@
         },
         {
           "id": "metadata.pluginRoot",
-          "level": "top-level",
+          "kind": "top-level",
           "type": "string",
           "required": false,
           "default": null,
-          "description_ja": "素の名前（`/` を含まない1つのディレクトリ名）のプラグインソースを解決する基準のディレクトリ。マーケットプレイス内の相対パスでなければならない。",
+          "description_ja": "素の名前（/ を含まない1つのディレクトリ名）の plugin source を解決するディレクトリ。marketplace 内の相対パスにする。./ で始まる source には効かない。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#top-level-fields"
@@ -170,11 +186,11 @@
         },
         {
           "id": "forceRemoveDeletedPlugins",
-          "level": "top-level",
+          "kind": "top-level",
           "type": "boolean",
           "required": false,
           "default": null,
-          "description_ja": "`true` のとき、`plugins` から外したプラグインを利用者のマシンからアンインストールする。",
+          "description_ja": "true にすると、plugins から消したプラグインが利用者の機械でアンインストールされる。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#top-level-fields"
@@ -182,11 +198,11 @@
         },
         {
           "id": "allowCrossMarketplaceDependenciesOn",
-          "level": "top-level",
+          "kind": "top-level",
           "type": "array of strings",
           "required": false,
           "default": null,
-          "description_ja": "このマーケットプレイスのプラグインの依存として、プラグインをインストールしてよい別のマーケットプレイスの名前。インストール時は、そのプラグイン自身のマーケットプレイスの一覧だけが依存の連鎖全体に適用される。",
+          "description_ja": "依存先としてプラグインを install してよい他の marketplace の名前。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#top-level-fields"
@@ -194,11 +210,11 @@
         },
         {
           "id": "renames",
-          "level": "top-level",
+          "kind": "top-level",
           "type": "object",
           "required": false,
           "default": null,
-          "description_ja": "以前のプラグインの `name` から現在の名前へのマップ。削除したプラグインは `null` に写す。",
+          "description_ja": "以前のプラグイン名から現在の名前への対応。削除したプラグインは null にする。連鎖は plugins の名前か null で終わる必要がある。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#top-level-fields"
@@ -206,11 +222,11 @@
         },
         {
           "id": "plugins[].name",
-          "level": "plugin-entry",
+          "kind": "entry",
           "type": "string",
           "required": true,
           "default": null,
-          "description_ja": "プラグインの識別子。英数字・`.`・`_`・`-` で、英数字で始まる。利用者はインストール時に `@` の前に書き、`plugin.json` の `name` と違っていてもこちらがインストールと有効化のキーになる。",
+          "description_ja": "プラグインの識別子。英数字・.・_・- で、英数字で始める。利用者は install のとき @ の前にこの名前を打つ（plugin.json の name が違っていても）。marketplace 内で一意にする。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#plugin-entries"
@@ -218,11 +234,11 @@
         },
         {
           "id": "plugins[].source",
-          "level": "plugin-entry",
+          "kind": "entry",
           "type": "string or object",
           "required": true,
           "default": null,
-          "description_ja": "プラグインの取得元。相対パスの文字列か、`source` キーで種別を名乗るオブジェクト（`marketplace:source-types` の `plugin:*`）。",
+          "description_ja": "プラグインの取得元。相対パスの文字列か、source キーで型を示すオブジェクト。型は `marketplace:source-types` の plugin:* を参照。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#plugin-entries"
@@ -230,11 +246,11 @@
         },
         {
           "id": "plugins[].description",
-          "level": "plugin-entry",
+          "kind": "entry",
           "type": "string",
           "required": false,
           "default": null,
-          "description_ja": "`/plugin` の一覧と詳細に表示される。",
+          "description_ja": "/plugin の一覧と詳細に出る説明。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#plugin-entries"
@@ -242,11 +258,11 @@
         },
         {
           "id": "plugins[].version",
-          "level": "plugin-entry",
+          "kind": "entry",
           "type": "string",
           "required": false,
           "default": null,
-          "description_ja": "プラグインの版。`plugin.json` も `version` を持つと `plugin.json` が優先し、`claude plugin validate` が警告する。",
+          "description_ja": "プラグインのバージョン。plugin.json にも version があると plugin.json が優先され、validate が警告する。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#plugin-entries"
@@ -254,11 +270,11 @@
         },
         {
           "id": "plugins[].category",
-          "level": "plugin-entry",
+          "kind": "entry",
           "type": "string",
           "required": false,
           "default": null,
-          "description_ja": "カタログを整理するための自由形式のカテゴリ。",
+          "description_ja": "カタログ整理用の自由形式のカテゴリ。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#plugin-entries"
@@ -266,7 +282,7 @@
         },
         {
           "id": "plugins[].tags",
-          "level": "plugin-entry",
+          "kind": "entry",
           "type": "array of strings",
           "required": false,
           "default": null,
@@ -278,23 +294,67 @@
         },
         {
           "id": "plugins[].strict",
-          "level": "plugin-entry",
+          "kind": "entry",
           "type": "boolean",
           "required": false,
           "default": true,
-          "description_ja": "`plugin.json` をコンポーネントの決定的な定義元とするか。`plugin.json` があり `false` のとき、エントリがコンポーネントのフィールドを宣言すると衝突して読み込みに失敗する。",
+          "description_ja": "plugin.json がプラグインのコンポーネントの正かどうか。取得したプラグインが plugin.json を持ち、エントリも commands・agents・skills・hooks・outputStyles・themes のいずれかを宣言すると、true なら plugin.json に追記（hooks だけはイベントごとに置き換え）、false なら競合してプラグインが読み込めない。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
-            "anchor": "#plugin-entries"
+            "anchor": "#strict-mode"
           }
         },
         {
           "id": "plugins[].relevance",
-          "level": "plugin-entry",
+          "kind": "entry",
           "type": "object",
           "required": false,
           "default": null,
-          "description_ja": "Claude Code がプラグインを提案する条件（`topic` と `signals`）。",
+          "description_ja": "Claude Code がプラグインを提案するタイミングの信号。topic（任意）と signals を持つ。unknown なフィールドは無視されるが、上限を超える値があるとエントリ全体が無効になる。",
+          "sub_fields": [
+            {
+              "id": "topic",
+              "type": "string",
+              "required": false,
+              "description_ja": "スピナーのヒント「Working with <topic>?」に入る語句。既定はプラグイン名をハイフンで区切って頭文字を大文字にしたもの。最大64文字"
+            },
+            {
+              "id": "signals",
+              "type": "object",
+              "required": false,
+              "description_ja": "関連と見なす条件。信号が1つ以上設定されているときだけ提案する"
+            },
+            {
+              "id": "signals.cwd",
+              "type": "array of strings",
+              "required": false,
+              "description_ja": "作業ディレクトリへの glob。10パターン・各256文字まで。セッション開始時に照合できる唯一の信号"
+            },
+            {
+              "id": "signals.cli",
+              "type": "array of strings",
+              "required": false,
+              "description_ja": "セッション中に Claude が実行したシェルコマンドのコマンド名（完全一致）。10件・各64文字まで"
+            },
+            {
+              "id": "signals.hosts",
+              "type": "array of strings",
+              "required": false,
+              "description_ja": "Bash コマンド中の http(s) URL のホスト名（スキーム・ポート・パス無しの小文字のホスト名、大文字小文字を区別せず完全一致）。20件・各128文字まで"
+            },
+            {
+              "id": "signals.filesRead",
+              "type": "array of strings",
+              "required": false,
+              "description_ja": "Claude が読んだファイルのパスへの glob（スラッシュ正規化・大文字小文字を区別しない）。10パターン・各256文字まで"
+            },
+            {
+              "id": "signals.manifestDeps",
+              "type": "array of objects",
+              "required": false,
+              "description_ja": "Claude が読んだパッケージマニフェストの依存。各要素は { file, pattern }（どちらも正規表現）。10件まで、各値256文字まで"
+            }
+          ],
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#plugin-entries"
@@ -302,11 +362,23 @@
         },
         {
           "id": "plugins[].dependencies",
-          "level": "plugin-entry",
+          "kind": "entry",
           "type": "array",
           "required": false,
           "default": null,
-          "description_ja": "このプラグインが動くために有効でなければならないプラグイン。各要素は `\"name\"`・`\"name@marketplace\"`・オブジェクトのいずれか。",
+          "description_ja": "このプラグインが動くために有効である必要がある他のプラグイン。各要素は \"name\"・\"name@marketplace\"・オブジェクト。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
+            "anchor": "#plugin-entries"
+          }
+        },
+        {
+          "id": "plugins[].engines",
+          "kind": "entry",
+          "type": "object",
+          "required": false,
+          "default": null,
+          "description_ja": "プラグインが動く Claude Code の版を、claude-code キーの semver 範囲で示す。範囲でない値は読み込み時に無視される。古い版は、どれかのエントリにこのキーがあると marketplace.json 全体を拒否する。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#plugin-entries"
@@ -314,11 +386,11 @@
         },
         {
           "id": "plugins[].defaultEnabled",
-          "level": "plugin-entry",
+          "kind": "entry",
           "type": "boolean",
           "required": false,
           "default": true,
-          "description_ja": "利用者が `enabledPlugins` で設定していないときに有効で始まるか。エントリの値が `plugin.json` より優先する。",
+          "description_ja": "利用者が enabledPlugins に設定していないときにプラグインが有効で始まるか。エントリの値が plugin.json より優先する。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#plugin-entries"
@@ -326,11 +398,11 @@
         },
         {
           "id": "plugins[].displayName",
-          "level": "plugin-entry",
+          "kind": "entry",
           "type": "string",
           "required": false,
           "default": null,
-          "description_ja": "UI に表示する人向けの名前。エントリにも `plugin.json` にも無いときは `name` が表示される。",
+          "description_ja": "UI に出す人向けの名前。エントリにも plugin.json にも無ければ name が出る。エントリの値が優先する。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#plugin-entries"
@@ -338,11 +410,11 @@
         },
         {
           "id": "plugins[].metadata",
-          "level": "plugin-entry",
+          "kind": "entry",
           "type": "object",
           "required": false,
           "default": null,
-          "description_ja": "独自のフィールドを入れる自由形式のオブジェクト。Claude Code は読まない。",
+          "description_ja": "独自のフィールド用の自由形式オブジェクト。Claude Code は読まない。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#plugin-entries"
@@ -350,11 +422,11 @@
         },
         {
           "id": "plugins[].headers",
-          "level": "plugin-entry",
+          "kind": "entry",
           "type": "object",
           "required": false,
           "default": null,
-          "description_ja": "このエントリの `archive` をダウンロードするときに送る HTTP ヘッダー。マーケットプレイスのソースの同名のヘッダーを置き換える。",
+          "description_ja": "このエントリの archive をダウンロードするとき送る HTTP ヘッダー。marketplace source の同名ヘッダーを置き換える。archive source にだけ効く。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#plugin-entries"
@@ -362,11 +434,11 @@
         },
         {
           "id": "plugins[].headersHelper",
-          "level": "plugin-entry",
+          "kind": "entry",
           "type": "string",
           "required": false,
           "default": null,
-          "description_ja": "このエントリの archive ダウンロード用のヘッダーを1つの JSON オブジェクトとして出力するコマンド（期限のある認証情報向け）。エントリに `\"strict\": false` も必要。",
+          "description_ja": "期限のある資格情報のために、archive ダウンロードのヘッダーを JSON オブジェクト1つで出力するコマンド。エントリに \"strict\": false が必要。archive source にだけ効く。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#plugin-entries"
@@ -375,65 +447,63 @@
       ]
     },
     "source-types": {
-      "description": "プラグインのエントリの source の種別（kind: plugin、id は plugin:<種別>）と、マーケットプレイスの取得元の種別（kind: marketplace、id は marketplace:<種別>）。同じ名前（url・github・npm）でも両者で意味が違うので分けて持つ。",
+      "description": "marketplace.json の plugin エントリの source に書ける型（kind が plugin。id は plugin:<型>）と、設定や marketplace add が扱う marketplace source の型（kind が marketplace。id は marketplace:<型>）。同じ型名（url・github・npm）が両方にあり意味が違うため、id に kind を前置して区別する。required は公式が必須と明記したフィールドの配列で、明記が無ければ null。policy_only が true の型は、strictKnownMarketplaces・blockedMarketplaces の中でだけ有効。",
       "complete": true,
-      "complete_basis": "公式の Plugin sources 表と Marketplace sources 表がそれぞれ全種別を列挙しており、全部を収めた",
+      "complete_basis": "plugin source は公式の Plugin sources 表の全7行（relative path・github・url・git-subdir・npm・archive・command）、marketplace source は Marketplace sources 表の全10行（url・github・git・npm・file・directory・settings・skills-dir・hostPattern・pathPattern）を収めた。",
       "stated_total": null,
       "items": [
         {
           "id": "plugin:relative-path",
           "kind": "plugin",
-          "type_name": null,
-          "type": "string",
           "fields": [],
           "required": null,
-          "description_ja": "マーケットプレイスの中のディレクトリを、マーケットプレイスのルート（`.claude-plugin/` を含むディレクトリ）から解決する文字列。`./` で始める（`metadata.pluginRoot` の下の素の名前は例外、`\".\"` はルート自身）。`..` を含むと検証に失敗する。マーケットプレイスのソースが `url` のときは解決できず、`settings` では拒否される。",
+          "description_ja": "marketplace 内のディレクトリ。marketplace のルート（.claude-plugin/ を含むディレクトリ）から解決する。./ で始める（metadata.pluginRoot の下の素の名前は例外）。\".\" だけはルート自身。.. を含められない。url 型の marketplace では解決できない。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
-            "anchor": "#plugin-sources"
+            "anchor": "#relative-path-plugin-source"
           }
         },
         {
           "id": "plugin:github",
           "kind": "plugin",
-          "type_name": "github",
-          "type": "object",
           "fields": [
             "repo",
             "ref",
             "sha"
           ],
-          "required": [
-            "repo"
-          ],
-          "description_ja": "`owner/repo` 形式の GitHub リポジトリ。`ref` と `sha` は任意。",
+          "required": {
+            "value": [
+              "repo"
+            ],
+            "source": {
+              "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
+              "anchor": "#invalid-input-on-a-source"
+            }
+          },
+          "description_ja": "GitHub リポジトリ（owner/repo）。ref は分岐かタグ、sha は40文字の小文字のコミット SHA（両方あれば sha をチェックアウトする）。必須は repo。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
-            "anchor": "#plugin-sources"
+            "anchor": "#github-plugin-source"
           }
         },
         {
           "id": "plugin:url",
           "kind": "plugin",
-          "type_name": "url",
-          "type": "object",
           "fields": [
             "url",
             "ref",
             "sha"
           ],
           "required": null,
-          "description_ja": "URL で指定する任意の git リポジトリ（`https://`・`http://`・`file://`・`git@`）。`owner/repo` の省略形は受け付けない。",
+          "description_ja": "任意の git リポジトリを URL（https://・http://・file://・git@）で指す。owner/repo の省略形は受け付けない。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
-            "anchor": "#plugin-sources"
+            "anchor": "#url-plugin-source"
           }
         },
         {
           "id": "plugin:git-subdir",
           "kind": "plugin",
-          "type_name": "git-subdir",
-          "type": "object",
           "fields": [
             "url",
             "path",
@@ -441,78 +511,70 @@
             "sha"
           ],
           "required": null,
-          "description_ja": "git リポジトリの1つのサブディレクトリを sparse checkout で取得する。`url` は完全な git URL か GitHub の `owner/repo`。",
+          "description_ja": "git リポジトリの1つのサブディレクトリをスパースチェックアウトで取得する。url は git URL か GitHub の owner/repo の省略形。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
-            "anchor": "#plugin-sources"
+            "anchor": "#git-subdir-plugin-source"
           }
         },
         {
           "id": "plugin:npm",
           "kind": "plugin",
-          "type_name": "npm",
-          "type": "object",
           "fields": [
             "package",
             "version",
             "registry"
           ],
           "required": null,
-          "description_ja": "npm レジストリのパッケージか tarball のリンク。npm クライアントで取得し、install スクリプトは実行しない。`version` を省くと `latest`。",
+          "description_ja": "npm レジストリのパッケージか tarball のリンク。install スクリプトは実行されず、依存は取得の間は入らない。git アドレス・フォルダ・file: パス・npm: エイリアス・一部ホストの tarball リンクは拒否される。registry は https（利用者自身の既定レジストリを除く）。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
-            "anchor": "#plugin-sources"
+            "anchor": "#npm-plugin-source"
           }
         },
         {
           "id": "plugin:archive",
           "kind": "plugin",
-          "type_name": "archive",
-          "type": "object",
           "fields": [
             "url",
             "sha256"
           ],
           "required": null,
-          "description_ja": "HTTPS の zip アーカイブ。`url` は `https://` で、ループバック・リンクローカル・クラウドメタデータのホストを指せない。`sha256` を設定すると一致しないダウンロードを拒否する。",
+          "description_ja": "HTTPS の zip アーカイブ。url は https:// で、loopback・link-local・クラウドメタデータのホストを指せない。sha256 は64桁の16進で、設定すると一致しないダウンロードを拒否する。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
-            "anchor": "#plugin-sources"
+            "anchor": "#archive-plugin-source"
           }
         },
         {
           "id": "plugin:command",
           "kind": "plugin",
-          "type_name": "command",
-          "type": "object",
           "fields": [
             "command",
             "timeout",
             "mode"
           ],
           "required": null,
-          "description_ja": "利用者のマシンでコマンドを実行し、出力されたディレクトリをプラグインとする。`timeout` は1〜600秒で既定60、`mode` は `copy`（既定）か `link`。",
+          "description_ja": "利用者の機械で Claude Code が実行したコマンドが出力するディレクトリ。command はプラグインディレクトリの絶対パスを1行で出力して終了コード0で終わる（印字可能な ASCII・500文字以内・4つ以上の連続する空白なし）。timeout は1〜600秒（既定60）。mode は copy（既定）か link。Windows では link を使えない。",
+          "mode_values": [
+            "copy",
+            "link"
+          ],
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
-            "anchor": "#plugin-sources"
+            "anchor": "#command-plugin-source"
           }
         },
         {
           "id": "marketplace:url",
           "kind": "marketplace",
-          "type_name": "url",
-          "type": "object",
           "fields": [
             "url",
             "headers",
             "headersHelper"
           ],
           "required": null,
-          "marketplace_add_input": "`git` の形に当たらない `http://` か `https://` の URL",
-          "in_extraKnownMarketplaces": "読み込む",
-          "in_strictKnownMarketplaces": "同じ URL を許可",
-          "in_blockedMarketplaces": "同じ URL を拒否",
-          "description_ja": "`marketplace.json` ファイルへの直接リンク。そのファイルだけを取得するので、相対パスのプラグインソースは使えない。",
+          "description_ja": "marketplace.json への直接のリンク。Claude Code はそのファイルだけをダウンロードするので、プラグインは相対パスの source を使えない。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#marketplace-sources"
@@ -521,8 +583,6 @@
         {
           "id": "marketplace:github",
           "kind": "marketplace",
-          "type_name": "github",
-          "type": "object",
           "fields": [
             "repo",
             "ref",
@@ -530,11 +590,7 @@
             "sparsePaths"
           ],
           "required": null,
-          "marketplace_add_input": "`owner/repo`・`owner/repo@ref`・`owner/repo#ref`",
-          "in_extraKnownMarketplaces": "読み込む",
-          "in_strictKnownMarketplaces": "同じ `repo`・`ref`・`path` を許可。`repo` は `owner/*` も可",
-          "in_blockedMarketplaces": "同じものと、同じリポジトリへの `git` URL を拒否",
-          "description_ja": "GitHub リポジトリ。`path` の既定は `.claude-plugin/marketplace.json`。",
+          "description_ja": "GitHub リポジトリ。marketplace add では owner/repo・owner/repo@ref・owner/repo#ref の形。path の既定は .claude-plugin/marketplace.json。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#marketplace-sources"
@@ -543,8 +599,6 @@
         {
           "id": "marketplace:git",
           "kind": "marketplace",
-          "type_name": "git",
-          "type": "object",
           "fields": [
             "url",
             "ref",
@@ -552,11 +606,7 @@
             "sparsePaths"
           ],
           "required": null,
-          "marketplace_add_input": "`user@host:path` の URL、または `.git` で終わる・`/_git/` を含む・github.com か gitlab.com のリポジトリを指す `http(s)://` の URL。`#ref` で ref を固定",
-          "in_extraKnownMarketplaces": "読み込む",
-          "in_strictKnownMarketplaces": "同じ URL・`ref`・`path` を許可",
-          "in_blockedMarketplaces": "同じものと、同じ github.com リポジトリの別表記を拒否",
-          "description_ja": "クローンする git リポジトリ。マーケットプレイスのソースにだけある種別。",
+          "description_ja": "git リポジトリ。marketplace add では user@host:path、.git で終わる／/_git/ を含む／github.com か gitlab.com のリポジトリを指す http(s) URL の形。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#marketplace-sources"
@@ -565,17 +615,11 @@
         {
           "id": "marketplace:npm",
           "kind": "marketplace",
-          "type_name": "npm",
-          "type": "object",
           "fields": [
             "package"
           ],
           "required": null,
-          "marketplace_add_input": null,
-          "in_extraKnownMarketplaces": "読み込みに失敗する（`NPM marketplace sources not yet implemented`）",
-          "in_strictKnownMarketplaces": "解釈されるが何にも一致しない",
-          "in_blockedMarketplaces": "解釈されるが何にも一致しない",
-          "description_ja": "npm パッケージ。マーケットプレイスのソースとしては登録できない。",
+          "description_ja": "marketplace としては生成されず、extraKnownMarketplaces に書くと読み込みに失敗する。strictKnownMarketplaces・blockedMarketplaces では解析されるが何にも一致しない。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#marketplace-sources"
@@ -584,17 +628,11 @@
         {
           "id": "marketplace:file",
           "kind": "marketplace",
-          "type_name": "file",
-          "type": "object",
           "fields": [
             "path"
           ],
           "required": null,
-          "marketplace_add_input": "`.json` ファイルへのパス",
-          "in_extraKnownMarketplaces": "読み込む",
-          "in_strictKnownMarketplaces": "同じパスを許可",
-          "in_blockedMarketplaces": "同じパスを拒否",
-          "description_ja": "マーケットプレイスのファイルそのもの。2階層上のディレクトリをマーケットプレイスのルートとみなす。",
+          "description_ja": ".json ファイルのパス。その場で読み、2つ上のディレクトリを marketplace のルートとする。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#marketplace-sources"
@@ -603,17 +641,11 @@
         {
           "id": "marketplace:directory",
           "kind": "marketplace",
-          "type_name": "directory",
-          "type": "object",
           "fields": [
             "path"
           ],
           "required": null,
-          "marketplace_add_input": "ディレクトリへのパス",
-          "in_extraKnownMarketplaces": "読み込む",
-          "in_strictKnownMarketplaces": "同じパスを許可",
-          "in_blockedMarketplaces": "同じパスを拒否",
-          "description_ja": "`.claude-plugin/marketplace.json` を含むマーケットプレイスのルート。",
+          "description_ja": "ディレクトリのパス。その場で読む。path は .claude-plugin/marketplace.json を含むディレクトリ。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#marketplace-sources"
@@ -622,19 +654,13 @@
         {
           "id": "marketplace:settings",
           "kind": "marketplace",
-          "type_name": "settings",
-          "type": "object",
           "fields": [
             "name",
             "plugins",
             "owner"
           ],
           "required": null,
-          "marketplace_add_input": null,
-          "in_extraKnownMarketplaces": "読み込む",
-          "in_strictKnownMarketplaces": "同じ `name` で `plugins` が同一のエントリを許可",
-          "in_blockedMarketplaces": "同じ `name` を拒否",
-          "description_ja": "settings に書くインラインのカタログ。`name` は `extraKnownMarketplaces` のキーと等しく、各プラグインの `source` はオブジェクトの種別で書く（相対パスは不可）。",
+          "description_ja": "settings の中にカタログを直接書く。name は extraKnownMarketplaces のキーと一致させ、予約名は使えない。plugins の各要素は object 型の source を書く（相対パスは解決先が無い）。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#marketplace-sources"
@@ -643,15 +669,10 @@
         {
           "id": "marketplace:skills-dir",
           "kind": "marketplace",
-          "type_name": "skills-dir",
-          "type": "object",
           "fields": [],
           "required": null,
-          "marketplace_add_input": null,
-          "in_extraKnownMarketplaces": "読み込みに失敗する（`Unsupported marketplace source type`）",
-          "in_strictKnownMarketplaces": "許可リストがあっても skills ディレクトリのプラグインを読み込み続ける",
-          "in_blockedMarketplaces": "skills ディレクトリのプラグインを止める",
-          "description_ja": "ソースではなく、ポリシーの一覧でだけ有効な値。",
+          "description_ja": "source ではなく、strictKnownMarketplaces・blockedMarketplaces でだけ有効な値。strictKnownMarketplaces を設定して {\"source\": \"skills-dir\"} を含めないと、skills-directory プラグインが読み込まれなくなる。",
+          "policy_only": true,
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#marketplace-sources"
@@ -660,17 +681,12 @@
         {
           "id": "marketplace:hostPattern",
           "kind": "marketplace",
-          "type_name": "hostPattern",
-          "type": "object",
           "fields": [
             "hostPattern"
           ],
           "required": null,
-          "marketplace_add_input": null,
-          "in_extraKnownMarketplaces": "読み込みに失敗する（`Unsupported marketplace source type`）",
-          "in_strictKnownMarketplaces": "ホストが一致する `github`・`git`・`url` のソースを許可",
-          "in_blockedMarketplaces": "それらのソースを拒否",
-          "description_ja": "ソースのホストに当てる正規表現。ポリシーの一覧でだけ有効。",
+          "description_ja": "strictKnownMarketplaces・blockedMarketplaces でだけ有効。github・git・url の source のホストに対する正規表現。",
+          "policy_only": true,
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#marketplace-sources"
@@ -679,17 +695,12 @@
         {
           "id": "marketplace:pathPattern",
           "kind": "marketplace",
-          "type_name": "pathPattern",
-          "type": "object",
           "fields": [
             "pathPattern"
           ],
           "required": null,
-          "marketplace_add_input": null,
-          "in_extraKnownMarketplaces": "読み込みに失敗する（`Unsupported marketplace source type`）",
-          "in_strictKnownMarketplaces": "`path` が一致する `file`・`directory` のソースを許可",
-          "in_blockedMarketplaces": "それらのソースを拒否",
-          "description_ja": "ソースのパスに当てる正規表現。ポリシーの一覧でだけ有効。",
+          "description_ja": "strictKnownMarketplaces・blockedMarketplaces でだけ有効。file・directory の source の path に対する正規表現。",
+          "policy_only": true,
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/marketplace-reference.md",
             "anchor": "#marketplace-sources"

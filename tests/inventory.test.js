@@ -96,13 +96,14 @@ test('inventory: カスタマイズを機能別に並べ、配置パスに当た
   assert.equal(byPath.get('.claude/agents/a.md').feature, 'subagents');
   assert.deepEqual(byPath.get('.claude/agents/a.md').frontmatter.name, 'a');
   assert.equal(byPath.get('.claude/skills/real/SKILL.md').feature, 'skills');
+  // Skill の補助ファイルは paths:files の `<name>/*` に当たるので、分類外でなく skills に数える。
+  assert.equal(byPath.get('.claude/skills/real/ref.md').pattern, 'project:.claude/skills/<name>/*');
   assert.deepEqual(byPath.get('.claude/settings.json').json_keys, ['hooks']);
   assert.equal(byPath.has('docs/exists.md'), false);
   assert.deepEqual(inv.unclassified.map((u) => [u.path, u.feature_hint]).sort(), [
     ['.claude/hooks/x.sh', 'hooks'],
-    ['.claude/skills/real/ref.md', 'skills'],
   ]);
-  assert.deepEqual(inv.summary.unclassified_by_hint, { hooks: 1, skills: 1 });
+  assert.deepEqual(inv.summary.unclassified_by_hint, { hooks: 1 });
   assert.equal(inv.summary.items, inv.items.length);
 });
 

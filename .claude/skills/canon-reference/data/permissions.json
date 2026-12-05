@@ -1,51 +1,54 @@
 {
   "id": "permissions",
-  "description": "permission 規則の書式、permission モード、サンドボックスの設定キーの一覧。",
+  "description": "permission ルールの書式・permission mode・sandbox の設定キーの一覧",
   "collections": {
     "rule-syntax": {
-      "description": "permission 規則（Tool または Tool(specifier)）の書式をツールごとにまとめたもの。applies_to はその書式が効くツール、rule_lists は書ける規則の種類（allow・ask・deny）。tools:tools の rule_format がこの id を指す。",
+      "description": "permission ルールの書式 `Tool` または `Tool(specifier)` を、ツールごとに整理した一覧。各要素は、そのツールで使える specifier の形（`specifier_forms`）と、その形を書ける規則の種類（`rule_types`）を持つ。`mcp__<server>__<tool>`（MCP）・`tool-name-glob`（ツール名の glob）・`any-builtin-tool`（パラメータ形）は、1つのツールではなく書式の種類を表す要素。評価順は deny、ask、allow の順で、最初に一致したものが結果を決める。",
       "complete": false,
-      "complete_basis": "公式が全件を列挙していない。tools-reference の書式表と permissions の各節から集めたが、artifacts ページにだけ書式がある Artifact の規則は収めていない",
+      "complete_basis": "公式が全ツールのルール書式を1か所に列挙していない。permissions.md のツール別の節と tools-reference.md の「Rule format」の表にあるツールを収めた。ここに無いツールは裸のツール名（`Tool`）で一致する",
       "stated_total": null,
       "items": [
         {
           "id": "Bash",
-          "applies_to": [
-            "Bash",
-            "Monitor"
-          ],
-          "rule_lists": [
-            "allow",
-            "ask",
-            "deny"
-          ],
+          "description_ja": "コマンド文字列にワイルドカードを使えるルール。複合コマンド（`&&`・`||`・`;`・`|`・`|&`・`&`・改行）は各部分が許可されて初めて承認なしで動く。deny・ask はどの部分が一致しても適用される。固定のラッパー（`timeout`・`time`・`nice`・`nohup`・`stdbuf`・`command`・`builtin`・`noglob`・フラグなしの `xargs`）と既知の安全な環境変数の代入は照合の前に外される。ルールは書かれたコマンド文字列に対するもので、別の形（絶対パス・`sh -c`・`git -C . push` など）は止めない。",
           "specifier_forms": [
             {
-              "form": "Bash",
-              "meaning_ja": "全コマンドに一致。deny ではツールをコンテキストから取り除く"
+              "form": "Bash または Bash(*)",
+              "meaning_ja": "すべての Bash コマンドに一致する。deny に書くとツールが Claude のコンテキストから外れる。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
             },
             {
-              "form": "Bash(*)",
-              "meaning_ja": "Bash と同じ（全コマンド）"
+              "form": "Bash(<command>)",
+              "meaning_ja": "`*` を含まないとコマンド全体の完全一致（例: `Bash(npm run build)`）。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
             },
             {
-              "form": "Bash(npm run build)",
-              "meaning_ja": "* を含まない形は1つのコマンドに完全一致"
+              "form": "Bash(<prefix> *)",
+              "meaning_ja": "`*` は空白を含む任意の文字列に一致する。末尾が「空白 + `*`」で `*` がそれだけなら、引数なしのコマンドにも一致する（`Bash(ls *)` は `ls` に一致し `lsof` には一致しない）。`*` はサブコマンドの後ろに置く。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
             },
             {
-              "form": "Bash(npm run *)",
-              "meaning_ja": "* は空白を含む任意の文字列。末尾の「空白 + *」は引数なしの素のコマンドにも一致する（その * が唯一のワイルドカードのとき）"
-            },
-            {
-              "form": "Bash(ls*)",
-              "meaning_ja": "* の前に空白が無いと語の途中にも一致する（lsof にも一致）"
-            },
-            {
-              "form": "Bash(ls:*)",
-              "meaning_ja": "末尾の :* は末尾の「空白 + *」と同じ。末尾以外の : は文字そのもの"
+              "form": "Bash(<prefix>:*)",
+              "meaning_ja": "末尾のワイルドカードの等価な書き方（`Bash(ls:*)` は `Bash(ls *)` と同じ）。末尾以外の `:*` は文字どおりのコロンとして扱われる。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
             }
           ],
-          "notes_ja": "複合コマンド（&&・||・;・|・|&・&・改行）は分割し、allow はすべての部分コマンドに一致する必要がある。deny・ask はどれか1つの部分コマンドに一致すれば効く。timeout・time・nice・nohup・stdbuf・command・builtin・noglob・フラグ無しの xargs は照合前に取り除く。絶対パスでの起動や sh -c の中身には一致しないので、セキュリティ境界ではない。",
           "source": {
             "url": "https://code.claude.com/docs/en/permissions.md",
             "anchor": "#bash"
@@ -53,29 +56,27 @@
         },
         {
           "id": "PowerShell",
-          "applies_to": [
-            "PowerShell"
-          ],
-          "rule_lists": [
-            "allow",
-            "ask",
-            "deny"
-          ],
+          "description_ja": "Bash と同じ形のルール。裸の `PowerShell` または `PowerShell(*)` が全コマンドに一致する。一般的なエイリアスは照合の前に cmdlet 名へ正規化され（`Get-ChildItem` のルールは `gci`・`ls`・`dir` にも一致）、照合は大文字小文字を区別しない。AST を解析し、複合コマンドの各部分を個別に調べる。",
           "specifier_forms": [
             {
-              "form": "PowerShell",
-              "meaning_ja": "全コマンドに一致（PowerShell(*) も同じ）"
+              "form": "PowerShell または PowerShell(*)",
+              "meaning_ja": "すべての PowerShell コマンドに一致する。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
             },
             {
-              "form": "PowerShell(Get-ChildItem *)",
-              "meaning_ja": "Bash と同じ形。cmdlet 名の規則はその一般的なエイリアス（gci・ls・dir）にも一致し、大文字小文字を区別しない"
-            },
-            {
-              "form": "PowerShell(Get-ChildItem:*)",
-              "meaning_ja": "末尾の :* は末尾の「空白 + *」と同じ"
+              "form": "PowerShell(<cmdlet-or-command> *)",
+              "meaning_ja": "Bash と同じワイルドカード（例: `PowerShell(Get-ChildItem *)`、`PowerShell(Remove-Item *)`）。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
             }
           ],
-          "notes_ja": "AST を解析し、|・;・（PowerShell 7 以上の）&&・|| で分けた各部分コマンドに規則が一致する必要がある。",
           "source": {
             "url": "https://code.claude.com/docs/en/permissions.md",
             "anchor": "#powershell"
@@ -83,40 +84,71 @@
         },
         {
           "id": "Read",
-          "applies_to": [
-            "Read",
-            "Grep",
-            "Glob",
-            "LSP"
-          ],
-          "rule_lists": [
-            "allow",
-            "ask",
-            "deny"
-          ],
+          "description_ja": "ファイルの読み取りのルール。gitignore の書式のパスを使う。`Read` の deny は Grep・Glob など読み取り系の組込みツール、`@file` の言及、IDE が共有する選択範囲にも best-effort で適用され、同じパスへの Edit・Write もブロックする。Read ルールは Grep・Glob・LSP にも適用される。",
           "specifier_forms": [
             {
-              "form": "Read(//path)",
-              "meaning_ja": "ファイルシステムのルートからの絶対パス"
+              "form": "<tool>",
+              "meaning_ja": "ツール名だけ。そのツールのすべての使用に一致する。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
             },
             {
-              "form": "Read(~/path)",
-              "meaning_ja": "ホームディレクトリからのパス"
+              "form": "<tool>(//<abs-path>)",
+              "meaning_ja": "ファイルシステムのルートからの絶対パス（例: `Read(//Users/alice/secrets/**)`）。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
             },
             {
-              "form": "Read(/path)",
-              "meaning_ja": "設定ファイルの出どころに対する相対（project・local 設定では主作業ディレクトリ、user 設定では ~/.claude）。絶対パスではない"
+              "form": "<tool>(~/<path>)",
+              "meaning_ja": "ホームディレクトリからのパス。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
             },
             {
-              "form": "Read(path) / Read(./path)",
-              "meaning_ja": "現在のディレクトリからの相対。ディレクトリ1段のパターン（src/**）は allow では直下だけ、deny・ask では任意の深さに一致"
+              "form": "<tool>(/<path>)",
+              "meaning_ja": "設定ファイルの出どころを基準にしたパス（プロジェクト設定なら主作業ディレクトリ、ユーザー設定なら `~/.claude`）。絶対パスではない。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
             },
             {
-              "form": "Read(!path)",
-              "meaning_ja": "deny・ask だけ。同じ出どころで前に並ぶ path・./path 形式の規則から除外する gitignore の否定"
+              "form": "<tool>(<path>) または <tool>(./<path>)",
+              "meaning_ja": "カレントディレクトリからの相対パス。gitignore の書式で、ファイル名だけ書くと任意の深さに一致する。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
+            },
+            {
+              "form": "<tool>(**/<name>/**)",
+              "meaning_ja": "`**` はディレクトリをまたぐ。`src/**` は allow では `<cwd>/src` だけ、deny・ask では任意の深さの `src` に一致する。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
+            },
+            {
+              "form": "<tool>(!<pattern>)",
+              "meaning_ja": "gitignore の否定。同じ設定ファイルの deny（または ask）リストで先に書いた `path`・`./path` のルールから、一致するパスを除く。先頭に置いても何も除かない。",
+              "rule_types": [
+                "ask",
+                "deny"
+              ]
             }
           ],
-          "notes_ja": "gitignore のパターン構文（* は1セグメント内、** はディレクトリをまたぐ）。Read の deny 規則は同じパスの Edit・Write も止める（NotebookEdit は止めない）。Glob(path) と書いても参照されないので Read(path) で書く。",
           "source": {
             "url": "https://code.claude.com/docs/en/permissions.md",
             "anchor": "#read-and-edit"
@@ -124,57 +156,267 @@
         },
         {
           "id": "Edit",
-          "applies_to": [
-            "Edit",
-            "Write",
-            "NotebookEdit"
-          ],
-          "rule_lists": [
-            "allow",
-            "ask",
-            "deny"
-          ],
+          "description_ja": "ファイル編集のルール。パスの書式は Read と同じ。`Edit` ルールはファイルを編集するすべての組込みツール（Write・NotebookEdit・旧 MultiEdit）に適用され、allow は同じパスの読み取りも許可する。",
           "specifier_forms": [
             {
-              "form": "Edit(//path) / Edit(~/path) / Edit(/path) / Edit(path)",
-              "meaning_ja": "Read と同じ4種のアンカーと gitignore パターン"
+              "form": "<tool>",
+              "meaning_ja": "ツール名だけ。そのツールのすべての使用に一致する。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
+            },
+            {
+              "form": "<tool>(//<abs-path>)",
+              "meaning_ja": "ファイルシステムのルートからの絶対パス（例: `Read(//Users/alice/secrets/**)`）。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
+            },
+            {
+              "form": "<tool>(~/<path>)",
+              "meaning_ja": "ホームディレクトリからのパス。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
+            },
+            {
+              "form": "<tool>(/<path>)",
+              "meaning_ja": "設定ファイルの出どころを基準にしたパス（プロジェクト設定なら主作業ディレクトリ、ユーザー設定なら `~/.claude`）。絶対パスではない。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
+            },
+            {
+              "form": "<tool>(<path>) または <tool>(./<path>)",
+              "meaning_ja": "カレントディレクトリからの相対パス。gitignore の書式で、ファイル名だけ書くと任意の深さに一致する。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
+            },
+            {
+              "form": "<tool>(**/<name>/**)",
+              "meaning_ja": "`**` はディレクトリをまたぐ。`src/**` は allow では `<cwd>/src` だけ、deny・ask では任意の深さの `src` に一致する。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
+            },
+            {
+              "form": "<tool>(!<pattern>)",
+              "meaning_ja": "gitignore の否定。同じ設定ファイルの deny（または ask）リストで先に書いた `path`・`./path` のルールから、一致するパスを除く。先頭に置いても何も除かない。",
+              "rule_types": [
+                "ask",
+                "deny"
+              ]
             }
           ],
-          "notes_ja": "ファイルを編集する全組み込みツールに効く。Write(path)・NotebookEdit(path)・MultiEdit(path) と書いても参照されないので Edit(path) で書く。",
           "source": {
             "url": "https://code.claude.com/docs/en/permissions.md",
             "anchor": "#read-and-edit"
           }
         },
         {
+          "id": "Write",
+          "description_ja": "パス付きの `Write(path)` ルールは受け付けられるが、書き込みの照合には使われない。パスで絞るときは `Edit(path)` を書く。パスなしの `Write` は Write ツールのすべての使用に一致する。",
+          "specifier_forms": [
+            {
+              "form": "Write",
+              "meaning_ja": "Write ツールのすべての使用に一致する。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
+            },
+            {
+              "form": "Write(<path>)",
+              "meaning_ja": "一致しない（`Edit(<path>)` で書く）。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
+            }
+          ],
+          "source": {
+            "url": "https://code.claude.com/docs/en/permissions.md",
+            "anchor": "#read-and-edit"
+          }
+        },
+        {
+          "id": "NotebookEdit",
+          "description_ja": "パス付きのルールは照合に使われず、パスで絞るときは `Edit(path)` を書く。`Read` の deny は NotebookEdit を覆わないので、変更させないパスには `Edit` の deny を足す。",
+          "specifier_forms": [
+            {
+              "form": "NotebookEdit",
+              "meaning_ja": "NotebookEdit ツールのすべての使用に一致する。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
+            },
+            {
+              "form": "NotebookEdit(<path>)",
+              "meaning_ja": "一致しない（`Edit(<path>)` で書く）。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
+            }
+          ],
+          "source": {
+            "url": "https://code.claude.com/docs/en/permissions.md",
+            "anchor": "#read-and-edit"
+          }
+        },
+        {
+          "id": "Glob",
+          "description_ja": "パス付きのルールは照合に使われず、`Read(path)` で書く。ask の `Read(path)` は Glob・Grep が一致するパスを対象にしたときに確認を出す。",
+          "specifier_forms": [
+            {
+              "form": "Glob",
+              "meaning_ja": "Glob ツールのすべての使用に一致する。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
+            },
+            {
+              "form": "Glob(<path>)",
+              "meaning_ja": "一致しない（`Read(<path>)` で書く）。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
+            }
+          ],
+          "source": {
+            "url": "https://code.claude.com/docs/en/permissions.md",
+            "anchor": "#read-and-edit"
+          }
+        },
+        {
+          "id": "Grep",
+          "description_ja": "パス付きのルールは照合に使われず、`Read(path)` で書く。`Grep(docs/**)` の deny は `docs` の検索を止めない。",
+          "specifier_forms": [
+            {
+              "form": "Grep",
+              "meaning_ja": "Grep ツールのすべての使用に一致する。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
+            },
+            {
+              "form": "Grep(<path>)",
+              "meaning_ja": "一致しない（`Read(<path>)` で書く）。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
+            }
+          ],
+          "source": {
+            "url": "https://code.claude.com/docs/en/permissions.md",
+            "anchor": "#read-and-edit"
+          }
+        },
+        {
+          "id": "LSP",
+          "description_ja": "ツール一覧の表の「Rule format」は、LSP に Read と同じパスのルールを当てると示す。",
+          "specifier_forms": [
+            {
+              "form": "Read(<path>)",
+              "meaning_ja": "Read のパスのルールが LSP にも適用される。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
+            }
+          ],
+          "source": {
+            "url": "https://code.claude.com/docs/en/tools-reference.md",
+            "anchor": "#configure-tools-with-permission-rules-and-hooks"
+          }
+        },
+        {
+          "id": "Monitor",
+          "description_ja": "Monitor は Bash と同じ権限ルールでコマンドを調べるので、Bash に書いた allow・deny パターンが適用される。",
+          "specifier_forms": [
+            {
+              "form": "Bash(<command pattern>)",
+              "meaning_ja": "Bash のコマンドパターンが Monitor にも適用される。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
+            }
+          ],
+          "source": {
+            "url": "https://code.claude.com/docs/en/tools-reference.md",
+            "anchor": "#configure-tools-with-permission-rules-and-hooks"
+          }
+        },
+        {
           "id": "WebFetch",
-          "applies_to": [
-            "WebFetch"
-          ],
-          "rule_lists": [
-            "allow",
-            "ask",
-            "deny"
-          ],
+          "description_ja": "`domain:` を前置きしたホスト名のルール。照合は大文字小文字を区別せず、末尾の `.` は無視される。裸の `WebFetch` と `WebFetch(domain:*)` は全 URL に一致するが適用のされ方が違い、`domain:` 形だけがサンドボックスの許可・拒否ドメインにも反映される。",
           "specifier_forms": [
             {
               "form": "WebFetch",
-              "meaning_ja": "全取得に一致。deny ではツールを取り除く。サンドボックスの許可ドメインは変えない"
+              "meaning_ja": "すべての取得。allow なら確認なしで取得し、deny ならツールを外す。サンドボックスのドメインは変えない。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
             },
             {
-              "form": "WebFetch(domain:example.com)",
-              "meaning_ja": "ホスト名に一致（大文字小文字を区別しない）"
+              "form": "WebFetch(domain:<host>)",
+              "meaning_ja": "そのホスト名だけに一致する（サブドメインは含まない）。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
             },
             {
-              "form": "WebFetch(domain:*.example.com)",
-              "meaning_ja": "任意の深さのサブドメインに一致し、example.com 自身には一致しない"
+              "form": "WebFetch(domain:*.<host>)",
+              "meaning_ja": "任意の深さのサブドメインに一致し、`<host>` 自身には一致しない。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
             },
             {
               "form": "WebFetch(domain:*)",
-              "meaning_ja": "全ドメインに一致し、サンドボックスの許可・拒否ドメインにも加わる"
+              "meaning_ja": "すべてのドメイン。deny ならツールを残して各取得を拒否し、サンドボックスのコマンドも到達できなくなる。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
             }
           ],
-          "notes_ja": "先頭の *. と単独の * 以外の位置の * はドット間の文字列にだけ一致する。domain: 形式の allow・deny 規則はサンドボックスの許可・拒否ドメインに統合される。",
           "source": {
             "url": "https://code.claude.com/docs/en/permissions.md",
             "anchor": "#webfetch"
@@ -182,21 +424,18 @@
         },
         {
           "id": "WebSearch",
-          "applies_to": [
-            "WebSearch"
-          ],
-          "rule_lists": [
-            "allow",
-            "ask",
-            "deny"
-          ],
+          "description_ja": "specifier を持たない。ツール全体を allow または deny する。",
           "specifier_forms": [
             {
               "form": "WebSearch",
-              "meaning_ja": "specifier を取らない。ツール全体を許可または拒否する"
+              "meaning_ja": "WebSearch のすべての使用。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
             }
           ],
-          "notes_ja": null,
           "source": {
             "url": "https://code.claude.com/docs/en/tools-reference.md",
             "anchor": "#configure-tools-with-permission-rules-and-hooks"
@@ -204,21 +443,27 @@
         },
         {
           "id": "Agent",
-          "applies_to": [
-            "Agent"
-          ],
-          "rule_lists": [
-            "allow",
-            "ask",
-            "deny"
-          ],
+          "description_ja": "Agent ツールが起動できる subagent を subagent の名前で制御する。旧称 `Task(...)` もエイリアスとして使える。",
           "specifier_forms": [
             {
-              "form": "Agent(Explore)",
-              "meaning_ja": "サブエージェントの種類名に一致（組み込み・カスタムとも）"
+              "form": "Agent",
+              "meaning_ja": "Agent ツールのすべての使用。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
+            },
+            {
+              "form": "Agent(<name>)",
+              "meaning_ja": "名前の subagent（`Agent(Explore)`・`Agent(Plan)`・`Agent(my-custom-agent)`）。deny に書くとその subagent を起動できなくなる。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
             }
           ],
-          "notes_ja": "特定のサブエージェントを無効にするには deny に書くか --disallowedTools に渡す。",
           "source": {
             "url": "https://code.claude.com/docs/en/permissions.md",
             "anchor": "#agent-subagents"
@@ -226,130 +471,150 @@
         },
         {
           "id": "Skill",
-          "applies_to": [
-            "Skill"
-          ],
-          "rule_lists": [
-            "allow",
-            "ask",
-            "deny"
-          ],
+          "description_ja": "Skill ツールが起動できる skill を名前で制御する。完全一致と、任意の引数に前方一致する形がある。",
           "specifier_forms": [
             {
-              "form": "Skill(deploy *)",
-              "meaning_ja": "skill の名前に一致"
-            }
-          ],
-          "notes_ja": "パラメーターで照合する形は permissions:rule-syntax/Tool(param:value) を参照。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/tools-reference.md",
-            "anchor": "#configure-tools-with-permission-rules-and-hooks"
-          }
-        },
-        {
-          "id": "mcp__<server>__<tool>",
-          "applies_to": [
-            "MCP のツール"
-          ],
-          "rule_lists": [
-            "allow",
-            "ask",
-            "deny"
-          ],
-          "specifier_forms": [
-            {
-              "form": "mcp__puppeteer",
-              "meaning_ja": "そのサーバーの全ツールに一致"
+              "form": "Skill",
+              "meaning_ja": "deny に書くと skill を無効にする。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
             },
             {
-              "form": "mcp__puppeteer__*",
-              "meaning_ja": "そのサーバーの全ツールに一致（ワイルドカード）"
+              "form": "Skill(<name>)",
+              "meaning_ja": "skill 名の完全一致。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
             },
             {
-              "form": "mcp__puppeteer__puppeteer_navigate",
-              "meaning_ja": "そのサーバーの特定のツールに一致"
+              "form": "Skill(<name> *)",
+              "meaning_ja": "skill 名の前方一致（任意の引数）。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
+            },
+            {
+              "form": "Skill(skill:<name>)",
+              "meaning_ja": "パラメータ形。skill をどの名前（エイリアス・表示名を含む）で呼んでも一致する deny ルール。",
+              "rule_types": [
+                "ask",
+                "deny"
+              ]
             }
           ],
-          "notes_ja": "サーバー名は Claude Code に設定した名前。allow のツール名グロブは mcp__<server>__ の後ろにだけ書け、サーバー名にグロブは書けない。設定ファイルでは括弧付きの mcp__ 規則は読み飛ばされる。",
           "source": {
-            "url": "https://code.claude.com/docs/en/permissions.md",
-            "anchor": "#mcp"
+            "url": "https://code.claude.com/docs/en/skills.md",
+            "anchor": "#restrict-claude’s-skill-access"
           }
         },
         {
           "id": "Cd",
-          "applies_to": [
-            "/cd コマンド"
-          ],
-          "rule_lists": [
-            "allow",
-            "deny"
-          ],
+          "description_ja": "`/cd` コマンドが移れるディレクトリを制御する。モデルが呼べるツールではなく、ユーザーが `/cd` を実行したときだけルールが適用される。allow を1つでも置くと許可リスト方式になる。",
           "specifier_forms": [
             {
               "form": "Cd",
-              "meaning_ja": "deny で /cd を無効にする"
+              "meaning_ja": "deny に書くと `/cd` を無効にする。",
+              "rule_types": [
+                "deny"
+              ]
             },
             {
-              "form": "Cd(~/code/*)",
-              "meaning_ja": "ディレクトリのパス全体に対して照合。* は1セグメント、** はセグメントをまたぎ、末尾の /** は名前のルート自体にも一致"
+              "form": "Cd(<path-pattern>)",
+              "meaning_ja": "パターンは `//`・`~/`・`/` の起点を Read・Edit と共有するが、gitignore ではなくディレクトリパス全体に対する照合で、`*` は1セグメント、`**` はセグメントをまたぐ。deny は対象のあらゆる綴り（シンボリックリンクの各段を含む）を調べる。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
             }
           ],
-          "notes_ja": "モデルが呼べるツールではなく、ユーザーが実行する /cd にだけ効く。Cd の allow 規則が1つでもあると /cd は allowlist モードになる。",
           "source": {
             "url": "https://code.claude.com/docs/en/permissions.md",
             "anchor": "#cd"
           }
         },
         {
-          "id": "*",
-          "applies_to": [
-            "ツール名の位置"
-          ],
-          "rule_lists": [
-            "ask",
-            "deny"
-          ],
+          "id": "mcp__<server>__<tool>",
+          "description_ja": "MCP ツールのルール。`<server>` はサーバー名がツール名に現れる形で書き、`.` や空白などは `_` になる。プラグイン提供のサーバーは `plugin_<plugin>_<server>` の形。allow ルールに specifier（括弧）を付けると何にも一致しない。設定ファイルは括弧付きの `mcp__` ルールを読み飛ばす。",
           "specifier_forms": [
             {
-              "form": "*",
-              "meaning_ja": "全ツールに一致"
+              "form": "mcp__<server>",
+              "meaning_ja": "そのサーバーのすべてのツール。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
             },
             {
-              "form": "mcp__*",
-              "meaning_ja": "全サーバーの全 MCP ツールに一致"
+              "form": "mcp__<server>__*",
+              "meaning_ja": "そのサーバーのすべてのツール（ワイルドカード形）。サーバー名に `__` を含む、または `_` で終わるときはこの形で全名を書く。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
+            },
+            {
+              "form": "mcp__<server>__<tool>",
+              "meaning_ja": "そのサーバーの1つのツール。",
+              "rule_types": [
+                "allow",
+                "ask",
+                "deny"
+              ]
             }
           ],
-          "notes_ja": "deny・ask ではツール名の位置にグロブを書ける（ツール名全体に一致する必要がある）。allow で mcp__<server>__ の接頭辞を持たないグロブ（*・B*・mcp__*）は警告つきで読み飛ばされ、何も自動承認しない。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/permissions.md",
+            "anchor": "#mcp"
+          }
+        },
+        {
+          "id": "tool-name-glob",
+          "description_ja": "ツール名の位置の glob。deny・ask ではツール名全体に一致する glob（`*`・`mcp__*`）を使える。allow は先頭が `mcp__<server>__` のリテラルで、サーバー部分に glob を含まない形（`mcp__puppeteer__*`・`mcp__github__get_*`）だけを受け付ける。`*`・`B*`・`mcp__*` のような固定されていない allow glob は読み飛ばされる。",
+          "specifier_forms": [
+            {
+              "form": "\"*\" または \"mcp__*\"",
+              "meaning_ja": "deny・ask のツール名 glob。裸のツール名と同じく、一致したツールは Claude のコンテキストから外れる。",
+              "rule_types": [
+                "ask",
+                "deny"
+              ]
+            },
+            {
+              "form": "mcp__<server>__<glob>",
+              "meaning_ja": "allow で使えるツール名 glob（サーバー名はリテラル）。",
+              "rule_types": [
+                "allow"
+              ]
+            }
+          ],
           "source": {
             "url": "https://code.claude.com/docs/en/permissions.md",
             "anchor": "#tool-name-wildcards"
           }
         },
         {
-          "id": "Tool(param:value)",
-          "applies_to": [
-            "組み込みツール全般"
-          ],
-          "rule_lists": [
-            "ask",
-            "deny"
-          ],
+          "id": "any-builtin-tool",
+          "description_ja": "deny と ask のルールは、任意の組込みツールの最上位のスカラー入力パラメータに `Tool(param:value)` で一致できる。値は `*` をワイルドカードにでき、モデルが省いたパラメータには一致しない。入力の主な内容フィールド（Bash・PowerShell の `command`、Read・Edit・Write の `file_path`、Grep・Glob の `path`、NotebookEdit の `notebook_path`、WebFetch の `url`）には使えず、無視されて起動時に警告が出る。MCP ツールのパラメータで絞るには `--disallowedTools` に deny ルールを渡す。",
           "specifier_forms": [
             {
-              "form": "Agent(model:opus)",
-              "meaning_ja": "トップレベルの入力パラメーターがその値と完全一致する呼び出しに一致"
-            },
-            {
-              "form": "Agent(isolation:*)",
-              "meaning_ja": "値の * は任意の文字列。パラメーターが省略された呼び出しには一致しない"
-            },
-            {
-              "form": "Bash(run_in_background:true)",
-              "meaning_ja": "スカラーのパラメーターならどれでも使える"
+              "form": "<Tool>(<param>:<value>)",
+              "meaning_ja": "パラメータ名は入力の直接のフィールド。1ルールに1パラメータ。値は正規化前の入力そのものと比べる（例: `Agent(model:opus)`・`Agent(isolation:worktree)`・`Bash(run_in_background:true)`・`Bash(dangerouslyDisableSandbox:true)`）。",
+              "rule_types": [
+                "ask",
+                "deny"
+              ]
             }
           ],
-          "notes_ja": "allow では使えない。1規則1パラメーター。主要な内容フィールド（Bash・PowerShell の command、Read・Edit・Write の file_path、Grep・Glob の path、NotebookEdit の notebook_path、WebFetch の url）には使えず、書くと無視されて起動時に警告が出る。MCP ツールのパラメーター照合は --disallowedTools でだけ指定できる。deny の Skill(skill:<name>) は別名や表示名を含むその skill のどの名前にも一致する。",
           "source": {
             "url": "https://code.claude.com/docs/en/permissions.md",
             "anchor": "#match-by-input-parameter"
@@ -358,35 +623,21 @@
       ]
     },
     "modes": {
-      "description": "permission モード（permissions.defaultMode・--permission-mode に書く値）。honored_from_project_settings はプロジェクトの .claude/settings.json・.claude/settings.local.json の defaultMode で効くか。protected_path_writes は保護パスへの書き込みの扱い（prompted・conditional・classifier・denied・allowed）。",
+      "description": "permission モード（`permissions.defaultMode` と `--permission-mode` が取る値）。`in_shift_tab_cycle` は CLI の Shift+Tab での循環に入る条件（always・when-available・when-enabled・never）、`protected_path_writes` は保護パスへの書き込みの扱い。",
       "complete": true,
-      "complete_basis": "公式の Available modes の表が全モードを列挙しており、全部を収めた",
+      "complete_basis": "permissions.md の Permission modes の表と permission-modes.md の Available modes の表が、6つのモードを全件列挙している",
       "stated_total": null,
       "items": [
         {
           "id": "default",
+          "label": "Manual",
           "aliases": [
             "manual"
           ],
-          "ui_label": "Manual",
-          "description_ja": "各ツールの初回使用時に許可を求める。CLI・VS Code・JetBrains・デスクトップでは Manual と表示され、manual を別名として受け付ける",
-          "runs_without_asking_ja": "読み取りだけ",
-          "best_for_ja": "すべての操作を自分で確認したいとき、機微な作業",
-          "section_anchor": "#available-modes",
-          "honored_from_project_settings": {
-            "value": true,
-            "source": {
-              "url": "https://code.claude.com/docs/en/permission-modes.md",
-              "anchor": "#which-mode-a-session-starts-in"
-            }
-          },
-          "protected_path_writes": {
-            "value": "prompted",
-            "source": {
-              "url": "https://code.claude.com/docs/en/permission-modes.md",
-              "anchor": "#protected-paths"
-            }
-          },
+          "description_ja": "ほとんどの編集・シェルコマンド・ネットワークリクエストの前に確認する。CLI・VS Code と JetBrains の拡張・デスクトップアプリでは Manual と表示され、Claude Code は `manual` を別名として受け付ける。作業ディレクトリ内のファイル読み取りなど、承認が要らない操作は確認なしで動く。",
+          "in_shift_tab_cycle": "always",
+          "status_bar": "⏸ manual mode on",
+          "protected_path_writes": "確認する",
           "source": {
             "url": "https://code.claude.com/docs/en/permission-modes.md",
             "anchor": "#available-modes"
@@ -394,154 +645,78 @@
         },
         {
           "id": "acceptEdits",
-          "aliases": [],
-          "ui_label": "Edit automatically",
-          "description_ja": "作業ディレクトリと additionalDirectories 内のファイル編集と、mkdir・touch・rm・rmdir・mv・cp・sed などの一般的なファイル操作コマンドを自動承認する",
-          "runs_without_asking_ja": "読み取り、ファイル編集、一般的なファイル操作コマンド",
-          "best_for_ja": "レビューしながらコードを反復するとき",
-          "section_anchor": "#auto-approve-file-edits-with-acceptedits-mode",
-          "honored_from_project_settings": {
-            "value": true,
-            "source": {
-              "url": "https://code.claude.com/docs/en/permission-modes.md",
-              "anchor": "#which-mode-a-session-starts-in"
-            }
-          },
-          "protected_path_writes": {
-            "value": "prompted",
-            "source": {
-              "url": "https://code.claude.com/docs/en/permission-modes.md",
-              "anchor": "#protected-paths"
-            }
-          },
+          "label": "Accept edits",
+          "description_ja": "作業ディレクトリと `additionalDirectories` の中で、ファイル編集と一般的なファイルシステムコマンド（`mkdir`・`touch`・`rm`・`rmdir`・`mv`・`cp`・`sed`）を自動承認する。保護パスへの書き込み・critical path の削除・組込みの読み取り専用セット以外の Bash は確認する。PowerShell ツールが有効なら `Set-Content`・`Add-Content`・`Clear-Content`・`Remove-Item` も範囲内で自動承認する。",
+          "in_shift_tab_cycle": "always",
+          "status_bar": "⏵⏵ accept edits on",
+          "protected_path_writes": "確認する",
           "source": {
             "url": "https://code.claude.com/docs/en/permission-modes.md",
-            "anchor": "#available-modes"
+            "anchor": "#auto-approve-file-edits-with-acceptedits-mode"
           }
         },
         {
           "id": "plan",
-          "aliases": [],
-          "ui_label": "Plan",
-          "description_ja": "ファイルを読み、探索のためのシェルコマンドを実行して計画を書くが、ソースは編集しない。計画を承認するまで編集は止まる（バイパスが使える対話端末セッションを除く）",
-          "runs_without_asking_ja": "読み取り。auto モードが使えるときは分類器が承認したコマンドも",
-          "best_for_ja": "変更前にコードベースを探索するとき",
-          "section_anchor": "#analyze-before-you-edit-with-plan-mode",
-          "honored_from_project_settings": {
-            "value": true,
-            "source": {
-              "url": "https://code.claude.com/docs/en/permission-modes.md",
-              "anchor": "#which-mode-a-session-starts-in"
-            }
-          },
-          "protected_path_writes": {
-            "value": "conditional",
-            "source": {
-              "url": "https://code.claude.com/docs/en/permission-modes.md",
-              "anchor": "#protected-paths"
-            }
-          },
+          "label": "Plan",
+          "description_ja": "調査して計画を作るモード。ファイルを読み、読み取り専用のシェルコマンドで探索するが、ソースは編集しない。auto モードが使えるときは classifier が承認したコマンドも動く。計画を承認するまで編集はブロックされる（bypass permissions を有効にした対話ターミナルセッションを除く）。",
+          "in_shift_tab_cycle": "always",
+          "status_bar": "⏸ plan mode on",
+          "protected_path_writes": "bypass permissions を有効にした対話ターミナルでは許可されうる。それ以外は、計画中に auto モードが使えれば classifier に回し、使えなければ確認する",
           "source": {
             "url": "https://code.claude.com/docs/en/permission-modes.md",
-            "anchor": "#available-modes"
+            "anchor": "#analyze-before-you-edit-with-plan-mode"
           }
         },
         {
           "id": "auto",
-          "aliases": [],
-          "ui_label": "Auto",
-          "description_ja": "定型の許可プロンプトなしで動き、シェルコマンドやネットワーク要求などの実行前に別モデルの分類器が依頼と整合するかを確かめる。対応モデル・組織設定などの利用条件がある",
-          "runs_without_asking_ja": "すべて（バックグラウンドの安全確認つき）",
-          "best_for_ja": "長いタスク、プロンプト疲れを減らしたいとき",
-          "section_anchor": "#eliminate-prompts-with-auto-mode",
-          "honored_from_project_settings": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/permission-modes.md",
-              "anchor": "#which-mode-a-session-starts-in"
-            }
-          },
-          "protected_path_writes": {
-            "value": "classifier",
-            "source": {
-              "url": "https://code.claude.com/docs/en/permission-modes.md",
-              "anchor": "#protected-paths"
-            }
-          },
+          "label": "Auto",
+          "description_ja": "定型の確認なしで動き、シェルコマンドやネットワークリクエストなどの実行前に、別モデルの classifier が依頼と食い違わないかを確かめる。使えるのは対応モデル・プロバイダなどの要件を満たすセッションで、管理者は `permissions.disableAutoMode` を `\"disable\"` にして外せる。`.claude/settings.json` と `.claude/settings.local.json` の `defaultMode: \"auto\"` は効かない。classifier が3回連続または計20回ブロックすると auto モードは止まって確認に戻る。",
+          "in_shift_tab_cycle": "when-available",
+          "status_bar": "⏵⏵ auto mode on",
+          "protected_path_writes": "classifier が決める",
           "source": {
             "url": "https://code.claude.com/docs/en/permission-modes.md",
-            "anchor": "#available-modes"
+            "anchor": "#eliminate-prompts-with-auto-mode"
           }
         },
         {
           "id": "dontAsk",
-          "aliases": [],
-          "ui_label": null,
-          "description_ja": "プロンプトが出るはずの呼び出しをすべて自動で拒否する。承認不要の操作と、permissions.allow・PreToolUse フックで事前承認した呼び出しだけが動く。AskUserQuestion などユーザーの操作が要るツールは allow があっても拒否する。Shift+Tab の切り替えには出てこない",
-          "runs_without_asking_ja": "読み取りと事前承認したツール。プロンプトが出るものは拒否",
-          "best_for_ja": "ロックダウンした CI やスクリプト",
-          "section_anchor": "#allow-only-pre-approved-tools-with-dontask-mode",
-          "honored_from_project_settings": {
-            "value": true,
-            "source": {
-              "url": "https://code.claude.com/docs/en/permission-modes.md",
-              "anchor": "#which-mode-a-session-starts-in"
-            }
-          },
-          "protected_path_writes": {
-            "value": "denied",
-            "source": {
-              "url": "https://code.claude.com/docs/en/permission-modes.md",
-              "anchor": "#protected-paths"
-            }
-          },
+          "label": "Don't ask",
+          "description_ja": "確認が出るはずの呼び出しをすべて自動で拒否する。作業ディレクトリ内の読み取り、承認が要らない操作、`permissions.allow` や `/permissions` で事前承認したツールは動く。`ask` ルールに一致する呼び出し・`AskUserQuestion` などは allow ルールがあっても拒否される。CI や制限された環境向け。インストール済みの mod が一部の呼び出しを承認できる構成がある。",
+          "in_shift_tab_cycle": "never",
+          "status_bar": "⏵⏵ don't ask on",
+          "protected_path_writes": "拒否する",
           "source": {
             "url": "https://code.claude.com/docs/en/permission-modes.md",
-            "anchor": "#available-modes"
+            "anchor": "#allow-only-pre-approved-tools-with-dontask-mode"
           }
         },
         {
           "id": "bypassPermissions",
-          "aliases": [],
-          "ui_label": "Bypass permissions",
-          "description_ja": "許可プロンプトと安全確認を飛ばしてツールを即時実行する（保護パスへの書き込みも含む）。どのモードでも自動承認しない操作は例外として残る。コンテナや VM などの隔離環境でだけ使う",
-          "runs_without_asking_ja": "すべて",
-          "best_for_ja": "隔離したコンテナや VM だけ",
-          "section_anchor": "#skip-all-checks-with-bypasspermissions-mode",
-          "honored_from_project_settings": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/permission-modes.md",
-              "anchor": "#which-mode-a-session-starts-in"
-            }
-          },
-          "protected_path_writes": {
-            "value": "allowed",
-            "source": {
-              "url": "https://code.claude.com/docs/en/permission-modes.md",
-              "anchor": "#protected-paths"
-            }
-          },
+          "label": "Bypass permissions",
+          "description_ja": "権限の確認と安全チェックを飛ばし、保護パス（`.git`・`.claude` など）への書き込みも許可する。deny ルールはこのモードでも効き、allow ルールは効かない。「どのモードも自動承認しない操作」（ask ルールに一致する呼び出し・critical path の削除など）は確認か拒否になる。コンテナや VM などの隔離環境だけで使う。Linux と macOS では root・sudo では起動を拒否する。管理者は `permissions.disableBypassPermissionsMode` を `\"disable\"` にして外せる。",
+          "in_shift_tab_cycle": "when-enabled",
+          "status_bar": "⏵⏵ bypass permissions on",
+          "protected_path_writes": "許可する",
           "source": {
             "url": "https://code.claude.com/docs/en/permission-modes.md",
-            "anchor": "#available-modes"
+            "anchor": "#skip-all-checks-with-bypasspermissions-mode"
           }
         }
       ]
     },
     "sandbox-keys": {
-      "description": "settings の sandbox 以下のキー（ドット区切り）。scope は settings-reference の Scope 欄（any-file・user-or-managed・managed）。limited_in_project_settings は Scope 欄が project・local 設定での制限（管理者必須のサンドボックス時など）を参照しているか。default の null は公式の「unset」（未設定）。credentials の各項目のフィールド（path・mode・injectHosts・extract など）と tlsTerminate の caCertPath・caKeyPath はキーではないので含めない。",
+      "description": "`settings.json` の `sandbox` オブジェクト配下のキー。`id` はドット区切りのキー名、`scope` はキーを置けるファイル、`default` は公式の既定値（無ければ `null`）。",
       "complete": true,
-      "complete_basis": "公式の settings-reference の Sandbox settings の節が sandbox 以下のキーを全件列挙しており、全部を収めた",
+      "complete_basis": "settings-reference.md の sandbox の節が、`sandbox` オブジェクトのキーを見出しごとに全件列挙しており、全件を収めた（認証情報の `extract`・`decode` などの項目内フィールドは各キーの節の下位で、個別の要素にはしていない）",
       "stated_total": null,
       "items": [
         {
           "id": "sandbox",
           "type": "object",
-          "scope": "any-file",
-          "limited_in_project_settings": false,
+          "scope": "どの設定ファイルでも可",
           "default": null,
-          "description_ja": "サンドボックス設定の親オブジェクト。enabled で有効にし、filesystem・network・credentials で範囲を調整する",
+          "description_ja": "Bash コマンドをファイルシステムとネットワークから隔離する設定のオブジェクト。`enabled` で有効にし、`filesystem`・`network`・`credentials` で境界を調整する。macOS・Linux・WSL2 で動く。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox"
@@ -550,10 +725,9 @@
         {
           "id": "sandbox.enabled",
           "type": "boolean",
-          "scope": "any-file",
-          "limited_in_project_settings": true,
+          "scope": "どの設定ファイルでも可（project・local の設定には制限がある）",
           "default": false,
-          "description_ja": "Bash コマンドのサンドボックスを有効にする。/sandbox でモードを選ぶと .claude/settings.local.json に書かれる。サンドボックスが起動できないときは failIfUnavailable が無い限りサンドボックスなしで実行する",
+          "description_ja": "Bash コマンドのサンドボックスを有効にする。`/sandbox` でモードを選ぶと現在のプロジェクトの `.claude/settings.local.json` に書かれる。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-enabled"
@@ -562,10 +736,9 @@
         {
           "id": "sandbox.failIfUnavailable",
           "type": "boolean",
-          "scope": "any-file",
-          "limited_in_project_settings": true,
+          "scope": "どの設定ファイルでも可（project・local の設定には制限がある）",
           "default": false,
-          "description_ja": "enabled が true なのにサンドボックスを起動できない（依存の欠如・非対応プラットフォーム）とき、起動時にエラーで終了する",
+          "description_ja": "`sandbox.enabled` が `true` なのにサンドボックスを起動できないとき（プラットフォーム非対応・依存チェックの失敗）、サンドボックスなしで動かさず起動時にエラーで終了する。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-failifunavailable"
@@ -574,10 +747,9 @@
         {
           "id": "sandbox.autoAllowBashIfSandboxed",
           "type": "boolean",
-          "scope": "any-file",
-          "limited_in_project_settings": false,
-          "default": true,
-          "description_ja": "サンドボックス内で動く Bash コマンドを許可プロンプトなしで実行する（auto-allow モード）。deny 規則と内容を指定した ask 規則は効き、素の Bash の ask 規則はサンドボックス内のコマンドには飛ばされる",
+          "scope": "どの設定ファイルでも可",
+          "default": false,
+          "description_ja": "サンドボックス内で動く Bash コマンドを権限の確認なしで実行する（auto-allow モード）。サンドボックス外で動くコマンドは通常の権限の流れを通る。deny ルールと内容で絞った ask ルールは適用され、裸の `Bash` ask ルールは飛ばされる。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-autoallowbashifsandboxed"
@@ -585,11 +757,10 @@
         },
         {
           "id": "sandbox.excludedCommands",
-          "type": "array<string>",
-          "scope": "any-file",
-          "limited_in_project_settings": true,
+          "type": "array",
+          "scope": "どの設定ファイルでも可（project・local の設定には制限がある）",
           "default": null,
-          "description_ja": "サンドボックスの外で実行するコマンドのパターン。Bash(...) 規則の中身と同じ構文で、ワイルドカードの無いパターンは完全一致",
+          "description_ja": "サンドボックスの外で動かすコマンドのパターン。書式は `Bash(...)` ルールの内容と同じ。呼び出し全体のすべてのコマンドが一致して初めて外に出る。外のコマンドは通常の権限の流れを通る。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-excludedcommands"
@@ -598,118 +769,20 @@
         {
           "id": "sandbox.allowUnsandboxedCommands",
           "type": "boolean",
-          "scope": "any-file",
-          "limited_in_project_settings": true,
+          "scope": "どの設定ファイルでも可（project・local の設定には制限がある）",
           "default": true,
-          "description_ja": "サンドボックスに止められたコマンドを dangerouslyDisableSandbox パラメーターでサンドボックス外で再試行できるか。false で strict sandbox mode になる",
+          "description_ja": "サンドボックスがブロックしたコマンドを、`dangerouslyDisableSandbox` パラメータでサンドボックスの外から再試行することを許す。`false` にするとそのパラメータを無視する（strict sandbox mode）。user・`--settings`・managed の `false` は project の `true` に勝つ。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-allowunsandboxedcommands"
           }
         },
         {
-          "id": "sandbox.filesystem",
-          "type": "object",
-          "scope": "any-file",
-          "limited_in_project_settings": false,
-          "default": null,
-          "description_ja": "サンドボックス内のコマンドが読み書きできるパスを決める親オブジェクト",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#sandbox-filesystem"
-          }
-        },
-        {
-          "id": "sandbox.filesystem.allowWrite",
-          "type": "array<string>",
-          "scope": "any-file",
-          "limited_in_project_settings": true,
-          "default": null,
-          "description_ja": "作業ディレクトリ・ユーザーごとの一時ディレクトリ・追加ディレクトリのほかに書き込めるパスを足す",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#sandbox-filesystem-allowwrite"
-          }
-        },
-        {
-          "id": "sandbox.filesystem.denyWrite",
-          "type": "array<string>",
-          "scope": "any-file",
-          "limited_in_project_settings": false,
-          "default": null,
-          "description_ja": "書き込み可能な領域の中でも書き込みを禁じるパス",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#sandbox-filesystem-denywrite"
-          }
-        },
-        {
-          "id": "sandbox.filesystem.denyRead",
-          "type": "array<string>",
-          "scope": "any-file",
-          "limited_in_project_settings": false,
-          "default": null,
-          "description_ja": "読み取りを禁じるパス。既定の読み取り範囲は ~/.aws/credentials などの認証情報ファイルを含む",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#sandbox-filesystem-denyread"
-          }
-        },
-        {
-          "id": "sandbox.filesystem.allowRead",
-          "type": "array<string>",
-          "scope": "any-file",
-          "limited_in_project_settings": true,
-          "default": null,
-          "description_ja": "denyRead が塞いだ領域の中で読み取りを再び許すパス。重なるときは狭い方のパスの規則が勝つ",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#sandbox-filesystem-allowread"
-          }
-        },
-        {
-          "id": "sandbox.filesystem.allowManagedReadPathsOnly",
-          "type": "boolean",
-          "scope": "managed",
-          "limited_in_project_settings": false,
-          "default": false,
-          "description_ja": "managed 設定の allowRead だけを有効にする",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#sandbox-filesystem-allowmanagedreadpathsonly"
-          }
-        },
-        {
-          "id": "sandbox.filesystem.disabled",
-          "type": "boolean",
-          "scope": "user-or-managed",
-          "limited_in_project_settings": false,
-          "default": false,
-          "description_ja": "ネットワーク隔離を残したままファイルシステム隔離を切る。project・local 設定からは設定できない",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#sandbox-filesystem-disabled"
-          }
-        },
-        {
-          "id": "sandbox.ignoreViolations",
-          "type": "object",
-          "scope": "any-file",
-          "limited_in_project_settings": true,
-          "default": null,
-          "description_ja": "想定内の拒否について違反の報告だけを抑える（アクセスは引き続き止める）",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#sandbox-ignoreviolations"
-          }
-        },
-        {
           "id": "sandbox.enableWeakerNestedSandbox",
           "type": "boolean",
-          "scope": "any-file",
-          "limited_in_project_settings": true,
+          "scope": "どの設定ファイルでも可（project・local の設定には制限がある）",
           "default": false,
-          "description_ja": "特権の無い Docker コンテナ内で Linux のサンドボックスを動かす。安全性が下がる",
+          "description_ja": "特権なしの Docker コンテナ内で Linux サンドボックスを動かす。コンテナの既存の `/proc` を bind mount するため安全性が下がり、外側のコンテナが隔離を提供するときだけ使う。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-enableweakernestedsandbox"
@@ -718,10 +791,9 @@
         {
           "id": "sandbox.enableWeakerNetworkIsolation",
           "type": "boolean",
-          "scope": "any-file",
-          "limited_in_project_settings": true,
+          "scope": "どの設定ファイルでも可（project・local の設定には制限がある）",
           "default": false,
-          "description_ja": "macOS でシステムの TLS 信頼サービスへの到達を許す。データ持ち出しの経路を開くので安全性が下がる",
+          "description_ja": "macOS のサンドボックスコマンドがシステムの TLS 信頼サービス `com.apple.trustd.agent` に届くようにする。Go 製ツール（`gh`・`gcloud`・`terraform`）が、MITM プロキシとカスタム CA を使う構成で証明書を検証するのに要る。安全性が下がる。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-enableweakernetworkisolation"
@@ -730,22 +802,31 @@
         {
           "id": "sandbox.allowAppleEvents",
           "type": "boolean",
-          "scope": "user-or-managed",
-          "limited_in_project_settings": false,
+          "scope": "user または managed",
           "default": false,
-          "description_ja": "macOS で Apple Events の送信を許す。コード実行の隔離が無くなる。project 設定からは有効にできない",
+          "description_ja": "macOS のサンドボックスコマンドが Apple Events を送れるようにする（`open`・`osascript` が `-600` で失敗するのを避ける）。コード実行の隔離が外れる。リポジトリの設定では有効にできない。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-allowappleevents"
           }
         },
         {
+          "id": "sandbox.allowNestedUserNamespaces",
+          "type": "boolean",
+          "scope": "user または managed",
+          "default": false,
+          "description_ja": "Linux と WSL2 のサンドボックスコマンドがユーザー名前空間を作れるようにする。セキュリティ境界が外れ、サンドボックス内のコードがサンドボックスの外で動きうる。リポジトリの設定の `true` は無視される。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-allownestedusernamespaces"
+          }
+        },
+        {
           "id": "sandbox.ripgrep",
           "type": "object",
-          "scope": "user-or-managed",
-          "limited_in_project_settings": false,
+          "scope": "user または managed",
           "default": null,
-          "description_ja": "サンドボックスが使う ripgrep のバイナリを指定する",
+          "description_ja": "サンドボックスが使う ripgrep のバイナリを、`command`（パス）と任意の `args` で差し替える。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-ripgrep"
@@ -754,10 +835,9 @@
         {
           "id": "sandbox.bwrapPath",
           "type": "string",
-          "scope": "managed",
-          "limited_in_project_settings": false,
+          "scope": "managed のみ",
           "default": null,
-          "description_ja": "PATH の外にある bubblewrap の絶対パス",
+          "description_ja": "`PATH` の外にある bubblewrap のバイナリの絶対パス。起動時の依存チェックと各コマンドのラップの両方で使う。相対パスは捨てられる。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-bwrappath"
@@ -766,22 +846,108 @@
         {
           "id": "sandbox.socatPath",
           "type": "string",
-          "scope": "managed",
-          "limited_in_project_settings": false,
+          "scope": "managed のみ",
           "default": null,
-          "description_ja": "PATH の外にある socat の絶対パス",
+          "description_ja": "`PATH` の外にある `socat` のバイナリの絶対パス（サンドボックスのネットワークプロキシ用）。相対パスは捨てられる。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-socatpath"
           }
         },
         {
+          "id": "sandbox.ignoreViolations",
+          "type": "object",
+          "scope": "どの設定ファイルでも可（project・local の設定には制限がある）",
+          "default": null,
+          "description_ja": "コマンドが探っても拒否されることを想定するパス（起動時に `/etc/hosts` を確認するツールなど）の違反報告を黙らせる。コマンドの部分文字列をキーに、違反の部分文字列の配列を値にする。アクセスは今までどおりブロックされる。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-ignoreviolations"
+          }
+        },
+        {
+          "id": "sandbox.filesystem",
+          "type": "object",
+          "scope": "どの設定ファイルでも可",
+          "default": null,
+          "description_ja": "サンドボックスのコマンドが読み書きできるパスを制御するオブジェクト。`allowWrite`・`denyWrite`・`denyRead`・`allowRead` の配列と、`allowManagedReadPathsOnly`・`disabled` の真偽値を持つ。同じ配列を複数のスコープで定義するとマージされる。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-filesystem"
+          }
+        },
+        {
+          "id": "sandbox.filesystem.allowWrite",
+          "type": "array",
+          "scope": "どの設定ファイルでも可（project・local の設定には制限がある）",
+          "default": null,
+          "description_ja": "作業ディレクトリ・ユーザーごとの temp ディレクトリ・追加したディレクトリに加えて、サンドボックスのコマンドが書き込めるパス。サンドボックスのパスは標準の書式（`/tmp/build` は絶対、`~/.kube` はホーム相対）で、Read・Edit ルールの `//path` とは違う。Linux と WSL2 では、まだ存在しないパスの指定は効かない。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-filesystem-allowwrite"
+          }
+        },
+        {
+          "id": "sandbox.filesystem.denyWrite",
+          "type": "array",
+          "scope": "どの設定ファイルでも可",
+          "default": null,
+          "description_ja": "書き込めるディレクトリの中も含め、サンドボックスのコマンドが書き込めないパス。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-filesystem-denywrite"
+          }
+        },
+        {
+          "id": "sandbox.filesystem.denyRead",
+          "type": "array",
+          "scope": "どの設定ファイルでも可",
+          "default": null,
+          "description_ja": "サンドボックスのコマンドが読めないパス（既定の読み取りポリシーが露出させる認証情報ファイルなど）。認証情報をサンドボックスのプロキシ経由で使えるまま守るには `sandbox.credentials` を使う。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-filesystem-denyread"
+          }
+        },
+        {
+          "id": "sandbox.filesystem.allowRead",
+          "type": "array",
+          "scope": "どの設定ファイルでも可（project・local の設定には制限がある）",
+          "default": null,
+          "description_ja": "`denyRead` がブロックする領域の中で、読み取りを再び許すパス。範囲が狭いルールが優先され、広い `allowRead` の中でも完全一致やワイルドカードの `denyRead` は塞がれたままになる。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-filesystem-allowread"
+          }
+        },
+        {
+          "id": "sandbox.filesystem.allowManagedReadPathsOnly",
+          "type": "boolean",
+          "scope": "managed のみ",
+          "default": false,
+          "description_ja": "managed 設定の `allowRead` だけを有効にする。`denyRead` は全スコープからマージされる。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-filesystem-allowmanagedreadpathsonly"
+          }
+        },
+        {
+          "id": "sandbox.filesystem.disabled",
+          "type": "boolean",
+          "scope": "user または managed（managed が `sandbox.filesystem` を設定している、または `credentials.files` に `deny` の項目があるときは managed のみ）",
+          "default": false,
+          "description_ja": "ファイルシステムの隔離を飛ばし、ネットワークの隔離は残す。サンドボックスのコマンドはホストのファイルシステムを自由に読み書きできる。project・local の設定では設定できない。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-filesystem-disabled"
+          }
+        },
+        {
           "id": "sandbox.credentials",
           "type": "object",
-          "scope": "any-file",
-          "limited_in_project_settings": false,
+          "scope": "どの設定ファイルでも可（`mask`・`allowPlaintextInject`・`awsPairs`・`sigv4` は user・managed・`--settings` のみ有効）",
           "default": null,
-          "description_ja": "サンドボックス内のコマンドから守る認証情報ファイルと環境変数を宣言する親オブジェクト。mask・allowPlaintextInject・awsPairs・sigv4 は user・managed・--settings からだけ有効",
+          "description_ja": "サンドボックスのコマンドから守る認証情報のファイルと環境変数を宣言するオブジェクト（`files`・`envVars`・`allowPlaintextInject`・`awsPairs`・`sigv4`）。各項目はパスまたは変数名と `mode`（`deny` か `mask`）を持つ。組込みの deny リストは無い。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-credentials"
@@ -789,11 +955,10 @@
         },
         {
           "id": "sandbox.credentials.files",
-          "type": "array<object>",
-          "scope": "any-file",
-          "limited_in_project_settings": false,
+          "type": "array",
+          "scope": "どの設定ファイルでも可（`mask` の項目は project・local から捨てられる）",
           "default": null,
-          "description_ja": "守る認証情報ファイル。mode が deny なら読み取りを禁じ、mask ならセンチネルを見せてプロキシが実値を差し込む。project・local の mask 項目は捨てられる",
+          "description_ja": "守る認証情報のファイルまたはディレクトリ。`deny` はサンドボックス内の読み取りを塞ぐ。`mask`（単一ファイルのみ）は Linux と WSL2 ではセンチネルのコピーを見せプロキシが実値に置き換え、macOS では読み取りを塞ぐ。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-credentials-files"
@@ -801,11 +966,10 @@
         },
         {
           "id": "sandbox.credentials.envVars",
-          "type": "array<object>",
-          "scope": "any-file",
-          "limited_in_project_settings": false,
+          "type": "array",
+          "scope": "どの設定ファイルでも可（`mask` の項目は project・local から捨てられる）",
           "default": null,
-          "description_ja": "守る環境変数。mode が deny なら取り除き、mask ならセンチネルを見せる。project・local の mask 項目は捨てられる",
+          "description_ja": "守る環境変数。`deny` は各サンドボックスコマンドの前に変数を取り除き、`mask` はセッションごとのセンチネル値を見せて、`injectHosts` への送信でプロキシが実値に置き換える。同じ変数に `deny` があれば `deny` が勝つ。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-credentials-envvars"
@@ -814,10 +978,9 @@
         {
           "id": "sandbox.credentials.allowPlaintextInject",
           "type": "boolean",
-          "scope": "user-or-managed",
-          "limited_in_project_settings": false,
+          "scope": "user または managed",
           "default": false,
-          "description_ja": "平文 HTTP の要求にも mask の差し込みを許す",
+          "description_ja": "`mask` の置き換えを、TLS 終端した HTTPS だけでなく平文の HTTP リクエストにも許す。認証情報が平文で流れるので、信頼できるテストネットワークの外では使わない。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-credentials-allowplaintextinject"
@@ -825,11 +988,10 @@
         },
         {
           "id": "sandbox.credentials.awsPairs",
-          "type": "array<object>",
-          "scope": "user-or-managed",
-          "limited_in_project_settings": false,
+          "type": "array",
+          "scope": "user または managed",
           "default": null,
-          "description_ja": "非標準の名前の環境変数で1つの AWS 認証情報を組にし、SigV4 の再署名に使う",
+          "description_ja": "標準でない名前の変数に入った AWS 認証情報を、SigV4 の再署名のために1つの認証情報としてまとめる。`accessKeyIdVar`・`secretAccessKeyVar`・任意の `sessionTokenVar` を持つ。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-credentials-awspairs"
@@ -838,10 +1000,9 @@
         {
           "id": "sandbox.credentials.sigv4",
           "type": "object",
-          "scope": "user-or-managed",
-          "limited_in_project_settings": false,
+          "scope": "user または managed",
           "default": null,
-          "description_ja": "再署名できない AWS 要求の形式（streaming・presigned・sigv4a）の扱い。既定はすべて deny",
+          "description_ja": "プロキシが再署名できない AWS リクエスト形式（`streaming`・`presigned`・`sigv4a`）の扱いを選ぶ。既定ではどれも `deny`。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-credentials-sigv4"
@@ -850,10 +1011,9 @@
         {
           "id": "sandbox.network",
           "type": "object",
-          "scope": "any-file",
-          "limited_in_project_settings": false,
+          "scope": "どの設定ファイルでも可（`strictAllowlist`・`allowManagedDomainsOnly`・`tlsTerminate` は読まれるファイルが限られる）",
           "default": null,
-          "description_ja": "サンドボックス内のコマンドが到達できるホスト・ポート・ソケットを決める親オブジェクト",
+          "description_ja": "サンドボックスのコマンドが届くホスト・ポート・ソケットを制御するオブジェクト。サンドボックスは外向きの通信をプロキシ経由にし、プロキシがこれらのリストを適用する。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-network"
@@ -861,11 +1021,10 @@
         },
         {
           "id": "sandbox.network.allowUnixSockets",
-          "type": "array<string>",
-          "scope": "any-file",
-          "limited_in_project_settings": true,
+          "type": "array",
+          "scope": "どの設定ファイルでも可（project・local の設定には制限がある）",
           "default": null,
-          "description_ja": "macOS で接続を許す Unix ソケットのパス。Linux・WSL2 では無視される",
+          "description_ja": "macOS でサンドボックスのコマンドが接続できる Unix ソケットのパス。Linux と WSL2 では無視される（代わりに `allowAllUnixSockets`）。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-network-allowunixsockets"
@@ -874,10 +1033,9 @@
         {
           "id": "sandbox.network.allowAllUnixSockets",
           "type": "boolean",
-          "scope": "any-file",
-          "limited_in_project_settings": true,
+          "scope": "どの設定ファイルでも可（project・local の設定には制限がある）",
           "default": false,
-          "description_ja": "すべての Unix ソケットへの接続を許す。Linux・WSL2 で Unix ソケットを許す唯一の手段",
+          "description_ja": "すべての Unix ソケットへの接続を許す。Linux と WSL2 では seccomp フィルターが `socket(AF_UNIX, ...)` をブロックするので、Unix ソケットを許す唯一の方法になる。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-network-allowallunixsockets"
@@ -886,10 +1044,9 @@
         {
           "id": "sandbox.network.allowLocalBinding",
           "type": "boolean",
-          "scope": "any-file",
-          "limited_in_project_settings": true,
+          "scope": "どの設定ファイルでも可（project・local の設定には制限がある）",
           "default": false,
-          "description_ja": "macOS でポートの待ち受けと localhost の任意のポートへの接続を許す",
+          "description_ja": "macOS でサンドボックスのコマンドがネットワークポートで待ち受け、localhost の任意のポートに接続できるようにする。Linux と WSL2 では効果がない（コマンドごとに独自の loopback を持つため）。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-network-allowlocalbinding"
@@ -897,11 +1054,10 @@
         },
         {
           "id": "sandbox.network.allowMachLookup",
-          "type": "array<string>",
-          "scope": "any-file",
-          "limited_in_project_settings": true,
+          "type": "array",
+          "scope": "どの設定ファイルでも可（project・local の設定には制限がある）",
           "default": null,
-          "description_ja": "macOS のサンドボックスが参照できる XPC・Mach サービス名を足す",
+          "description_ja": "macOS のサンドボックスが参照してよい XPC・Mach サービス名（iOS Simulator や Playwright など）。末尾の `*` 1つで前方一致、`*` だけで全サービス。列挙したサービスはサンドボックスの外に届き、そのサービスの動作はサンドボックスでは制限されない。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-network-allowmachlookup"
@@ -909,11 +1065,10 @@
         },
         {
           "id": "sandbox.network.allowedDomains",
-          "type": "array<string>",
-          "scope": "any-file",
-          "limited_in_project_settings": true,
+          "type": "array",
+          "scope": "どの設定ファイルでも可（project・local の設定には制限があり、`allowManagedDomainsOnly` が有効なら managed のみ）",
           "default": null,
-          "description_ja": "サンドボックスからの外向き通信を事前に許可するドメイン。*.example.com や :port を書ける。初期値は空",
+          "description_ja": "サンドボックスのコマンドの外向き通信で事前に許すドメイン（`*.example.com` のワイルドカード・IP リテラル・任意の `:port`）。ポートなしの項目は全ポートに一致する。一覧は空から始まり、一覧にないホストの扱いは permission モードが決める。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-network-alloweddomains"
@@ -921,11 +1076,10 @@
         },
         {
           "id": "sandbox.network.deniedDomains",
-          "type": "array<string>",
-          "scope": "any-file",
-          "limited_in_project_settings": false,
+          "type": "array",
+          "scope": "どの設定ファイルでも可",
           "default": null,
-          "description_ja": "外向き通信を拒否するドメイン。allowedDomains に一致しても拒否が勝つ",
+          "description_ja": "サンドボックスのコマンドの外向き通信で拒否するドメイン。書式は `allowedDomains` と同じで、広い `allowedDomains` に一致しても拒否される。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-network-denieddomains"
@@ -934,10 +1088,9 @@
         {
           "id": "sandbox.network.strictAllowlist",
           "type": "boolean",
-          "scope": "user-or-managed",
-          "limited_in_project_settings": false,
+          "scope": "user または managed",
           "default": false,
-          "description_ja": "許可リスト外のホストにプロンプトを出さず拒否する。リポジトリからは切り替えられない",
+          "description_ja": "許可リスト外のホストに確認を出さず拒否する。許可リストは `allowedDomains` と `WebFetch(domain:...)` の allow ルール（`allowManagedDomainsOnly` が有効なら managed の項目だけ）。リポジトリの設定では変えられない。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-network-strictallowlist"
@@ -946,10 +1099,9 @@
         {
           "id": "sandbox.network.allowManagedDomainsOnly",
           "type": "boolean",
-          "scope": "managed",
-          "limited_in_project_settings": false,
+          "scope": "managed のみ",
           "default": false,
-          "description_ja": "ネットワークの許可リストを managed 設定の値だけに固定する",
+          "description_ja": "ネットワークの許可リストを managed 設定の定義に固定する。managed 以外の `allowedDomains` と `WebFetch(domain:...)` の allow ルールは無視され、許可外のドメインは確認なしにブロックされる。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-network-allowmanageddomainsonly"
@@ -958,10 +1110,9 @@
         {
           "id": "sandbox.network.httpProxyPort",
           "type": "number",
-          "scope": "any-file",
-          "limited_in_project_settings": true,
+          "scope": "どの設定ファイルでも可（他のサンドボックス設定が書ける場所を限ることがある）",
           "default": null,
-          "description_ja": "組み込みのプロキシの代わりに使う自前の HTTP プロキシのローカルポート。設定するとドメインの一覧による制御はそのプロキシに委ねられる",
+          "description_ja": "Claude Code のプロキシの代わりに使う自前の HTTP プロキシのローカル TCP ポート。設定すると、そのプロキシがフィルタリングを引き受け、Claude Code のドメインリストと確認はその通信に適用されなくなる。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-network-httpproxyport"
@@ -970,10 +1121,9 @@
         {
           "id": "sandbox.network.socksProxyPort",
           "type": "number",
-          "scope": "any-file",
-          "limited_in_project_settings": true,
+          "scope": "どの設定ファイルでも可（他のサンドボックス設定が書ける場所を限ることがある）",
           "default": null,
-          "description_ja": "組み込みのプロキシの代わりに使う自前の SOCKS5 プロキシのローカルポート",
+          "description_ja": "Claude Code のプロキシの代わりに使う自前の SOCKS5 プロキシのローカル TCP ポート。`httpProxyPort` と同じく、設定するとそのプロキシがフィルタリングを引き受ける。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-network-socksproxyport"
@@ -982,10 +1132,9 @@
         {
           "id": "sandbox.network.tlsTerminate",
           "type": "object",
-          "scope": "user-or-managed",
-          "limited_in_project_settings": false,
+          "scope": "user または managed",
           "default": null,
-          "description_ja": "サンドボックスのプロキシで TLS を終端する（実験的）。認証情報の mask に必要",
+          "description_ja": "サンドボックスのプロキシに TLS を終端させ、HTTPS リクエストの内容を読めるようにする（実験的。`mask` の認証情報置き換えに必須）。`{}` でセッションごとの一時的な認証局を作り、`caCertPath` と `caKeyPath` で自前の認証局を指定できる。",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#sandbox-network-tlsterminate"

@@ -1,17 +1,17 @@
 {
   "id": "hook-events",
-  "description": "Hook のイベント・ハンドラーの種別・exit code・共通の入力フィールド・共通の出力フィールドの一覧。",
+  "description": "Hook のイベント・ハンドラーの種類と共通フィールド・exit code・共通の入出力の一覧",
   "collections": {
     "events": {
-      "description": "Hook のイベント。matcher の対象、ブロックできるか、イベント固有の入力と出力、使えるハンドラーの種別を持つ。",
+      "description": "Hook のイベント。can_block は公式の「Exit code 2 behavior per event」表の Can block? 列の値で、exit 2 で止められるかを表す（PermissionRequest は exit 2 を判定として読まず、JSON の decision オブジェクトで allow・deny するので can_block は false）。matcher_target はその event の matcher が照合する対象で、null は matcher を持たない（書いても黙って無視される）。matcher_values は公式が列挙する値で、null は列挙が無い。supported_handler_types はそのイベントで使える handler の type。input_fields は共通入力（hook-events:common-input）を除いたイベント固有のフィールド。decision_fields は出力でそのイベントが読むフィールドと置き場所で、location が null のものは置き場所を公式の文面から決められないもの。decision_fields の「(deprecated)」は非推奨のフィールド。",
       "complete": true,
-      "complete_basis": "公式ページがイベントの要約表・exit code 2 の表・Hook events の節で全件を列挙しており、3つが一致する",
+      "complete_basis": "公式の hooks ページの lifecycle の表（#hook-lifecycle）が全イベントを列挙し、「Hook events」の節の見出し、exit code 2 の表、prompt-based hooks の対応 type の一覧のそれぞれと突き合わせて同じ34件になる",
       "stated_total": null,
       "items": [
         {
           "id": "SessionStart",
-          "when_ja": "セッションの開始・再開時",
-          "matcher_target": "source（セッションの始まり方）",
+          "description_ja": "セッションの開始・再開時に発火する。コンテキストの追加、初回のユーザーメッセージ、セッション名、監視パス、skills の再読み込みを返せる。ブロックはできない。CLAUDE_ENV_FILE で環境変数を永続できる。起動時の mcp_tool ハンドラーは MCP サーバーが未接続のため実行されない。",
+          "matcher_target": "source",
           "matcher_values": [
             "startup",
             "resume",
@@ -19,10 +19,11 @@
             "compact",
             "fork"
           ],
-          "if_supported": false,
           "can_block": false,
-          "exit2_effect_ja": "stderr をユーザーにだけ表示する",
-          "decision_pattern_ja": "コンテキストの追加のみ（ブロック・決定の制御なし）",
+          "supported_handler_types": [
+            "command",
+            "mcp_tool"
+          ],
           "input_fields": [
             "source",
             "model",
@@ -35,161 +36,175 @@
           ],
           "decision_fields": [
             {
-              "name": "additionalContext",
+              "id": "additionalContext",
               "location": "hookSpecificOutput"
             },
             {
-              "name": "initialUserMessage",
+              "id": "sessionTitle",
               "location": "hookSpecificOutput"
             },
             {
-              "name": "sessionTitle",
+              "id": "reloadSkills",
               "location": "hookSpecificOutput"
             },
             {
-              "name": "watchPaths",
-              "location": "hookSpecificOutput"
+              "id": "initialUserMessage",
+              "location": null
             },
             {
-              "name": "reloadSkills",
-              "location": "hookSpecificOutput"
+              "id": "watchPaths",
+              "location": null
             }
           ],
-          "handler_types": [
-            "command",
-            "mcp_tool"
-          ],
-          "plain_stdout_to_context": true,
-          "claude_env_file": true,
-          "notes_ja": "起動時（--continue・--resume を含む）の SessionStart では mcp_tool ハンドラーは呼ばれずに飛ばされる。/clear やコンパクションの後に再び発火したときは動く。",
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#sessionstart"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
           }
         },
         {
           "id": "Setup",
-          "when_ja": "--init-only、または -p モードで --init・--maintenance を付けて起動したときだけ",
-          "matcher_target": "trigger（setup を起こした CLI フラグ）",
+          "description_ja": "`--init-only`、または `-p` と併用した `--init`・`--maintenance` で起動したときだけ発火する。CI やスクリプトでの一度きりの準備用。JSON 出力は全て破棄される。CLAUDE_ENV_FILE が使える。",
+          "matcher_target": "trigger",
           "matcher_values": [
             "init",
             "maintenance"
           ],
-          "if_supported": false,
           "can_block": false,
-          "exit2_effect_ja": "exit code と stderr を無視する",
-          "decision_pattern_ja": "なし（JSON 出力はどの exit code でも捨てられる）",
+          "supported_handler_types": [
+            "command"
+          ],
           "input_fields": [
             "trigger"
           ],
           "decision_fields": [],
-          "handler_types": [
-            "command",
-            "mcp_tool"
-          ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": true,
-          "notes_ja": "Setup で実際に動くのは command だけで、mcp_tool ハンドラーは常に飛ばされる。",
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#setup"
-          }
-        },
-        {
-          "id": "InstructionsLoaded",
-          "when_ja": "CLAUDE.md または .claude/rules/*.md がコンテキストに読み込まれたとき（セッション開始時と遅延読み込み時）",
-          "matcher_target": "load_reason（読み込みの理由）",
-          "matcher_values": [
-            "session_start",
-            "nested_traversal",
-            "path_glob_match",
-            "include",
-            "compact"
-          ],
-          "if_supported": false,
-          "can_block": false,
-          "exit2_effect_ja": "exit code を無視する",
-          "decision_pattern_ja": "なし（JSON 出力は捨てられる。非同期で動く観測用のイベント）",
-          "input_fields": [
-            "file_path",
-            "memory_type",
-            "load_reason",
-            "globs",
-            "trigger_file_path",
-            "parent_file_path"
-          ],
-          "decision_fields": [],
-          "handler_types": [
-            "command",
-            "http",
-            "mcp_tool"
-          ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
-          "source": {
-            "url": "https://code.claude.com/docs/en/hooks.md",
-            "anchor": "#instructionsloaded"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
           }
         },
         {
           "id": "UserPromptSubmit",
-          "when_ja": "プロンプトの送信時、Claude が処理する前（予定タスク・バックグラウンドのサブエージェントの報告・他セッションからのメッセージでも発火する）",
+          "description_ja": "プロンプト送信後、Claude が処理する前に発火する。ブロック、コンテキスト追加、セッション名の設定ができる。スケジュールタスクやバックグラウンドのサブエージェントの報告など、ユーザーが打っていないターンでも発火する。既定の timeout は 30 秒。",
           "matcher_target": null,
           "matcher_values": null,
-          "if_supported": false,
           "can_block": true,
-          "exit2_effect_ja": "プロンプトをブロックし、Claude に届けない",
-          "decision_pattern_ja": "トップレベルの decision",
-          "input_fields": [
-            "prompt",
-            "session_title"
-          ],
-          "decision_fields": [
-            {
-              "name": "decision",
-              "location": "top-level"
-            },
-            {
-              "name": "reason",
-              "location": "top-level"
-            },
-            {
-              "name": "additionalContext",
-              "location": "hookSpecificOutput"
-            },
-            {
-              "name": "sessionTitle",
-              "location": "hookSpecificOutput"
-            },
-            {
-              "name": "suppressOriginalPrompt",
-              "location": "hookSpecificOutput"
-            }
-          ],
-          "handler_types": [
+          "supported_handler_types": [
             "command",
             "http",
             "mcp_tool",
             "prompt",
             "agent"
           ],
-          "plain_stdout_to_context": true,
-          "claude_env_file": false,
-          "default_timeout_override_sec": 30,
+          "input_fields": [
+            "prompt",
+            "session_title"
+          ],
+          "decision_fields": [
+            {
+              "id": "decision",
+              "location": "top-level"
+            },
+            {
+              "id": "reason",
+              "location": "top-level"
+            },
+            {
+              "id": "additionalContext",
+              "location": "hookSpecificOutput"
+            },
+            {
+              "id": "sessionTitle",
+              "location": "hookSpecificOutput"
+            },
+            {
+              "id": "suppressOriginalPrompt",
+              "location": "hookSpecificOutput"
+            }
+          ],
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#userpromptsubmit"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
           }
         },
         {
           "id": "UserPromptExpansion",
-          "when_ja": "ユーザーが打ったコマンドがプロンプトに展開されるとき、Claude に届く前",
-          "matcher_target": "command_name（コマンド名）",
+          "description_ja": "ユーザーが打ったコマンド（skill・カスタムコマンド・MCP プロンプト）がプロンプトに展開される前に発火する。直接 `/skill名` と打つ経路は PreToolUse を通らないので、この event で扱う。",
+          "matcher_target": "command_name",
           "matcher_values": null,
-          "if_supported": false,
           "can_block": true,
-          "exit2_effect_ja": "展開をブロックする",
-          "decision_pattern_ja": "トップレベルの decision",
+          "supported_handler_types": [
+            "command",
+            "http",
+            "mcp_tool",
+            "prompt",
+            "agent"
+          ],
           "input_fields": [
             "expansion_type",
             "command_name",
@@ -199,76 +214,125 @@
           ],
           "decision_fields": [
             {
-              "name": "decision",
+              "id": "decision",
               "location": "top-level"
             },
             {
-              "name": "reason",
+              "id": "reason",
               "location": "top-level"
             },
             {
-              "name": "additionalContext",
+              "id": "additionalContext",
               "location": "hookSpecificOutput"
             }
           ],
-          "handler_types": [
+          "source": {
+            "url": "https://code.claude.com/docs/en/hooks.md",
+            "anchor": "#userpromptexpansion"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
+          }
+        },
+        {
+          "id": "PreSkillShellCommand",
+          "description_ja": "skill やコマンドの読み込み中に走る注入シェルコマンド（`!`<command>``）の実行前に発火する。ブロックだけができ、承認や書き換えはできない。ブロックするなら async でない command・http・mcp_tool ハンドラーを使う。prompt・agent ハンドラーを設定すると、一致したコマンドは実行できずにブロックされる。PreToolUse は注入コマンドでは発火しない。",
+          "matcher_target": "tool_name",
+          "matcher_values": [
+            "Bash",
+            "PowerShell"
+          ],
+          "can_block": true,
+          "supported_handler_types": [
+            "command",
+            "http",
+            "mcp_tool"
+          ],
+          "input_fields": [
+            "tool_name",
+            "tool_input.command",
+            "tool_use_id",
+            "command_name",
+            "command_source",
+            "invoked_by"
+          ],
+          "decision_fields": [
+            {
+              "id": "permissionDecision",
+              "location": "hookSpecificOutput"
+            },
+            {
+              "id": "permissionDecisionReason",
+              "location": "hookSpecificOutput"
+            },
+            {
+              "id": "decision",
+              "location": "top-level"
+            },
+            {
+              "id": "reason",
+              "location": "top-level"
+            }
+          ],
+          "source": {
+            "url": "https://code.claude.com/docs/en/hooks.md",
+            "anchor": "#preskillshellcommand"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
+          }
+        },
+        {
+          "id": "PreToolUse",
+          "description_ja": "ツール呼び出しの実行前に発火する。allow・deny・ask・defer の判定と入力の書き換えができる。複数の hook が食い違うときの優先順位は deny > defer > ask > allow。トップレベルの decision/reason は非推奨。EndConversation と、プロンプトの `@` 参照によるファイル挿入では発火しない。",
+          "matcher_target": "tool_name",
+          "matcher_values": null,
+          "can_block": true,
+          "supported_handler_types": [
             "command",
             "http",
             "mcp_tool",
             "prompt",
             "agent"
           ],
-          "plain_stdout_to_context": true,
-          "claude_env_file": false,
-          "source": {
-            "url": "https://code.claude.com/docs/en/hooks.md",
-            "anchor": "#userpromptexpansion"
-          }
-        },
-        {
-          "id": "MessageDisplay",
-          "when_ja": "アシスタントのメッセージの文字列が画面に流れている間（行のまとまりごと）",
-          "matcher_target": null,
-          "matcher_values": null,
-          "if_supported": false,
-          "can_block": false,
-          "exit2_effect_ja": "元の文字列を表示する",
-          "decision_pattern_ja": "hookSpecificOutput（表示だけを置き換える。トランスクリプトと Claude が見る内容は元のまま）",
-          "input_fields": [
-            "turn_id",
-            "message_id",
-            "index",
-            "final",
-            "delta"
-          ],
-          "decision_fields": [
-            {
-              "name": "displayContent",
-              "location": "hookSpecificOutput"
-            }
-          ],
-          "handler_types": [
-            "command",
-            "http",
-            "mcp_tool"
-          ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
-          "default_timeout_override_sec": 10,
-          "source": {
-            "url": "https://code.claude.com/docs/en/hooks.md",
-            "anchor": "#messagedisplay"
-          }
-        },
-        {
-          "id": "PreToolUse",
-          "when_ja": "ツールの引数ができた後、ツール呼び出しを処理する前（EndConversation を除く）",
-          "matcher_target": "ツール名（tool_name）。組み込みツールは tools:tools の id、MCP ツールは mcp__<server>__<tool>",
-          "matcher_values": null,
-          "if_supported": true,
-          "can_block": true,
-          "exit2_effect_ja": "ツール呼び出しをブロックする",
-          "decision_pattern_ja": "hookSpecificOutput",
           "input_fields": [
             "tool_name",
             "tool_input",
@@ -277,108 +341,190 @@
           ],
           "decision_fields": [
             {
-              "name": "permissionDecision",
+              "id": "permissionDecision",
               "location": "hookSpecificOutput"
             },
             {
-              "name": "permissionDecisionReason",
+              "id": "permissionDecisionReason",
               "location": "hookSpecificOutput"
             },
             {
-              "name": "updatedInput",
+              "id": "updatedInput",
               "location": "hookSpecificOutput"
             },
             {
-              "name": "additionalContext",
+              "id": "additionalContext",
               "location": "hookSpecificOutput"
+            },
+            {
+              "id": "decision (deprecated)",
+              "location": "top-level"
+            },
+            {
+              "id": "reason (deprecated)",
+              "location": "top-level"
             }
           ],
-          "handler_types": [
+          "source": {
+            "url": "https://code.claude.com/docs/en/hooks.md",
+            "anchor": "#pretooluse"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
+          }
+        },
+        {
+          "id": "PermissionRequest",
+          "description_ja": "Claude Code が権限確認を出す直前に発火する。exit 2 は判定として読まれず、`hookSpecificOutput.decision` オブジェクトで allow・deny する（can_block は exit 2 の表の値で、JSON による拒否は decision_fields で表す）。agent ハンドラーは使えない。",
+          "matcher_target": "tool_name",
+          "matcher_values": null,
+          "can_block": false,
+          "supported_handler_types": [
+            "command",
+            "http",
+            "mcp_tool",
+            "prompt"
+          ],
+          "input_fields": [
+            "tool_name",
+            "tool_input",
+            "permission_suggestions",
+            "mcp_server"
+          ],
+          "decision_fields": [
+            {
+              "id": "behavior",
+              "location": "hookSpecificOutput.decision"
+            },
+            {
+              "id": "updatedInput",
+              "location": "hookSpecificOutput.decision"
+            },
+            {
+              "id": "updatedPermissions",
+              "location": "hookSpecificOutput.decision"
+            },
+            {
+              "id": "message",
+              "location": "hookSpecificOutput.decision"
+            },
+            {
+              "id": "interrupt",
+              "location": "hookSpecificOutput.decision"
+            }
+          ],
+          "source": {
+            "url": "https://code.claude.com/docs/en/hooks.md",
+            "anchor": "#permissionrequest"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
+          }
+        },
+        {
+          "id": "PermissionDenied",
+          "description_ja": "auto モードの分類器がツール呼び出しを拒否したときに発火する。拒否はすでに起きているので止められず、`retry: true` でモデルに再試行してよいと伝えるだけ。分類器の判定が無い拒否では retry は無視される。",
+          "matcher_target": "tool_name",
+          "matcher_values": null,
+          "can_block": false,
+          "supported_handler_types": [
             "command",
             "http",
             "mcp_tool",
             "prompt",
             "agent"
           ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
-          "permission_decision_values": [
-            "allow",
-            "deny",
-            "ask",
-            "defer"
-          ],
-          "decision_precedence": [
-            "deny",
-            "defer",
-            "ask",
-            "allow"
-          ],
-          "source": {
-            "url": "https://code.claude.com/docs/en/hooks.md",
-            "anchor": "#pretooluse"
-          }
-        },
-        {
-          "id": "PermissionRequest",
-          "when_ja": "Claude Code が利用者にツールの許可を求めようとするとき（プロンプトを出せないセッションで自動拒否しようとするときも）",
-          "matcher_target": "ツール名（tool_name）。組み込みツールは tools:tools の id、MCP ツールは mcp__<server>__<tool>",
-          "matcher_values": null,
-          "if_supported": true,
-          "can_block": false,
-          "exit2_effect_ja": "exit 2 は効かず、許可の流れはそのまま進む（拒否は decision オブジェクトで行う）",
-          "decision_pattern_ja": "hookSpecificOutput の decision.behavior",
           "input_fields": [
             "tool_name",
             "tool_input",
-            "mcp_server",
-            "permission_suggestions"
+            "tool_use_id",
+            "reason",
+            "mcp_server"
           ],
           "decision_fields": [
             {
-              "name": "behavior",
-              "location": "hookSpecificOutput.decision"
-            },
-            {
-              "name": "updatedInput",
-              "location": "hookSpecificOutput.decision"
-            },
-            {
-              "name": "updatedPermissions",
-              "location": "hookSpecificOutput.decision"
-            },
-            {
-              "name": "message",
-              "location": "hookSpecificOutput.decision"
-            },
-            {
-              "name": "interrupt",
-              "location": "hookSpecificOutput.decision"
+              "id": "retry",
+              "location": "hookSpecificOutput"
             }
           ],
-          "handler_types": [
-            "command",
-            "http",
-            "mcp_tool",
-            "prompt"
-          ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
-          "notes_ja": "tool_use_id は受け取らない。agent ハンドラーは飛ばされ、prompt ハンドラーの ok: false は効果が無い。",
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
-            "anchor": "#permissionrequest"
+            "anchor": "#permissiondenied"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
           }
         },
         {
           "id": "PostToolUse",
-          "when_ja": "ツールが成功した直後",
-          "matcher_target": "ツール名（tool_name）。組み込みツールは tools:tools の id、MCP ツールは mcp__<server>__<tool>",
+          "description_ja": "ツールが成功した直後に発火する。ツールはすでに実行済みなので取り消せない。updatedToolOutput で Claude が見る結果を置き換えられる。managed settings の hook は失敗した呼び出しの後にも発火することがある。",
+          "matcher_target": "tool_name",
           "matcher_values": null,
-          "if_supported": true,
           "can_block": false,
-          "exit2_effect_ja": "stderr を Claude に見せる（ツールは実行済み）",
-          "decision_pattern_ja": "トップレベルの decision",
+          "supported_handler_types": [
+            "command",
+            "http",
+            "mcp_tool",
+            "prompt",
+            "agent"
+          ],
           "input_fields": [
             "tool_name",
             "tool_input",
@@ -389,53 +535,70 @@
           ],
           "decision_fields": [
             {
-              "name": "decision",
+              "id": "decision",
               "location": "top-level"
             },
             {
-              "name": "reason",
+              "id": "reason",
               "location": "top-level"
             },
             {
-              "name": "additionalContext",
+              "id": "additionalContext",
               "location": "hookSpecificOutput"
             },
             {
-              "name": "classifierContext",
+              "id": "classifierContext",
               "location": "hookSpecificOutput"
             },
             {
-              "name": "updatedToolOutput",
+              "id": "updatedToolOutput",
               "location": "hookSpecificOutput"
             },
             {
-              "name": "updatedMCPToolOutput",
-              "location": "hookSpecificOutput"
+              "id": "updatedMCPToolOutput",
+              "location": null
             }
           ],
-          "handler_types": [
+          "source": {
+            "url": "https://code.claude.com/docs/en/hooks.md",
+            "anchor": "#posttooluse"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
+          }
+        },
+        {
+          "id": "PostToolUseFailure",
+          "description_ja": "実行が始まったツールが失敗したとき（例外、または MCP ツールのエラー結果）に発火する。検証で弾かれた呼び出しや権限拒否では発火しない。",
+          "matcher_target": "tool_name",
+          "matcher_values": null,
+          "can_block": false,
+          "supported_handler_types": [
             "command",
             "http",
             "mcp_tool",
             "prompt",
             "agent"
           ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
-          "source": {
-            "url": "https://code.claude.com/docs/en/hooks.md",
-            "anchor": "#posttooluse"
-          }
-        },
-        {
-          "id": "PostToolUseFailure",
-          "when_ja": "実行を始めたツールが失敗したとき（実行前の拒否・検証エラーでは発火しない）",
-          "matcher_target": "ツール名（tool_name）。組み込みツールは tools:tools の id、MCP ツールは mcp__<server>__<tool>",
-          "matcher_values": null,
-          "if_supported": true,
-          "can_block": false,
-          "exit2_effect_ja": "stderr を Claude に見せる（ツールは失敗済み）",
-          "decision_pattern_ja": "hookSpecificOutput の additionalContext（Decision control の要約表ではトップレベルの decision の行に載るが、この節は decision を挙げていない）",
           "input_fields": [
             "tool_name",
             "tool_input",
@@ -447,109 +610,103 @@
           ],
           "decision_fields": [
             {
-              "name": "additionalContext",
+              "id": "additionalContext",
               "location": "hookSpecificOutput"
             }
           ],
-          "handler_types": [
+          "source": {
+            "url": "https://code.claude.com/docs/en/hooks.md",
+            "anchor": "#posttoolusefailure"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
+          }
+        },
+        {
+          "id": "PostToolBatch",
+          "description_ja": "並列ツール呼び出しの1バッチが全て解決した後、次のモデル呼び出しの前に1回だけ発火する。decision: \"block\" か continue: false で、次のモデル呼び出し前にエージェントループを止める。",
+          "matcher_target": null,
+          "matcher_values": null,
+          "can_block": true,
+          "supported_handler_types": [
             "command",
             "http",
             "mcp_tool",
             "prompt",
             "agent"
           ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
-          "source": {
-            "url": "https://code.claude.com/docs/en/hooks.md",
-            "anchor": "#posttoolusefailure"
-          }
-        },
-        {
-          "id": "PostToolBatch",
-          "when_ja": "並列のツール呼び出しの一まとまりが全部解決した後、次のモデル呼び出しの前",
-          "matcher_target": null,
-          "matcher_values": null,
-          "if_supported": false,
-          "can_block": true,
-          "exit2_effect_ja": "次のモデル呼び出しの前にエージェントのループを止める",
-          "decision_pattern_ja": "トップレベルの decision",
           "input_fields": [
             "tool_calls"
           ],
           "decision_fields": [
             {
-              "name": "decision",
-              "location": "top-level"
-            },
-            {
-              "name": "reason",
-              "location": "top-level"
-            },
-            {
-              "name": "additionalContext",
+              "id": "additionalContext",
               "location": "hookSpecificOutput"
+            },
+            {
+              "id": "decision",
+              "location": "top-level"
+            },
+            {
+              "id": "reason",
+              "location": "top-level"
             }
           ],
-          "handler_types": [
-            "command",
-            "http",
-            "mcp_tool",
-            "prompt",
-            "agent"
-          ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#posttoolbatch"
-          }
-        },
-        {
-          "id": "PermissionDenied",
-          "when_ja": "auto mode がツール呼び出しを拒否したとき（auto mode でだけ発火）",
-          "matcher_target": "ツール名（tool_name）。組み込みツールは tools:tools の id、MCP ツールは mcp__<server>__<tool>",
-          "matcher_values": null,
-          "if_supported": true,
-          "can_block": false,
-          "exit2_effect_ja": "exit code と stderr を無視する（拒否は済んでいる）",
-          "decision_pattern_ja": "hookSpecificOutput",
-          "input_fields": [
-            "tool_name",
-            "tool_input",
-            "tool_use_id",
-            "reason",
-            "mcp_server"
-          ],
-          "decision_fields": [
-            {
-              "name": "retry",
-              "location": "hookSpecificOutput"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
             }
-          ],
-          "handler_types": [
-            "command",
-            "http",
-            "mcp_tool",
-            "prompt",
-            "agent"
-          ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
-          "notes_ja": "prompt・agent ハンドラーは動くが retry を設定できず、出力は捨てられる。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/hooks.md",
-            "anchor": "#permissiondenied"
           }
         },
         {
           "id": "Notification",
-          "when_ja": "Claude Code が通知を送るとき",
-          "matcher_target": "notification_type（通知の種類）",
+          "description_ja": "Claude Code が通知を出すときに発火する。通知を止めたり変えたりはできない。systemMessage と continue は破棄されるが terminalSequence は有効。",
+          "matcher_target": "notification_type",
           "matcher_values": [
             "permission_prompt",
             "idle_prompt",
             "auth_success",
+            "auth_storage_failure",
             "elicitation_dialog",
             "elicitation_url_dialog",
             "elicitation_complete",
@@ -558,70 +715,160 @@
             "agent_completed",
             "quota_auto_resume_fired",
             "quota_auto_resume_stale",
-            "quota_auto_resume_disabled"
+            "quota_auto_resume_disabled",
+            "plugin_notification"
           ],
-          "if_supported": false,
           "can_block": false,
-          "exit2_effect_ja": "exit code と stderr を無視する",
-          "decision_pattern_ja": "なし（systemMessage と continue は捨てられ、terminalSequence は効く）",
+          "supported_handler_types": [
+            "command",
+            "http",
+            "mcp_tool"
+          ],
           "input_fields": [
             "message",
             "title",
             "notification_type"
           ],
           "decision_fields": [],
-          "handler_types": [
+          "source": {
+            "url": "https://code.claude.com/docs/en/hooks.md",
+            "anchor": "#notification"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
+          }
+        },
+        {
+          "id": "MessageDisplay",
+          "description_ja": "アシスタントのメッセージが画面に流れる間、完成した行のまとまりごとに発火する。displayContent で表示だけを置き換える（transcript と Claude が見る内容は元のまま）。既定の timeout は 10 秒。失敗・タイムアウト時は元のテキストを表示する。",
+          "matcher_target": null,
+          "matcher_values": null,
+          "can_block": false,
+          "supported_handler_types": [
             "command",
             "http",
             "mcp_tool"
           ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
+          "input_fields": [
+            "turn_id",
+            "message_id",
+            "index",
+            "final",
+            "delta"
+          ],
+          "decision_fields": [
+            {
+              "id": "displayContent",
+              "location": "hookSpecificOutput"
+            }
+          ],
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
-            "anchor": "#notification"
+            "anchor": "#messagedisplay"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
           }
         },
         {
           "id": "SubagentStart",
-          "when_ja": "Agent ツールでサブエージェントを起動・再開したとき、in-process の agent team の teammate が新しいメッセージを扱うたび",
-          "matcher_target": "agent_type（エージェント名。カスタムは frontmatter の name、プラグインは <plugin>:<name>）",
+          "description_ja": "サブエージェントの起動・再開、およびインプロセスのチームメイトが新しいメッセージを処理するたびに発火する。ブロックはできず、サブエージェントのコンテキストに追加できる。プラグインのサブエージェントは `plugin:name` 形式で、matcher は `^…$` で固定する。",
+          "matcher_target": "agent_type",
           "matcher_values": null,
-          "if_supported": false,
           "can_block": false,
-          "exit2_effect_ja": "stderr をユーザーにだけ表示する",
-          "decision_pattern_ja": "コンテキストの追加のみ",
+          "supported_handler_types": [
+            "command",
+            "http",
+            "mcp_tool"
+          ],
           "input_fields": [
             "agent_id",
             "agent_type"
           ],
           "decision_fields": [
             {
-              "name": "additionalContext",
+              "id": "additionalContext",
               "location": "hookSpecificOutput"
             }
           ],
-          "handler_types": [
-            "command",
-            "http",
-            "mcp_tool"
-          ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#subagentstart"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
           }
         },
         {
           "id": "SubagentStop",
-          "when_ja": "サブエージェントが応答を終えたとき",
-          "matcher_target": "agent_type（SubagentStart と同じ値）",
+          "description_ja": "サブエージェントが応答を終えたときに発火する。Claude Code 内部のエージェント（プロンプト提案や /btw）の終了でも発火し、そのとき agent_type は空文字になりうる。ブロックするとサブエージェントは作業を続ける。",
+          "matcher_target": "agent_type",
           "matcher_values": null,
-          "if_supported": false,
           "can_block": true,
-          "exit2_effect_ja": "サブエージェントが止まるのを防ぐ",
-          "decision_pattern_ja": "トップレベルの decision",
+          "supported_handler_types": [
+            "command",
+            "http",
+            "mcp_tool",
+            "prompt",
+            "agent"
+          ],
           "input_fields": [
             "stop_hook_active",
             "agent_id",
@@ -633,41 +880,58 @@
           ],
           "decision_fields": [
             {
-              "name": "decision",
+              "id": "decision",
               "location": "top-level"
             },
             {
-              "name": "reason",
+              "id": "reason",
               "location": "top-level"
             },
             {
-              "name": "additionalContext",
+              "id": "additionalContext",
               "location": "hookSpecificOutput"
             }
           ],
-          "handler_types": [
-            "command",
-            "http",
-            "mcp_tool",
-            "prompt",
-            "agent"
-          ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#subagentstop"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
           }
         },
         {
           "id": "TaskCreated",
-          "when_ja": "TaskCreate ツールでタスクを作るとき",
+          "description_ja": "TaskCreate でタスクが作られるときに発火する。exit 2 か decision: \"block\" でタスクを削除してメッセージを Claude に返す。continue: false は無視される。",
           "matcher_target": null,
           "matcher_values": null,
-          "if_supported": false,
           "can_block": true,
-          "exit2_effect_ja": "タスクの作成を取り消す",
-          "decision_pattern_ja": "exit code またはトップレベルの decision（continue: false は無視）",
+          "supported_handler_types": [
+            "command",
+            "http",
+            "mcp_tool",
+            "prompt",
+            "agent"
+          ],
           "input_fields": [
             "task_id",
             "task_subject",
@@ -678,37 +942,54 @@
           ],
           "decision_fields": [
             {
-              "name": "decision",
+              "id": "decision",
               "location": "top-level"
             },
             {
-              "name": "reason",
+              "id": "reason",
               "location": "top-level"
             }
           ],
-          "handler_types": [
-            "command",
-            "http",
-            "mcp_tool",
-            "prompt",
-            "agent"
-          ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#taskcreated"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
           }
         },
         {
           "id": "TaskCompleted",
-          "when_ja": "タスクを完了にするとき（TaskUpdate ツール、または teammate が進行中のタスクを持ったままターンを終えたとき）",
+          "description_ja": "タスクが完了済みにされるとき（TaskUpdate、またはチームメイトがターンを終えたとき）に発火する。exit 2 か decision: \"block\" でタスクを開いたままにする。",
           "matcher_target": null,
           "matcher_values": null,
-          "if_supported": false,
           "can_block": true,
-          "exit2_effect_ja": "タスクが完了になるのを防ぐ",
-          "decision_pattern_ja": "exit code または continue: false",
+          "supported_handler_types": [
+            "command",
+            "http",
+            "mcp_tool",
+            "prompt",
+            "agent"
+          ],
           "input_fields": [
             "task_id",
             "task_subject",
@@ -719,37 +1000,54 @@
           ],
           "decision_fields": [
             {
-              "name": "continue",
+              "id": "decision",
               "location": "top-level"
             },
             {
-              "name": "stopReason",
+              "id": "reason",
               "location": "top-level"
             }
           ],
-          "handler_types": [
+          "source": {
+            "url": "https://code.claude.com/docs/en/hooks.md",
+            "anchor": "#taskcompleted"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
+          }
+        },
+        {
+          "id": "Stop",
+          "description_ja": "メインエージェントが応答を終えたときに発火する。ユーザーの割り込みでは発火せず、API エラーは StopFailure になる。ブロックすると Claude は続行する。連続8回で上限に達し、ターンを終える。",
+          "matcher_target": null,
+          "matcher_values": null,
+          "can_block": true,
+          "supported_handler_types": [
             "command",
             "http",
             "mcp_tool",
             "prompt",
             "agent"
           ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
-          "source": {
-            "url": "https://code.claude.com/docs/en/hooks.md",
-            "anchor": "#taskcompleted"
-          }
-        },
-        {
-          "id": "Stop",
-          "when_ja": "メインのエージェントが応答を終えたとき（ユーザーの中断では発火せず、API エラーでは StopFailure が発火する）",
-          "matcher_target": null,
-          "matcher_values": null,
-          "if_supported": false,
-          "can_block": true,
-          "exit2_effect_ja": "Claude が止まるのを防ぎ、会話を続ける",
-          "decision_pattern_ja": "トップレベルの decision",
           "input_fields": [
             "stop_hook_active",
             "last_assistant_message",
@@ -758,39 +1056,51 @@
           ],
           "decision_fields": [
             {
-              "name": "decision",
+              "id": "decision",
               "location": "top-level"
             },
             {
-              "name": "reason",
+              "id": "reason",
               "location": "top-level"
             },
             {
-              "name": "additionalContext",
+              "id": "additionalContext",
               "location": "hookSpecificOutput"
             }
           ],
-          "handler_types": [
-            "command",
-            "http",
-            "mcp_tool",
-            "prompt",
-            "agent"
-          ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#stop"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
           }
         },
         {
           "id": "StopFailure",
-          "when_ja": "API エラーでターンが終わったとき（Stop の代わり）",
-          "matcher_target": "error（エラーの種類）",
+          "description_ja": "API エラーでターンが終わったとき、Stop の代わりに発火する。出力と exit code は無視されるが terminalSequence は有効。",
+          "matcher_target": "error",
           "matcher_values": [
             "rate_limit",
-            "overloaded",
             "authentication_failed",
             "oauth_org_not_allowed",
             "account_on_hold",
@@ -802,38 +1112,58 @@
             "cloud_credential_error",
             "unknown"
           ],
-          "if_supported": false,
           "can_block": false,
-          "exit2_effect_ja": "出力と exit code を無視する（terminalSequence を除く）",
-          "decision_pattern_ja": "なし",
+          "supported_handler_types": [
+            "command",
+            "http",
+            "mcp_tool"
+          ],
           "input_fields": [
             "error",
             "error_details",
             "last_assistant_message"
           ],
           "decision_fields": [],
-          "handler_types": [
-            "command",
-            "http",
-            "mcp_tool"
-          ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
-          "notes_ja": "matcher の完全一致として扱う文字は英数字・_・| だけで、- や空白や , を含むと正規表現として扱う。",
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#stopfailure"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
           }
         },
         {
           "id": "TeammateIdle",
-          "when_ja": "agent team の teammate がアイドルになろうとするとき",
+          "description_ja": "エージェントチームのチームメイトが待機状態に入る直前に発火する。exit 2 か decision: \"block\" で作業を続けさせる。",
           "matcher_target": null,
           "matcher_values": null,
-          "if_supported": false,
           "can_block": true,
-          "exit2_effect_ja": "teammate がアイドルになるのを防ぎ、作業を続けさせる",
-          "decision_pattern_ja": "exit code または continue: false",
+          "supported_handler_types": [
+            "command",
+            "http",
+            "mcp_tool",
+            "prompt",
+            "agent"
+          ],
           "input_fields": [
             "teammate_name",
             "team_name",
@@ -841,32 +1171,98 @@
           ],
           "decision_fields": [
             {
-              "name": "continue",
+              "id": "decision",
               "location": "top-level"
             },
             {
-              "name": "stopReason",
+              "id": "reason",
               "location": "top-level"
             }
           ],
-          "handler_types": [
-            "command",
-            "http",
-            "mcp_tool",
-            "prompt",
-            "agent"
-          ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#teammateidle"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
+          }
+        },
+        {
+          "id": "InstructionsLoaded",
+          "description_ja": "CLAUDE.md か `.claude/rules/*.md` がコンテキストに読み込まれたときに発火する。非同期で動き、ブロックも判定もできない。監査・可観測性の用途。",
+          "matcher_target": "load_reason",
+          "matcher_values": [
+            "session_start",
+            "nested_traversal",
+            "path_glob_match",
+            "include",
+            "compact"
+          ],
+          "can_block": false,
+          "supported_handler_types": [
+            "command",
+            "http",
+            "mcp_tool"
+          ],
+          "input_fields": [
+            "file_path",
+            "memory_type",
+            "load_reason",
+            "globs",
+            "trigger_file_path",
+            "parent_file_path"
+          ],
+          "decision_fields": [],
+          "source": {
+            "url": "https://code.claude.com/docs/en/hooks.md",
+            "anchor": "#instructionsloaded"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
           }
         },
         {
           "id": "ConfigChange",
-          "when_ja": "セッション中に設定ファイル・managed policy のファイル・skill のファイルが変わったとき",
-          "matcher_target": "source（設定の出どころ）",
+          "description_ja": "セッション中に設定ファイル・managed policy ファイル・skill ファイルが変わったときに発火する。変更の適用をブロックできるが、policy_settings の変更はブロックできない。ブロックしてもメッセージはユーザーにも Claude にも出ない。",
+          "matcher_target": "source",
           "matcher_values": [
             "user_settings",
             "project_settings",
@@ -874,262 +1270,396 @@
             "policy_settings",
             "skills"
           ],
-          "if_supported": false,
           "can_block": true,
-          "exit2_effect_ja": "設定の変更を反映させない（policy_settings は除く）",
-          "decision_pattern_ja": "トップレベルの decision",
+          "supported_handler_types": [
+            "command",
+            "http",
+            "mcp_tool"
+          ],
           "input_fields": [
             "source",
             "file_path"
           ],
           "decision_fields": [
             {
-              "name": "decision",
+              "id": "decision",
               "location": "top-level"
             },
             {
-              "name": "reason",
+              "id": "reason",
               "location": "top-level"
             }
           ],
-          "handler_types": [
-            "command",
-            "http",
-            "mcp_tool"
-          ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
-          "notes_ja": "ブロックしてもユーザーにも Claude にもメッセージは出ず、debug log に1行書くだけ。reason は受け付けるが表示されない。",
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#configchange"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
           }
         },
         {
           "id": "CwdChanged",
-          "when_ja": "メインの会話のシェルコマンドが作業ディレクトリを変えたとき",
+          "description_ja": "メイン会話のシェルコマンドが作業ディレクトリを変えたときに発火する。matcher は使えない。CLAUDE_ENV_FILE が使える。watchPaths で FileChanged の動的な監視リストを置き換えられる。",
           "matcher_target": null,
           "matcher_values": null,
-          "if_supported": false,
           "can_block": false,
-          "exit2_effect_ja": "stderr をユーザーにだけ表示する",
-          "decision_pattern_ja": "なし（watchPaths と systemMessage を読み、continue は捨てる）",
+          "supported_handler_types": [
+            "command",
+            "http",
+            "mcp_tool"
+          ],
           "input_fields": [
             "old_cwd",
             "new_cwd"
           ],
           "decision_fields": [
             {
-              "name": "watchPaths",
+              "id": "watchPaths",
               "location": null
             }
           ],
-          "handler_types": [
-            "command",
-            "http",
-            "mcp_tool"
-          ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": true,
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#cwdchanged"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
           }
         },
         {
           "id": "DirectoryAdded",
-          "when_ja": "/add-dir または SDK の register_repo_root で作業ディレクトリを足したとき（--add-dir 起動フラグでは発火しない）",
-          "matcher_target": "source（ディレクトリの足し方）",
+          "description_ja": "`/add-dir` または SDK の register_repo_root で作業ディレクトリが追加された後に発火する。待たずにバックグラウンドで走る。`--add-dir` 起動フラグでは発火しない。",
+          "matcher_target": "source",
           "matcher_values": [
             "slash_command",
             "register_repo_root"
           ],
-          "if_supported": false,
           "can_block": false,
-          "exit2_effect_ja": "stderr は debug log に行く（追加は済んでいる）",
-          "decision_pattern_ja": "なし",
+          "supported_handler_types": [
+            "command",
+            "http",
+            "mcp_tool"
+          ],
           "input_fields": [
             "directory",
             "source"
           ],
           "decision_fields": [],
-          "handler_types": [
-            "command",
-            "http",
-            "mcp_tool"
-          ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
-          "notes_ja": "Claude Code はフックを待たずにバックグラウンドで動かす。slash_command のとき systemMessage は次のターンで Claude にコンテキストとして渡る。",
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#directoryadded"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
           }
         },
         {
           "id": "FileChanged",
-          "when_ja": "監視しているファイルがディスク上で変わったとき（何が変えたかを問わない）",
-          "matcher_target": "変更されたファイルの basename。同じ値を | で分けたものが作業ディレクトリ内の監視対象のファイル名になる",
+          "description_ja": "監視対象のファイルがディスク上で変わったときに発火する。matcher は監視リストの作成（`|` で区切ったリテラルのファイル名）とフィルタの2役を持つ。CLAUDE_ENV_FILE が使える。",
+          "matcher_target": "file basename (literal filenames to watch)",
           "matcher_values": null,
-          "if_supported": false,
           "can_block": false,
-          "exit2_effect_ja": "stderr をユーザーにだけ表示する",
-          "decision_pattern_ja": "なし（watchPaths と systemMessage を読み、continue は捨てる）",
+          "supported_handler_types": [
+            "command",
+            "http",
+            "mcp_tool"
+          ],
           "input_fields": [
             "file_path",
             "event"
           ],
           "decision_fields": [
             {
-              "name": "watchPaths",
+              "id": "watchPaths",
               "location": null
             }
           ],
-          "handler_types": [
-            "command",
-            "http",
-            "mcp_tool"
-          ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": true,
-          "notes_ja": "監視リストを作るときは matcher を正規表現として扱わず、| で分けた各部分を文字どおりのファイル名にする。matcher の完全一致として扱う文字は英数字・_・| だけ。",
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#filechanged"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
           }
         },
         {
           "id": "WorktreeCreate",
-          "when_ja": "--worktree・isolation: \"worktree\"・バックグラウンドのセッションで worktree を作るとき（既定の git の動作を置き換える）",
+          "description_ja": "worktree を作るときに発火し、既定の git の挙動を置き換える。command hook は stdout の最後の非空行に作成したパスを出し、http hook は `hookSpecificOutput.worktreePath` で返す。非ゼロ exit や、パスが無いときは作成が失敗する。",
           "matcher_target": null,
           "matcher_values": null,
-          "if_supported": false,
           "can_block": true,
-          "exit2_effect_ja": "0 以外のどの exit code でも worktree の作成が失敗する",
-          "decision_pattern_ja": "パスを返す（command は stdout の最後の空でない行、http は hookSpecificOutput.worktreePath）",
+          "supported_handler_types": [
+            "command",
+            "http",
+            "mcp_tool"
+          ],
           "input_fields": [
             "name"
           ],
           "decision_fields": [
             {
-              "name": "worktreePath",
+              "id": "worktreePath",
               "location": "hookSpecificOutput"
             }
           ],
-          "handler_types": [
-            "command",
-            "http",
-            "mcp_tool"
-          ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
-          "notes_ja": "worktreePath は http ハンドラーだけが使う。command ハンドラーは JSON を返せず、stdout の最後の空でない行をパスとして読まれる。",
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#worktreecreate"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
           }
         },
         {
           "id": "WorktreeRemove",
-          "when_ja": "WorktreeCreate のフックが作った worktree を片付けるとき",
+          "description_ja": "WorktreeCreate hook が作った worktree を片付けるときに発火する。非ゼロ exit でディレクトリが残っていれば削除は失敗する。JSON 出力は破棄される。",
           "matcher_target": null,
           "matcher_values": null,
-          "if_supported": false,
           "can_block": true,
-          "exit2_effect_ja": "0 以外の exit code で、ディレクトリが残っていれば削除が失敗する",
-          "decision_pattern_ja": "exit code（JSON 出力は捨てられる）",
-          "input_fields": [
-            "worktree_path"
-          ],
-          "decision_fields": [],
-          "handler_types": [
+          "supported_handler_types": [
             "command",
             "http",
             "mcp_tool"
           ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
+          "input_fields": [
+            "worktree_path"
+          ],
+          "decision_fields": [],
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#worktreeremove"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
           }
         },
         {
           "id": "PreCompact",
-          "when_ja": "コンパクションの前",
-          "matcher_target": "trigger（コンパクションのきっかけ）",
+          "description_ja": "コンテキスト圧縮の前に発火する。exit 2 か decision: \"block\" で圧縮を止める。exit 0 のときの stdout は圧縮サマリーへの指示になる。",
+          "matcher_target": "trigger",
           "matcher_values": [
             "manual",
             "auto"
           ],
-          "if_supported": false,
           "can_block": true,
-          "exit2_effect_ja": "コンパクションをブロックする",
-          "decision_pattern_ja": "トップレベルの decision",
+          "supported_handler_types": [
+            "command",
+            "http",
+            "mcp_tool"
+          ],
           "input_fields": [
             "trigger",
             "custom_instructions"
           ],
           "decision_fields": [
             {
-              "name": "decision",
+              "id": "decision",
               "location": "top-level"
             },
             {
-              "name": "reason",
+              "id": "reason",
               "location": "top-level"
             }
           ],
-          "handler_types": [
-            "command",
-            "http",
-            "mcp_tool"
-          ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#precompact"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
           }
         },
         {
           "id": "PostCompact",
-          "when_ja": "コンパクションが終わった後",
-          "matcher_target": "trigger（コンパクションのきっかけ）",
+          "description_ja": "コンテキスト圧縮の完了後に発火する。判定はできない。",
+          "matcher_target": "trigger",
           "matcher_values": [
             "manual",
             "auto"
           ],
-          "if_supported": false,
           "can_block": false,
-          "exit2_effect_ja": "stderr をユーザーにだけ表示する",
-          "decision_pattern_ja": "なし",
+          "supported_handler_types": [
+            "command",
+            "http",
+            "mcp_tool"
+          ],
           "input_fields": [
             "trigger",
             "compact_summary"
           ],
           "decision_fields": [],
-          "handler_types": [
-            "command",
-            "http",
-            "mcp_tool"
-          ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#postcompact"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
           }
         },
         {
           "id": "PreModelSwitch",
-          "when_ja": "利用者やクライアントが求めたモデルの切り替えを適用する前（Claude Code が自分で行う切り替えでは発火しない）",
-          "matcher_target": "切り替え先のモデル（to_model）の正規名。[1m] の接尾辞は無視",
+          "description_ja": "ユーザーやクライアントが要求したモデル切り替えの適用前に発火する。allow・deny・ask を返せる（defer・updatedInput・additionalContext は不可）。タイムアウトすると切り替えをブロックする。自動フォールバックやセッション再開時の復元では発火しない。",
+          "matcher_target": "to_model (canonical name)",
           "matcher_values": null,
-          "if_supported": false,
           "can_block": true,
-          "exit2_effect_ja": "モデルの切り替えをブロックし、stderr をユーザーに表示する",
-          "decision_pattern_ja": "hookSpecificOutput またはトップレベルの decision",
+          "supported_handler_types": [
+            "command",
+            "http",
+            "mcp_tool"
+          ],
           "input_fields": [
             "from_model",
             "to_model",
@@ -1143,51 +1673,60 @@
           ],
           "decision_fields": [
             {
-              "name": "permissionDecision",
+              "id": "permissionDecision",
               "location": "hookSpecificOutput"
             },
             {
-              "name": "permissionDecisionReason",
+              "id": "permissionDecisionReason",
               "location": "hookSpecificOutput"
             },
             {
-              "name": "decision",
+              "id": "decision",
+              "location": "top-level"
+            },
+            {
+              "id": "reason",
               "location": "top-level"
             }
           ],
-          "handler_types": [
-            "command",
-            "http",
-            "mcp_tool"
-          ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
-          "default_timeout_override_sec": 30,
-          "permission_decision_values": [
-            "allow",
-            "deny",
-            "ask"
-          ],
-          "decision_precedence": [
-            "deny",
-            "ask",
-            "allow"
-          ],
-          "notes_ja": "タイムアウトしたフックは切り替えをブロックする。正規名を決められないモデルでは matcher を問わず全フックが動く。",
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#premodelswitch"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
           }
         },
         {
           "id": "PostModelSwitch",
-          "when_ja": "セッションのモデルが変わった後（Claude Code が自分で行う変更も含む）",
-          "matcher_target": "切り替え先のモデルの正規名（PreModelSwitch と同じ規則）",
+          "description_ja": "セッションのモデルが変わった後に発火する（自動フォールバックや再開時の復元を含む）。ブロックはできず、次のリクエストに付くコンテキストを返せる。既定の timeout は 30 秒。",
+          "matcher_target": "to_model (canonical name)",
           "matcher_values": null,
-          "if_supported": false,
           "can_block": false,
-          "exit2_effect_ja": "stderr をユーザーにだけ表示する（モデルは切り替え済み）",
-          "decision_pattern_ja": "コンテキストの追加のみ",
+          "supported_handler_types": [
+            "command",
+            "http",
+            "mcp_tool"
+          ],
           "input_fields": [
             "from_model",
             "to_model",
@@ -1201,27 +1740,41 @@
           ],
           "decision_fields": [
             {
-              "name": "additionalContext",
+              "id": "additionalContext",
               "location": "hookSpecificOutput"
             }
           ],
-          "handler_types": [
-            "command",
-            "http",
-            "mcp_tool"
-          ],
-          "plain_stdout_to_context": true,
-          "claude_env_file": false,
-          "default_timeout_override_sec": 30,
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#postmodelswitch"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
           }
         },
         {
           "id": "SessionEnd",
-          "when_ja": "セッションが終わるとき",
-          "matcher_target": "reason（終了の理由）",
+          "description_ja": "セッション終了時に発火する。判定はできず、JSON 出力は破棄される。全 hook が 1.5 秒の予算を共有する（per-hook の timeout で最大 60 秒まで引き上がる）。",
+          "matcher_target": "reason",
           "matcher_values": [
             "clear",
             "resume",
@@ -1229,36 +1782,54 @@
             "prompt_input_exit",
             "other"
           ],
-          "if_supported": false,
           "can_block": false,
-          "exit2_effect_ja": "stderr をユーザーにだけ表示する",
-          "decision_pattern_ja": "なし（JSON 出力は捨てられる）",
-          "input_fields": [
-            "reason"
-          ],
-          "decision_fields": [],
-          "handler_types": [
+          "supported_handler_types": [
             "command",
             "http",
             "mcp_tool"
           ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
-          "notes_ja": "SessionEnd のフックは合計 1.5 秒の予算を共有する。設定で長い timeout を書くと予算が最大 60 秒まで上がる（プラグインのフックの timeout は予算を上げない）。",
+          "input_fields": [
+            "reason"
+          ],
+          "decision_fields": [],
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#sessionend"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
           }
         },
         {
           "id": "Elicitation",
-          "when_ja": "MCP サーバーがツール呼び出し中に利用者の入力を求めたとき",
-          "matcher_target": "MCP サーバー名",
+          "description_ja": "MCP サーバーがツール呼び出しの途中でユーザー入力を求めたときに発火する。action（accept/decline/cancel）と content で、ダイアログなしに答えられる。exit 2 や decision: \"block\" は decline になる。",
+          "matcher_target": "mcp_server_name",
           "matcher_values": null,
-          "if_supported": false,
           "can_block": true,
-          "exit2_effect_ja": "要求を断り、ダイアログを出さない",
-          "decision_pattern_ja": "hookSpecificOutput またはトップレベルの decision",
+          "supported_handler_types": [
+            "command",
+            "http",
+            "mcp_tool"
+          ],
           "input_fields": [
             "mcp_server_name",
             "message",
@@ -1269,44 +1840,56 @@
           ],
           "decision_fields": [
             {
-              "name": "action",
+              "id": "action",
               "location": "hookSpecificOutput"
             },
             {
-              "name": "content",
+              "id": "content",
               "location": "hookSpecificOutput"
             },
             {
-              "name": "decision",
+              "id": "decision",
               "location": "top-level"
             }
-          ],
-          "handler_types": [
-            "command",
-            "http",
-            "mcp_tool"
-          ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
-          "action_values": [
-            "accept",
-            "decline",
-            "cancel"
           ],
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#elicitation"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
           }
         },
         {
           "id": "ElicitationResult",
-          "when_ja": "利用者が MCP の elicitation に答えた後、サーバーに返す前",
-          "matcher_target": "MCP サーバー名",
+          "description_ja": "ユーザーが MCP の入力要求に答えた後、サーバーに返す前に発火する。値の変更や decline への変更ができる。Elicitation hook が答えた場合は発火しない。",
+          "matcher_target": "mcp_server_name",
           "matcher_values": null,
-          "if_supported": false,
           "can_block": true,
-          "exit2_effect_ja": "応答をブロックする（action が decline になる）",
-          "decision_pattern_ja": "hookSpecificOutput またはトップレベルの decision",
+          "supported_handler_types": [
+            "command",
+            "http",
+            "mcp_tool"
+          ],
           "input_fields": [
             "mcp_server_name",
             "action",
@@ -1316,75 +1899,137 @@
           ],
           "decision_fields": [
             {
-              "name": "action",
+              "id": "action",
               "location": "hookSpecificOutput"
             },
             {
-              "name": "content",
+              "id": "content",
               "location": "hookSpecificOutput"
             },
             {
-              "name": "decision",
+              "id": "decision",
               "location": "top-level"
             }
-          ],
-          "handler_types": [
-            "command",
-            "http",
-            "mcp_tool"
-          ],
-          "plain_stdout_to_context": false,
-          "claude_env_file": false,
-          "action_values": [
-            "accept",
-            "decline",
-            "cancel"
           ],
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#elicitationresult"
+          },
+          "value_sources": {
+            "can_block": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#exit-code-2-behavior-per-event"
+            },
+            "matcher_target": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "matcher_values": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#matcher-patterns"
+            },
+            "supported_handler_types": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#prompt-based-hooks"
+            },
+            "decision_fields": {
+              "url": "https://code.claude.com/docs/en/hooks.md",
+              "anchor": "#decision-control"
+            }
           }
         }
       ]
     },
     "handler-types": {
-      "description": "ハンドラーの種別（handler の type の値）。fields は種別固有のフィールドで、すべての種別に共通のフィールドは hook-events:handler-common-fields にある。",
+      "description": "hook handler の type（5種）。fields は、共通フィールド（hook-events:handler-common-fields）に加えてその type が受け付けるフィールド。default_timeout_seconds はその type の timeout の既定値（秒）。",
       "complete": true,
-      "complete_basis": "公式ページが種別を5つと明記して列挙している",
+      "complete_basis": "公式の「Hook handler fields」が「There are five types」と述べて列挙している",
       "stated_total": 5,
       "items": [
         {
           "id": "command",
-          "description_ja": "シェルコマンドを動かす。入力は stdin の JSON、結果は exit code と stdout で返す",
-          "default_timeout_sec": 600,
+          "description_ja": "シェルコマンドを実行する。イベントの JSON を stdin で受け、exit code と stdout で結果を返す。args を指定すると shell を介さない exec form、省略すると shell form になる。",
+          "default_timeout_seconds": 600,
           "fields": [
             {
               "id": "command",
+              "type": "string",
               "required": true,
-              "description_ja": "実行するシェルコマンド。args があるときは直接起動する実行ファイル"
+              "default": null,
+              "allowed_values": null,
+              "description_ja": "実行するシェルコマンド。args があるときは直接起動する実行ファイル。",
+              "source": {
+                "url": "https://code.claude.com/docs/en/hooks.md",
+                "anchor": "#command-hook-fields"
+              }
             },
             {
               "id": "args",
+              "type": "list",
               "required": false,
-              "description_ja": "引数の配列。あるとシェルを通さず command を実行ファイルとして直接起動する（exec form）"
+              "default": null,
+              "allowed_values": null,
+              "description_ja": "引数のリスト。指定すると command を実行ファイルとして shell なしで直接起動する（exec form）。パスのプレースホルダーを使うときは args を使う。",
+              "source": {
+                "url": "https://code.claude.com/docs/en/hooks.md",
+                "anchor": "#command-hook-fields"
+              }
             },
             {
               "id": "async",
+              "type": "boolean",
               "required": false,
-              "description_ja": "true ならバックグラウンドで動かし、ブロックしない"
+              "default": null,
+              "allowed_values": null,
+              "description_ja": "true ならバックグラウンドで実行し、Claude をブロックしない。async の hook は判定を返せない。command hook だけで使える。",
+              "source": {
+                "url": "https://code.claude.com/docs/en/hooks.md",
+                "anchor": "#command-hook-fields"
+              }
             },
             {
               "id": "asyncRewake",
+              "type": "boolean",
               "required": false,
-              "description_ja": "true ならバックグラウンドで動かし、exit 2 で Claude を起こす"
+              "default": null,
+              "allowed_values": null,
+              "description_ja": "true ならバックグラウンドで実行し、exit 2 で Claude を起こす。stderr（空なら stdout）が system reminder として Claude に渡る。timeout は有効のまま。",
+              "source": {
+                "url": "https://code.claude.com/docs/en/hooks.md",
+                "anchor": "#command-hook-fields"
+              }
             },
             {
               "id": "shell",
+              "type": "string",
               "required": false,
-              "description_ja": "使うシェル。\"bash\" か \"powershell\"。args があるときは無視される"
+              "default": "bash",
+              "allowed_values": [
+                "bash",
+                "powershell"
+              ],
+              "description_ja": "この hook が使うシェル。既定は bash で、Windows で Git Bash が無いときは powershell。args を指定したときは無視される。",
+              "source": {
+                "url": "https://code.claude.com/docs/en/hooks.md",
+                "anchor": "#command-hook-fields"
+              }
+            },
+            {
+              "id": "onFailure",
+              "type": "string",
+              "required": false,
+              "default": null,
+              "allowed_values": [
+                "continue",
+                "block"
+              ],
+              "description_ja": "hook が失敗したときに、その hook を起こした操作を続行するか（\"continue\"）ブロックするか（\"block\"）。未設定なら失敗は非ブロックのエラーで、操作は続行する。Stop・SubagentStop・TaskCompleted・TeammateIdle と、async・asyncRewake の command hook には効かない。",
+              "source": {
+                "url": "https://code.claude.com/docs/en/hooks.md",
+                "anchor": "#command-hook-fields"
+              }
             }
           ],
-          "experimental": false,
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#command-hook-fields"
@@ -1392,27 +2037,61 @@
         },
         {
           "id": "http",
-          "description_ja": "イベントの JSON 入力を URL に POST する。結果はレスポンスの本文で command と同じ JSON 出力の形で返す",
-          "default_timeout_sec": 600,
+          "description_ja": "イベントの JSON を URL に HTTP POST する。結果はレスポンスボディで、command hook と同じ JSON 出力の形式で返す。2xx で空ボディは成功、2xx 以外や接続失敗は非ブロックのエラー。",
+          "default_timeout_seconds": 600,
           "fields": [
             {
               "id": "url",
+              "type": "string",
               "required": true,
-              "description_ja": "POST する URL"
+              "default": null,
+              "allowed_values": null,
+              "description_ja": "POST 先の URL。allowedHttpHookUrls が定義されていれば、一致するものだけ実行される。",
+              "source": {
+                "url": "https://code.claude.com/docs/en/hooks.md",
+                "anchor": "#http-hook-fields"
+              }
             },
             {
               "id": "headers",
+              "type": "object",
               "required": false,
-              "description_ja": "追加の HTTP ヘッダー。値に $VAR_NAME・${VAR_NAME} を書けるが、allowedEnvVars にある変数だけが展開される"
+              "default": null,
+              "allowed_values": null,
+              "description_ja": "追加の HTTP ヘッダー（キーと値）。値の環境変数は allowedEnvVars に挙げたものだけが展開される。",
+              "source": {
+                "url": "https://code.claude.com/docs/en/hooks.md",
+                "anchor": "#http-hook-fields"
+              }
             },
             {
               "id": "allowedEnvVars",
+              "type": "list",
               "required": false,
-              "description_ja": "ヘッダーの値に展開してよい環境変数名の一覧。無いと環境変数は展開されない"
+              "default": null,
+              "allowed_values": null,
+              "description_ja": "ヘッダー値に展開してよい環境変数名のリスト。挙げていない変数は空文字になる。環境変数の展開に必須。",
+              "source": {
+                "url": "https://code.claude.com/docs/en/hooks.md",
+                "anchor": "#http-hook-fields"
+              }
+            },
+            {
+              "id": "onFailure",
+              "type": "string",
+              "required": false,
+              "default": null,
+              "allowed_values": [
+                "continue",
+                "block"
+              ],
+              "description_ja": "hook が失敗したときに、その hook を起こした操作を続行するか（\"continue\"）ブロックするか（\"block\"）。未設定なら失敗は非ブロックのエラーで、操作は続行する。Stop・SubagentStop・TaskCompleted・TeammateIdle と、async・asyncRewake の command hook には効かない。",
+              "source": {
+                "url": "https://code.claude.com/docs/en/hooks.md",
+                "anchor": "#http-hook-fields"
+              }
             }
           ],
-          "response_handling_ja": "2xx で本文が空なら成功、2xx で JSON オブジェクトなら JSON 出力として解釈、2xx でそれ以外の本文・2xx 以外・接続失敗は非ブロックのエラー。ステータスコードだけではブロックできず、ブロックするには 2xx で決定のフィールドを持つ JSON を返す",
-          "experimental": false,
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#http-hook-fields"
@@ -1420,26 +2099,61 @@
         },
         {
           "id": "mcp_tool",
-          "description_ja": "設定済みの MCP サーバーのツールを呼ぶ。ツールの文字列の出力は command の stdout と同じに扱う",
-          "default_timeout_sec": 600,
+          "description_ja": "設定済みの MCP サーバーのツールを呼ぶ。ツールのテキスト内容は command hook の stdout と同じ規則で読まれ、isError: true なら非ブロックのエラー。SessionStart（起動時）と Setup では MCP サーバーが未接続なので実行されない。",
+          "default_timeout_seconds": 600,
           "fields": [
             {
               "id": "server",
+              "type": "string",
               "required": true,
-              "description_ja": "設定済みの MCP サーバー名。プラグイン同梱のサーバーは plugin:<plugin-name>:<server-name>"
+              "default": null,
+              "allowed_values": null,
+              "description_ja": "設定済みの MCP サーバー名。プラグイン同梱のサーバーは `plugin:<plugin-name>:<server-name>` の scoped 名。",
+              "source": {
+                "url": "https://code.claude.com/docs/en/hooks.md",
+                "anchor": "#mcp-tool-hook-fields"
+              }
             },
             {
               "id": "tool",
+              "type": "string",
               "required": true,
-              "description_ja": "そのサーバーで呼ぶツール名"
+              "default": null,
+              "allowed_values": null,
+              "description_ja": "そのサーバーで呼ぶツールの名前。",
+              "source": {
+                "url": "https://code.claude.com/docs/en/hooks.md",
+                "anchor": "#mcp-tool-hook-fields"
+              }
             },
             {
               "id": "input",
+              "type": "object",
               "required": false,
-              "description_ja": "ツールに渡す引数。文字列の値に ${path} でフックの JSON 入力を差し込める（例: ${tool_input.file_path}）"
+              "default": null,
+              "allowed_values": null,
+              "description_ja": "ツールに渡す引数。文字列値は hook の JSON 入力から `${path}`（例: `${tool_input.file_path}`）で置換できる。",
+              "source": {
+                "url": "https://code.claude.com/docs/en/hooks.md",
+                "anchor": "#mcp-tool-hook-fields"
+              }
+            },
+            {
+              "id": "onFailure",
+              "type": "string",
+              "required": false,
+              "default": null,
+              "allowed_values": [
+                "continue",
+                "block"
+              ],
+              "description_ja": "hook が失敗したときに、その hook を起こした操作を続行するか（\"continue\"）ブロックするか（\"block\"）。未設定なら失敗は非ブロックのエラーで、操作は続行する。Stop・SubagentStop・TaskCompleted・TeammateIdle と、async・asyncRewake の command hook には効かない。",
+              "source": {
+                "url": "https://code.claude.com/docs/en/hooks.md",
+                "anchor": "#mcp-tool-hook-fields"
+              }
             }
           ],
-          "experimental": false,
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#mcp-tool-hook-fields"
@@ -1447,13 +2161,16 @@
         },
         {
           "id": "prompt",
-          "description_ja": "Claude のモデルに1回だけ問い合わせて判定させる。モデルは {ok, reason, impossible} の JSON で答える",
-          "default_timeout_sec": 30,
+          "description_ja": "Claude のモデルに hook の入力とプロンプトを渡して1ターンで評価させる。モデルは { \"ok\": true|false, \"reason\", \"impossible\" } の JSON で判定を返す。",
+          "default_timeout_seconds": 30,
           "fields": [
             {
               "id": "prompt",
+              "type": "string",
               "required": true,
-              "description_ja": "モデルに送るプロンプト。$ARGUMENTS がフックの入力 JSON に置き換わる。無ければ入力 JSON を末尾に足す",
+              "default": null,
+              "allowed_values": null,
+              "description_ja": "モデルに送るプロンプト。`$ARGUMENTS` が hook 入力の JSON に置き換わる。`$ARGUMENTS` が無ければ入力 JSON が末尾に付く。",
               "source": {
                 "url": "https://code.claude.com/docs/en/hooks.md",
                 "anchor": "#prompt-hook-configuration"
@@ -1461,20 +2178,29 @@
             },
             {
               "id": "model",
+              "type": "string",
               "required": false,
-              "description_ja": "判定に使うモデル。既定はバックグラウンドの機能に使うモデル"
+              "default": null,
+              "allowed_values": null,
+              "description_ja": "評価に使うモデル。既定は Claude Code がバックグラウンド機能に使うモデル。",
+              "source": {
+                "url": "https://code.claude.com/docs/en/hooks.md",
+                "anchor": "#prompt-hook-configuration"
+              }
             },
             {
               "id": "continueOnBlock",
+              "type": "boolean",
               "required": false,
-              "description_ja": "対応するイベントで、ok: false の理由を Claude に返してターンを続ける。既定は false",
+              "default": false,
+              "allowed_values": null,
+              "description_ja": "適用されるイベントで、true なら ok: false の reason を Claude に返して続行する（false ならターンを終える）。イベントごとの挙動は Response schema に従う。prompt hook だけにある。",
               "source": {
                 "url": "https://code.claude.com/docs/en/hooks.md",
                 "anchor": "#prompt-hook-configuration"
               }
             }
           ],
-          "experimental": false,
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#prompt-and-agent-hook-fields"
@@ -1482,38 +2208,61 @@
         },
         {
           "id": "agent",
-          "description_ja": "Read・Grep・Glob などのツールを使えるサブエージェントを起動して条件を確かめ、{ok, reason} で判定を返す。最大 50 ターン",
-          "default_timeout_sec": 60,
+          "description_ja": "サブエージェントを起動し、Read・Grep・Glob などで実際のファイルを調べてから { \"ok\": true|false } を返させる。最大50ターン。experimental で、将来変わりうる。PermissionRequest では使えない。ok: false の扱いは continueOnBlock: true の prompt hook と同じ。",
+          "default_timeout_seconds": 60,
           "fields": [
             {
               "id": "prompt",
+              "type": "string",
               "required": true,
-              "description_ja": "サブエージェントに渡すプロンプト。$ARGUMENTS がフックの入力 JSON に置き換わる"
+              "default": null,
+              "allowed_values": null,
+              "description_ja": "サブエージェントに渡すプロンプト。`$ARGUMENTS` が hook 入力の JSON に置き換わる。",
+              "source": {
+                "url": "https://code.claude.com/docs/en/hooks.md",
+                "anchor": "#agent-hook-configuration"
+              }
             },
             {
               "id": "model",
+              "type": "string",
               "required": false,
-              "description_ja": "使うモデル。既定はバックグラウンドの機能に使うモデル"
+              "default": null,
+              "allowed_values": null,
+              "description_ja": "評価に使うモデル。",
+              "source": {
+                "url": "https://code.claude.com/docs/en/hooks.md",
+                "anchor": "#agent-hook-configuration"
+              }
             }
           ],
           "experimental": true,
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
-            "anchor": "#prompt-and-agent-hook-fields"
+            "anchor": "#agent-based-hooks"
           }
         }
       ]
     },
     "handler-common-fields": {
-      "description": "すべてのハンドラーの種別に共通のフィールド。",
+      "description": "全 type の hook handler が受け付ける共通フィールド（5件）。",
       "complete": true,
-      "complete_basis": "公式の Common fields の表が全件を列挙しており、全部を収めた",
+      "complete_basis": "公式の「Hook handler fields」の「Common fields」の表が全件を列挙している",
       "stated_total": null,
       "items": [
         {
           "id": "type",
+          "type": "string",
           "required": true,
-          "description_ja": "ハンドラーの種別。hook-events:handler-types の id のどれか",
+          "default": null,
+          "allowed_values": [
+            "command",
+            "http",
+            "mcp_tool",
+            "prompt",
+            "agent"
+          ],
+          "description_ja": "handler の type。",
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#common-fields"
@@ -1521,8 +2270,11 @@
         },
         {
           "id": "if",
+          "type": "string",
           "required": false,
-          "description_ja": "permission rule の構文でツール名と引数を絞る条件。規則は1つだけ書ける。ツールのイベント（PreToolUse・PostToolUse・PostToolUseFailure・PermissionRequest・PermissionDenied）でだけ評価され、ほかのイベントで書くとそのハンドラーは動かない",
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "この hook を走らせる条件。permission rule 構文を1つだけ書く（`&&`・`||`・リストは無い）。PreToolUse・PostToolUse・PostToolUseFailure・PermissionRequest・PermissionDenied・PreSkillShellCommand でだけ評価され、それ以外のイベントでは if を設定した hook は走らない。Bash パターンはサブコマンドごとに照合する。分解できないときは hook が走る best-effort のフィルタ。",
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#common-fields"
@@ -1530,8 +2282,11 @@
         },
         {
           "id": "timeout",
+          "type": "number",
           "required": false,
-          "description_ja": "取り消すまでの秒数",
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "キャンセルまでの秒数。type ごとの既定は command・http・mcp_tool が 600、prompt が 30、agent が 60。UserPromptSubmit・PreModelSwitch・PostModelSwitch では 30、MessageDisplay では 10 に下がる。async: true の command hook には適用されない。SessionEnd の hook は 1.5 秒の予算を共有する。",
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#common-fields"
@@ -1539,8 +2294,11 @@
         },
         {
           "id": "statusMessage",
+          "type": "string",
           "required": false,
-          "description_ja": "ハンドラーが動いている間に出すスピナーの文言",
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "hook の実行中に表示するスピナーのメッセージ。",
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#common-fields"
@@ -1548,8 +2306,11 @@
         },
         {
           "id": "once",
+          "type": "boolean",
           "required": false,
-          "description_ja": "true なら最初に成功した後で外す。skill の frontmatter で宣言したフックでだけ効き、settings と agent の frontmatter では無視される",
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "true なら最初の成功の実行後に hook を削除する。skill の frontmatter で宣言した hook でだけ有効で、設定ファイルと agent の frontmatter では無視される。失敗・exit 2 のブロック・タイムアウトでは削除されない。",
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#common-fields"
@@ -1558,15 +2319,15 @@
       ]
     },
     "exit-codes": {
-      "description": "command ハンドラーの exit code の区分。",
+      "description": "hook の exit code の分類（3件）。イベントごとの exit 2 の効果は hook-events:events の can_block と公式の「Exit code 2 behavior per event」の表に従う。",
       "complete": true,
-      "complete_basis": "公式ページが exit code を 0・2・それ以外の3区分で定義している",
+      "complete_basis": "公式の「Exit code output」が Success・Blocking error・Non-blocking error の3分類で述べている",
       "stated_total": null,
       "items": [
         {
           "id": "0",
-          "blocks": false,
-          "description_ja": "成功。構造化した制御のために JSON を出すときの exit code。stdout は { で始まり } で終わるときだけ JSON として解釈し、それ以外は平文として扱う。多くのイベントで stdout は debug log に書かれるだけで、UserPromptSubmit・UserPromptExpansion・SessionStart・PostModelSwitch では平文の stdout を Claude のコンテキストに足す。stderr は debug log にだけ行く",
+          "kind": "success",
+          "description_ja": "成功。stdout の JSON 出力のフィールドが適用され、それがブロック・拒否しない限り操作は続行する。JSON でない stdout は平文として扱う。UserPromptSubmit・UserPromptExpansion・SessionStart・PostModelSwitch では平文 stdout が Claude のコンテキストになり、PreCompact では圧縮サマリーへの指示になる。stderr は Claude に届かない。",
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#exit-code-0"
@@ -1574,8 +2335,8 @@
         },
         {
           "id": "2",
-          "blocks": true,
-          "description_ja": "ブロックするエラー。ブロックできるイベントでは JSON の有無にかかわらずブロックし、JSON の permissionDecision: \"allow\" でも覆せない。ブロックの理由は JSON のブロックの決定の reason、無ければ stderr。効果はイベントごとに違う（hook-events:events の exit2_effect_ja）",
+          "kind": "blocking-error",
+          "description_ja": "ブロッキングエラー。ブロックできるイベントでは操作を止め、stderr（JSON が blocking の判定を返していればその reason）が理由になる。PreToolUse は JSON が allow や continue: false を返してもブロックされたまま。PermissionRequest では判定として読まれない。ブロックできないイベントでの効果は per-event の表に従う。",
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#exit-code-2"
@@ -1583,8 +2344,8 @@
         },
         {
           "id": "other",
-          "blocks": false,
-          "description_ja": "0・2 以外。多くのイベントではそれだけではブロックしない。スキーマに合う JSON があれば exit code を無視して JSON だけで決まり、無ければ非ブロックのエラーとして処理が進み、トランスクリプトに `<hook name> hook error` の通知と stderr の1行目が出る。exit 1 も非ブロック。WorktreeCreate・WorktreeRemove は 0 以外で失敗する",
+          "kind": "non-blocking-error",
+          "description_ja": "0・2 以外の exit code、起動失敗、不正な JSON など。操作は続行する。ただし onFailure: \"block\" を設定した hook では失敗として扱われ、exit 2 と同じ効果になる（PermissionRequest では deny）。検証を通る JSON を出していれば、その JSON のフィールドが exit code に関係なく判定を決める。exit 1 は強制の手段ではない。",
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#other-exit-codes"
@@ -1593,15 +2354,17 @@
       ]
     },
     "common-input": {
-      "description": "全イベントの入力 JSON に共通するフィールド（イベント固有のフィールドは events の input_fields）。",
+      "description": "全イベントの hook が受け取る共通の入力フィールド（10件）。イベント固有のフィールドは hook-events:events の input_fields。model は SessionStart だけが受け取りうるので、ここには含めない。",
       "complete": true,
-      "complete_basis": "公式ページが Common input fields の2つの表で全件を列挙している",
+      "complete_basis": "公式の「Common input fields」の2つの表（共通7行と agent_id・agent_type）が全件を列挙している",
       "stated_total": null,
       "items": [
         {
           "id": "session_id",
-          "presence": "always",
-          "description_ja": "現在のセッションの識別子",
+          "type": "string",
+          "description_ja": "現在のセッション ID。",
+          "condition": "常に",
+          "allowed_values": null,
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#common-input-fields"
@@ -1609,8 +2372,10 @@
         },
         {
           "id": "prompt_id",
-          "presence": "conditional",
-          "description_ja": "処理中のユーザープロンプトの UUID。最初のユーザー入力まで無い",
+          "type": "string",
+          "description_ja": "現在処理中のユーザープロンプトを表す UUID。OpenTelemetry イベントの prompt.id と一致する。",
+          "condition": "最初のユーザー入力までは無い",
+          "allowed_values": null,
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#common-input-fields"
@@ -1618,8 +2383,10 @@
         },
         {
           "id": "transcript_path",
-          "presence": "always",
-          "description_ja": "会話の JSON のパス。非同期で書かれるので最新のメッセージを含まないことがある",
+          "type": "string",
+          "description_ja": "会話の JSON（transcript）のパス。非同期に書かれるので現在のターンの最新メッセージを含まないことがある。直近のターンの最終テキストが要るときは Stop・SubagentStop の last_assistant_message を使う。",
+          "condition": "常に",
+          "allowed_values": null,
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#common-input-fields"
@@ -1627,8 +2394,10 @@
         },
         {
           "id": "cwd",
-          "presence": "always",
-          "description_ja": "フックを呼んだときの作業ディレクトリ。worktree に入ると worktree のルートになる",
+          "type": "string",
+          "description_ja": "hook 起動時の作業ディレクトリ。worktree に入ったり cd したりすると追従する（CLAUDE_PROJECT_DIR は動かない）。",
+          "condition": "常に",
+          "allowed_values": null,
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#common-input-fields"
@@ -1636,8 +2405,10 @@
         },
         {
           "id": "scratchpad_dir",
-          "presence": "conditional",
-          "description_ja": "セッションの scratchpad ディレクトリのパス。scratchpad が無いときは無い",
+          "type": "string",
+          "description_ja": "セッションの scratchpad ディレクトリのパス。",
+          "condition": "セッションに scratchpad があるときだけ",
+          "allowed_values": null,
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#common-input-fields"
@@ -1645,8 +2416,17 @@
         },
         {
           "id": "permission_mode",
-          "presence": "conditional",
-          "description_ja": "現在の permission mode（default・plan・acceptEdits・auto・dontAsk・bypassPermissions）。受け取らないイベントもある",
+          "type": "string",
+          "description_ja": "現在の権限モード。Manual は \"default\" として届く。",
+          "condition": "全イベントが受け取るわけではない（各イベントの JSON 例で確認する）",
+          "allowed_values": [
+            "default",
+            "plan",
+            "acceptEdits",
+            "auto",
+            "dontAsk",
+            "bypassPermissions"
+          ],
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#common-input-fields"
@@ -1654,8 +2434,10 @@
         },
         {
           "id": "effort",
-          "presence": "conditional",
-          "description_ja": "level フィールドを持つオブジェクト。ツール使用の文脈で発火するイベントで、モデルが effort に対応するときにある",
+          "type": "object",
+          "description_ja": "level に effort レベルを持つオブジェクト。$CLAUDE_EFFORT と同じ値。",
+          "condition": "tool-use の文脈を持つイベントで、effort のあるモデルのとき",
+          "allowed_values": null,
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#common-input-fields"
@@ -1663,8 +2445,10 @@
         },
         {
           "id": "hook_event_name",
-          "presence": "always",
-          "description_ja": "発火したイベントの名前",
+          "type": "string",
+          "description_ja": "発火したイベントの名前。",
+          "condition": "常に",
+          "allowed_values": null,
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#common-input-fields"
@@ -1672,8 +2456,10 @@
         },
         {
           "id": "agent_id",
-          "presence": "conditional",
-          "description_ja": "サブエージェントの一意な識別子。サブエージェントの中で発火したときだけある",
+          "type": "string",
+          "description_ja": "hook が発火したサブエージェント・チームメイトの一意の ID。",
+          "condition": "サブエージェントまたはインプロセスのチームメイトの中で発火したとき",
+          "allowed_values": null,
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#common-input-fields"
@@ -1681,8 +2467,10 @@
         },
         {
           "id": "agent_type",
-          "presence": "conditional",
-          "description_ja": "エージェント名。--agent で起動したとき、またはサブエージェントの中で発火したときにある",
+          "type": "string",
+          "description_ja": "エージェント名（例: Explore）。サブエージェントではその type がセッションの --agent より優先される。",
+          "condition": "--agent で起動したとき、またはサブエージェントの中で発火したとき",
+          "allowed_values": null,
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#common-input-fields"
@@ -1691,16 +2479,17 @@
       ]
     },
     "common-output": {
-      "description": "JSON 出力のトップレベルのフィールド（universal と、トップレベルの decision・reason と、hookSpecificOutput）。",
+      "description": "JSON 出力のフィールド。kind: universal は全イベントが受け付ける共通フィールド（ただしイベントによっては破棄される）、kind: event-specific は一部のイベントが使うフィールドの入れ物。",
       "complete": true,
-      "complete_basis": "公式ページが JSON 出力のフィールドを3種類（universal の表・トップレベルの decision と reason・hookSpecificOutput）と定めて列挙している",
+      "complete_basis": "公式の「JSON output」が「three kinds of fields」と述べ、universal のフィールドを表で全件列挙している",
       "stated_total": null,
       "items": [
         {
           "id": "continue",
           "kind": "universal",
+          "type": "boolean",
           "default": true,
-          "description_ja": "false ならフックの後で Claude の処理を完全に止める。イベント固有の決定より優先する",
+          "description_ja": "false なら hook の後に Claude が処理を完全に止める。PreToolUse の呼び出しはこれだけではブロックされない（permissionDecision: \"deny\" も返す）。",
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#json-output"
@@ -1709,8 +2498,9 @@
         {
           "id": "stopReason",
           "kind": "universal",
+          "type": "string",
           "default": null,
-          "description_ja": "continue が false のときユーザーに見せる文言",
+          "description_ja": "continue が false のときにユーザーに見せるメッセージ。会話が続けば Claude にも見える。",
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#json-output"
@@ -1719,8 +2509,9 @@
         {
           "id": "suppressOutput",
           "kind": "universal",
+          "type": "boolean",
           "default": false,
-          "description_ja": "受け付けるが効果が無い",
+          "description_ja": "効果が無い。",
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#json-output"
@@ -1729,8 +2520,9 @@
         {
           "id": "systemMessage",
           "kind": "universal",
+          "type": "string",
           "default": null,
-          "description_ja": "ユーザーに見せる警告の文言。捨てるイベント・別の場所に届けるイベントがある",
+          "description_ja": "ユーザーに見せる警告メッセージ。イベントによっては破棄されるか、別の場所に出る。",
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#json-output"
@@ -1739,18 +2531,20 @@
         {
           "id": "terminalSequence",
           "kind": "universal",
+          "type": "string",
           "default": null,
-          "description_ja": "Claude Code に代わりに出させる端末のエスケープシーケンス（OSC 0/1/2/9/99/777 と BEL だけ）。対話セッションでだけ効く",
+          "description_ja": "Claude Code が代わりに出力する端末エスケープシーケンス（OSC 0/1/2/9/99/777 と BEL だけ許可。許可外を含むと無視される）。対話セッションで、async でない hook だけで有効。",
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
-            "anchor": "#json-output"
+            "anchor": "#emit-terminal-notifications"
           }
         },
         {
           "id": "decision",
-          "kind": "top-level-decision",
+          "kind": "event-specific",
+          "type": "string",
           "default": null,
-          "description_ja": "一部のイベントでブロックやフィードバックに使う。値は \"block\" だけ",
+          "description_ja": "トップレベルの判定。値は \"block\" だけ。使うイベントは hook-events:events の decision_fields が location: top-level で示す。",
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#decision-control"
@@ -1758,9 +2552,10 @@
         },
         {
           "id": "reason",
-          "kind": "top-level-decision",
+          "kind": "event-specific",
+          "type": "string",
           "default": null,
-          "description_ja": "decision と組で使う理由",
+          "description_ja": "decision が \"block\" のときの理由。",
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#decision-control"
@@ -1768,9 +2563,10 @@
         },
         {
           "id": "hookSpecificOutput",
-          "kind": "nested",
+          "kind": "event-specific",
+          "type": "object",
           "default": null,
-          "description_ja": "イベント固有の制御を入れる入れ子のオブジェクト。イベント名を入れた hookEventName が必須",
+          "description_ja": "リッチな制御用の入れ子のオブジェクト。hookEventName にイベント名を必ず入れる。トップレベルに置くべきでないフィールド（permissionDecision・additionalContext など）をトップレベルに置くと、エラーなしで無視される。",
           "source": {
             "url": "https://code.claude.com/docs/en/hooks.md",
             "anchor": "#json-output"

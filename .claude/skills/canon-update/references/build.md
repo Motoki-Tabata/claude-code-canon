@@ -217,7 +217,7 @@ audience: [ai, human]
 | `models.json` | `aliases` | `id`（エイリアス）・`description_ja` | `model-config` |
 | `builtin-commands.json` | `commands` | `id`（`/` を除いた名前） | `commands` |
 | `env-vars.json` | `vars`・`ignored-in-env` | vars: `id`・`description_ja`・`used_for`。ignored-in-env: `id`・`kind`（`name`/`pattern`）・`ignored_from`（`project-local`/`all-files`） | `env-vars`・`settings-reference` |
-| `statusline.json` | `input-fields`・`subagent-task-fields` | `id`（ドット区切りのフィールド名）・`type`・`description_ja`（subagent-task-fields は `optional` も） | `statusline` |
+| `statusline.json` | `input-fields` | `id`（ドット区切りのフィールド名）・`type`・`description_ja` | `statusline` |
 | `mods.json` | `events`・`api`・`files`・`render-sites`・`elements`・`limits` | `id`・`description_ja`（render-sites と elements は `description_ja` の代わりに公式の列の `props`・`surfaces`、limits は `target`・`value`） | `plugins/mods/*` |
 | `builtins.json` | `output-styles`・`subagents`・`skill-substitutions` | `id`（Claude Code が組み込みで持つ名前）・`description_ja` | `output-styles`・`sub-agents`・`skills` |
 

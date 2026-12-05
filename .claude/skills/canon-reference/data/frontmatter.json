@@ -1,27 +1,20 @@
 {
   "id": "frontmatter",
-  "description": "Skill・コマンド・サブエージェント・プラグインの agent・ルール・出力スタイルの各ファイルが受け付ける frontmatter のキー",
+  "description": "Skill・コマンド・サブエージェント・プラグインの agent・ルール・出力スタイルの frontmatter のフィールドの一覧",
   "collections": {
     "skill": {
-      "description": "`skills/<name>/SKILL.md` の frontmatter。フィールドはすべて任意で、`description` だけが推奨。フィールド名は表と完全一致が必要で、知らないフィールドはエラーなしで無視される。開きの `---` がファイルの1行目のときだけ frontmatter として読む。真偽値は `true`・`false` に加えて `yes`・`no`・`on`・`off`・`1`・`0`（大文字小文字を問わない）を受け付ける。agent_skills_spec は Agent Skills の仕様に含まれ、claude.ai へのアップロード・Skills API・`package_skill.py` でも使えるフィールドか",
+      "description": "skills/<name>/SKILL.md の YAML frontmatter のフィールド。公式の表の全19行。全フィールド任意で、description のみ推奨。フィールド名は表と完全一致させる必要があり、未知のフィールドは無視される（エラーにならない）。Boolean は true/false に加え yes/no/on/off/1/0 を大文字小文字を問わず受け付ける。frontmatter は開きの --- がファイルの1行目のときだけ読まれる。claude.ai アップロード・Skills API・package_skill.py では name・description・license・compatibility・metadata・allowed-tools の6つだけが使え、他を含むと失敗する",
       "complete": true,
-      "complete_basis": "公式の skills ページの Frontmatter reference 表が全フィールドを列挙しており、claude-directory ページの Frontmatter fields by file 表の一覧とも一致する。その全件を収めた",
+      "complete_basis": "skills.md「Frontmatter reference」の表が全フィールドを列挙している（19行）",
       "stated_total": null,
       "items": [
         {
           "id": "name",
           "type": "string",
           "required": false,
-          "default": "ディレクトリ名",
+          "default": null,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": true,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "`/` メニューに出るコマンド名。省略するとディレクトリ名になる。Plugin の Skill ではコマンドの最後の区切りを置き換え、Plugin の接頭辞は残る",
+          "description_ja": "コマンド名として / メニューに出る名前。省略時はディレクトリ名。個人・プロジェクトの skill ディレクトリでは、他のコマンドが同名でなければ入力するコマンドになる。プラグイン skill ではコマンドの最後の区間を決め、プラグインの接頭辞は残る。`<`・`>`・制御文字・ゼロ幅空白などを含む name は拒否される",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#frontmatter-reference"
@@ -31,21 +24,14 @@
           "id": "description",
           "type": "string",
           "required": false,
-          "recommended": true,
-          "default": "本文の最初の空でない行",
+          "default": null,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": true,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "Skill が何をし、いつ使うか。Claude が Skill を適用するかの判断に使う。公式が唯一「推奨」とするフィールド。Skill の一覧では `when_to_use` と合わせて 1,536 文字で切られるので、主な用途を先頭に書く",
+          "description_ja": "skill が何をするか・いつ使うか。Claude が適用を判断する材料。省略時は本文の最初の空でない行。description と when_to_use の合計は skill 一覧で 1,536 文字に切り詰められるので、主な用途を先頭に置く。`<` と `>` は `&lt;`・`&gt;` と表示される",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#frontmatter-reference"
-          }
+          },
+          "recommended": true
         },
         {
           "id": "when_to_use",
@@ -53,14 +39,7 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "Claude が Skill を呼ぶべき場面の補足（きっかけの言い回しや依頼の例）。Skill の一覧で `description` の後ろに足され、1,536 文字の上限に数える",
+          "description_ja": "Claude が起動すべき場面の補足（トリガー語句・依頼の例）。skill 一覧で description の後ろに連結され、1,536 文字の上限に数えられる。公式はフィールド名を小文字ハイフン区切りとするが `when_to_use` だけはアンダースコア",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#frontmatter-reference"
@@ -72,14 +51,7 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "補完のときに表示する、期待する引数のヒント（例: `[issue-number]`）",
+          "description_ja": "オートコンプリートで期待する引数を示すヒント。例 `[issue-number]`",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#frontmatter-reference"
@@ -91,14 +63,7 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "本文の `$name` 置換に使う名前付きの位置引数。空白区切りの文字列か YAML のリスト。名前は順に引数の位置に対応する",
+          "description_ja": "`$name` 置換のための名前付き位置引数。空白区切りの文字列か YAML リスト。名前は引数の位置に順に対応する",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#frontmatter-reference"
@@ -110,14 +75,7 @@
           "required": false,
           "default": false,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "`true` で Claude が自動で読み込まなくなる（説明もコンテキストに載らない）。`/name` で手動で起動する workflow に使う。サブエージェントへの preload と、Skill をプロンプトにした scheduled task の起動も止める",
+          "description_ja": "true で Claude が自動で skill を読み込まない。サブエージェントへの preload と、skill をプロンプトにしたセッション内スケジュールタスクの実行も防ぐ。副作用のある手順に使う",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#frontmatter-reference"
@@ -129,14 +87,7 @@
           "required": false,
           "default": true,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "`false` で `/` メニューから隠し、ユーザーが `/name` と打っても実行しない。Claude だけが呼ぶ背景知識に使う。Claude の Skill ツールからの呼び出しは止めない",
+          "description_ja": "false で Claude だけが起動する。/ メニューから隠れ、/name と入力しても実行されない。false でも Claude は Skill ツールで起動できる（止めるには disable-model-invocation: true）",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#frontmatter-reference"
@@ -148,14 +99,7 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": true,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "Skill を呼んだターンの間、確認なしで使えるツール。次のメッセージを送ると解除される。使えるツールを制限はしない。空白かカンマ区切りの文字列か YAML のリスト",
+          "description_ja": "この skill を起動したターンの間、確認なしで使えるツール。次のメッセージ送信で解除される。空白かカンマ区切りの文字列か YAML リスト。利用可能なツールを制限するものではない",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#frontmatter-reference"
@@ -167,14 +111,7 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "Skill が有効な間、使えるツールから外すツール。次のメッセージを送ると解除される。他のツールが残る限り `EndConversation` は外せない。空白かカンマ区切りの文字列か YAML のリスト",
+          "description_ja": "この skill が有効な間、Claude の利用可能なツールから外すツール。メイン会話では skill を起動したターンの後に次のメッセージを送ると解除される。EndConversation は他のツールが残る限り外せない",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#frontmatter-reference"
@@ -186,14 +123,7 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "Skill が有効な間のモデル。現在のターンの残りに効き、設定には保存されない。`/model` と同じ値（エイリアスか完全なモデル名）か、有効なモデルを保つ `inherit` を受け付ける。`context: fork` では fork したサブエージェントのモデルになる。組織の `availableModels` で除外された値は使われない",
+          "description_ja": "`/name` で skill を実行したターンのモデル。`/model` の値か、有効なモデルを意味する `inherit`。Claude が実行したときはセッションのモデルが維持される。`context: fork` ではフォークしたサブエージェントのモデルになる",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#frontmatter-reference"
@@ -211,14 +141,7 @@
             "xhigh",
             "max"
           ],
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "Skill が有効な間の effort level。セッションの effort level を上書きする。省略すると effort の解決順で決まる。使える値はモデルによる",
+          "description_ja": "現在のターンの残りの努力レベル。セッションの努力レベルを上書きするが、環境変数 CLAUDE_CODE_EFFORT_LEVEL は上書きしない。`context: fork` ではフォークしたサブエージェントの努力レベル。使えるレベルはモデルによる",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#frontmatter-reference"
@@ -232,14 +155,7 @@
           "allowed_values": [
             "fork"
           ],
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "`fork` で、会話の履歴を見ない新しいサブエージェントで Skill を実行する。本文がそのサブエージェントへのプロンプトになる",
+          "description_ja": "`fork` で、フォークしたサブエージェントのコンテキストで実行する。会話履歴は渡らない",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#frontmatter-reference"
@@ -249,22 +165,9 @@
           "id": "agent",
           "type": "string",
           "required": false,
-          "default": {
-            "value": "general-purpose",
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#example-research-skill-using-explore-agent"
-            }
-          },
+          "default": "general-purpose",
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "`context: fork` のときに使うサブエージェントの種類。組み込みのエージェント（`Explore`・`Plan`・`general-purpose`）か `.claude/agents/` のカスタムサブエージェント",
+          "description_ja": "`context: fork` のときに使うサブエージェントの種類。組込み（Explore・Plan・general-purpose）か `.claude/agents/` のカスタムサブエージェント。省略時は general-purpose",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#frontmatter-reference"
@@ -276,14 +179,7 @@
           "required": false,
           "default": true,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "`context: fork` のときだけ効く。`false` で、呼んだターンの中で fork したサブエージェントの結果を待つ（既定はバックグラウンドで実行）",
+          "description_ja": "`context: fork` のときだけ有効。false でフォークの結果を skill を起動したターンの中で待つ。既定はバックグラウンド実行",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#frontmatter-reference"
@@ -295,14 +191,7 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "Skill を呼んだときに登録し、セッションの終わりまで動き続ける Hook。書式は hooks ページの「Hooks in skills and agents」",
+          "description_ja": "イベント名をキーにしたフック定義の YAML マップ（例 `PreToolUse`）。形式・once オプション・制限は hooks ページの「Hooks in skills and agents」を参照",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#frontmatter-reference"
@@ -314,14 +203,7 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "Skill を有効にする場面を絞る glob パターン。設定すると、パターンに合うファイルを扱うときだけ Claude が自動で読み込む。書式は path-specific rules と同じ。カンマ区切りの文字列か YAML のリスト",
+          "description_ja": "この skill を有効にするファイルの glob パターン。カンマ区切りの文字列か YAML リスト。パスごとのルールと同じ書式で、プライマリ作業ディレクトリからの相対",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#frontmatter-reference"
@@ -336,14 +218,7 @@
             "bash",
             "powershell"
           ],
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "本文の `` !`command` `` と ` ```! ` ブロックを実行するシェル。`powershell` は PowerShell ツールが有効なときに効く",
+          "description_ja": "`` !`command` `` と ` ```! ` ブロックに使うシェル。既定は bash（Git Bash の無い Windows では powershell）。powershell は PowerShell ツールが有効なときにそのツールで実行する",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#frontmatter-reference"
@@ -351,18 +226,11 @@
         },
         {
           "id": "metadata",
-          "type": "map",
+          "type": "object",
           "required": false,
           "default": null,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": true,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "自前のツールが読む任意のキーと値。Claude Code は中身に作用せず、map でない値は捨てる。`paths` などの frontmatter のフィールド名をキーに再利用しない",
+          "description_ja": "自分のツール向けの自由形式の YAML マップ（権限情報・カタログ項目など）。Claude Code は中身に作用せず、マップでない値は捨てる。`paths` などの既存フィールド名をキーに再利用しない",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#frontmatter-reference"
@@ -374,14 +242,7 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": true,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "Skill のライセンス。Agent Skills の仕様のフィールドで、Claude Code は受け付けるが作用しない",
+          "description_ja": "skill のライセンス。Agent Skills 仕様のフィールドで、Claude Code は受け付けるが何もしない",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#frontmatter-reference"
@@ -393,15 +254,7 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": true,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "max_length": 500,
-          "description_ja": "想定する製品やシステムの前提などの環境の要件。500 文字までの文字列。Agent Skills の仕様のフィールドで、Claude Code は受け付けるが作用しない",
+          "description_ja": "skill の環境要件（想定する製品・システム前提）。Agent Skills 仕様のフィールドで、500 文字までの文字列。Claude Code は受け付けるが何もしない",
           "source": {
             "url": "https://code.claude.com/docs/en/skills.md",
             "anchor": "#frontmatter-reference"
@@ -410,30 +263,23 @@
       ]
     },
     "command": {
-      "description": "`commands/*.md`（コマンドファイル）の frontmatter。Skill と同じフィールドから `name` と `paths` を除いたもの。各フィールドの意味は Skill と同じ。コマンド名はファイル名（拡張子なし）で決まる",
+      "description": "commands/*.md（.claude/commands/ と ~/.claude/commands/）の frontmatter。公式は「skill のフィールドから name と paths を除いたもの」と定める。説明は frontmatter:skill の同名フィールドと同じ。コマンドファイルの名前はファイル名（サブディレクトリ内なら `:` 区切り）から決まり、name では決まらない",
       "complete": true,
-      "complete_basis": "公式の skills ページが「`name` と `paths` を除く Skill のフィールド」と定めており、Skill の全フィールドからその2つを除いた全件を収めた",
+      "complete_basis": "claude-directory.md の frontmatter 対応表が「The skill fields except name and paths」と全体を定義している（skills.md も同じ）",
       "stated_total": null,
       "items": [
         {
           "id": "description",
           "type": "string",
           "required": false,
-          "recommended": true,
-          "default": "本文の最初の空でない行",
+          "default": null,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": true,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "Skill が何をし、いつ使うか。Claude が Skill を適用するかの判断に使う。公式が唯一「推奨」とするフィールド。Skill の一覧では `when_to_use` と合わせて 1,536 文字で切られるので、主な用途を先頭に書く",
+          "description_ja": "skill が何をするか・いつ使うか。Claude が適用を判断する材料。省略時は本文の最初の空でない行。description と when_to_use の合計は skill 一覧で 1,536 文字に切り詰められるので、主な用途を先頭に置く。`<` と `>` は `&lt;`・`&gt;` と表示される",
           "source": {
-            "url": "https://code.claude.com/docs/en/skills.md",
-            "anchor": "#frontmatter-reference"
-          }
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#frontmatter-fields-by-file"
+          },
+          "recommended": true
         },
         {
           "id": "when_to_use",
@@ -441,17 +287,10 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "Claude が Skill を呼ぶべき場面の補足（きっかけの言い回しや依頼の例）。Skill の一覧で `description` の後ろに足され、1,536 文字の上限に数える",
+          "description_ja": "Claude が起動すべき場面の補足（トリガー語句・依頼の例）。skill 一覧で description の後ろに連結され、1,536 文字の上限に数えられる。公式はフィールド名を小文字ハイフン区切りとするが `when_to_use` だけはアンダースコア",
           "source": {
-            "url": "https://code.claude.com/docs/en/skills.md",
-            "anchor": "#frontmatter-reference"
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#frontmatter-fields-by-file"
           }
         },
         {
@@ -460,17 +299,10 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "補完のときに表示する、期待する引数のヒント（例: `[issue-number]`）",
+          "description_ja": "オートコンプリートで期待する引数を示すヒント。例 `[issue-number]`",
           "source": {
-            "url": "https://code.claude.com/docs/en/skills.md",
-            "anchor": "#frontmatter-reference"
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#frontmatter-fields-by-file"
           }
         },
         {
@@ -479,17 +311,10 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "本文の `$name` 置換に使う名前付きの位置引数。空白区切りの文字列か YAML のリスト。名前は順に引数の位置に対応する",
+          "description_ja": "`$name` 置換のための名前付き位置引数。空白区切りの文字列か YAML リスト。名前は引数の位置に順に対応する",
           "source": {
-            "url": "https://code.claude.com/docs/en/skills.md",
-            "anchor": "#frontmatter-reference"
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#frontmatter-fields-by-file"
           }
         },
         {
@@ -498,17 +323,10 @@
           "required": false,
           "default": false,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "`true` で Claude が自動で読み込まなくなる（説明もコンテキストに載らない）。`/name` で手動で起動する workflow に使う。サブエージェントへの preload と、Skill をプロンプトにした scheduled task の起動も止める",
+          "description_ja": "true で Claude が自動で skill を読み込まない。サブエージェントへの preload と、skill をプロンプトにしたセッション内スケジュールタスクの実行も防ぐ。副作用のある手順に使う",
           "source": {
-            "url": "https://code.claude.com/docs/en/skills.md",
-            "anchor": "#frontmatter-reference"
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#frontmatter-fields-by-file"
           }
         },
         {
@@ -517,17 +335,10 @@
           "required": false,
           "default": true,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "`false` で `/` メニューから隠し、ユーザーが `/name` と打っても実行しない。Claude だけが呼ぶ背景知識に使う。Claude の Skill ツールからの呼び出しは止めない",
+          "description_ja": "false で Claude だけが起動する。/ メニューから隠れ、/name と入力しても実行されない。false でも Claude は Skill ツールで起動できる（止めるには disable-model-invocation: true）",
           "source": {
-            "url": "https://code.claude.com/docs/en/skills.md",
-            "anchor": "#frontmatter-reference"
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#frontmatter-fields-by-file"
           }
         },
         {
@@ -536,17 +347,10 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": true,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "Skill を呼んだターンの間、確認なしで使えるツール。次のメッセージを送ると解除される。使えるツールを制限はしない。空白かカンマ区切りの文字列か YAML のリスト",
+          "description_ja": "この skill を起動したターンの間、確認なしで使えるツール。次のメッセージ送信で解除される。空白かカンマ区切りの文字列か YAML リスト。利用可能なツールを制限するものではない",
           "source": {
-            "url": "https://code.claude.com/docs/en/skills.md",
-            "anchor": "#frontmatter-reference"
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#frontmatter-fields-by-file"
           }
         },
         {
@@ -555,17 +359,10 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "Skill が有効な間、使えるツールから外すツール。次のメッセージを送ると解除される。他のツールが残る限り `EndConversation` は外せない。空白かカンマ区切りの文字列か YAML のリスト",
+          "description_ja": "この skill が有効な間、Claude の利用可能なツールから外すツール。メイン会話では skill を起動したターンの後に次のメッセージを送ると解除される。EndConversation は他のツールが残る限り外せない",
           "source": {
-            "url": "https://code.claude.com/docs/en/skills.md",
-            "anchor": "#frontmatter-reference"
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#frontmatter-fields-by-file"
           }
         },
         {
@@ -574,17 +371,10 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "Skill が有効な間のモデル。現在のターンの残りに効き、設定には保存されない。`/model` と同じ値（エイリアスか完全なモデル名）か、有効なモデルを保つ `inherit` を受け付ける。`context: fork` では fork したサブエージェントのモデルになる。組織の `availableModels` で除外された値は使われない",
+          "description_ja": "`/name` で skill を実行したターンのモデル。`/model` の値か、有効なモデルを意味する `inherit`。Claude が実行したときはセッションのモデルが維持される。`context: fork` ではフォークしたサブエージェントのモデルになる",
           "source": {
-            "url": "https://code.claude.com/docs/en/skills.md",
-            "anchor": "#frontmatter-reference"
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#frontmatter-fields-by-file"
           }
         },
         {
@@ -599,17 +389,10 @@
             "xhigh",
             "max"
           ],
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "Skill が有効な間の effort level。セッションの effort level を上書きする。省略すると effort の解決順で決まる。使える値はモデルによる",
+          "description_ja": "現在のターンの残りの努力レベル。セッションの努力レベルを上書きするが、環境変数 CLAUDE_CODE_EFFORT_LEVEL は上書きしない。`context: fork` ではフォークしたサブエージェントの努力レベル。使えるレベルはモデルによる",
           "source": {
-            "url": "https://code.claude.com/docs/en/skills.md",
-            "anchor": "#frontmatter-reference"
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#frontmatter-fields-by-file"
           }
         },
         {
@@ -620,42 +403,22 @@
           "allowed_values": [
             "fork"
           ],
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "`fork` で、会話の履歴を見ない新しいサブエージェントで Skill を実行する。本文がそのサブエージェントへのプロンプトになる",
+          "description_ja": "`fork` で、フォークしたサブエージェントのコンテキストで実行する。会話履歴は渡らない",
           "source": {
-            "url": "https://code.claude.com/docs/en/skills.md",
-            "anchor": "#frontmatter-reference"
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#frontmatter-fields-by-file"
           }
         },
         {
           "id": "agent",
           "type": "string",
           "required": false,
-          "default": {
-            "value": "general-purpose",
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#example-research-skill-using-explore-agent"
-            }
-          },
+          "default": "general-purpose",
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "`context: fork` のときに使うサブエージェントの種類。組み込みのエージェント（`Explore`・`Plan`・`general-purpose`）か `.claude/agents/` のカスタムサブエージェント",
+          "description_ja": "`context: fork` のときに使うサブエージェントの種類。組込み（Explore・Plan・general-purpose）か `.claude/agents/` のカスタムサブエージェント。省略時は general-purpose",
           "source": {
-            "url": "https://code.claude.com/docs/en/skills.md",
-            "anchor": "#frontmatter-reference"
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#frontmatter-fields-by-file"
           }
         },
         {
@@ -664,17 +427,10 @@
           "required": false,
           "default": true,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "`context: fork` のときだけ効く。`false` で、呼んだターンの中で fork したサブエージェントの結果を待つ（既定はバックグラウンドで実行）",
+          "description_ja": "`context: fork` のときだけ有効。false でフォークの結果を skill を起動したターンの中で待つ。既定はバックグラウンド実行",
           "source": {
-            "url": "https://code.claude.com/docs/en/skills.md",
-            "anchor": "#frontmatter-reference"
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#frontmatter-fields-by-file"
           }
         },
         {
@@ -683,17 +439,10 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "Skill を呼んだときに登録し、セッションの終わりまで動き続ける Hook。書式は hooks ページの「Hooks in skills and agents」",
+          "description_ja": "イベント名をキーにしたフック定義の YAML マップ（例 `PreToolUse`）。形式・once オプション・制限は hooks ページの「Hooks in skills and agents」を参照",
           "source": {
-            "url": "https://code.claude.com/docs/en/skills.md",
-            "anchor": "#frontmatter-reference"
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#frontmatter-fields-by-file"
           }
         },
         {
@@ -705,36 +454,22 @@
             "bash",
             "powershell"
           ],
-          "agent_skills_spec": {
-            "value": false,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "本文の `` !`command` `` と ` ```! ` ブロックを実行するシェル。`powershell` は PowerShell ツールが有効なときに効く",
+          "description_ja": "`` !`command` `` と ` ```! ` ブロックに使うシェル。既定は bash（Git Bash の無い Windows では powershell）。powershell は PowerShell ツールが有効なときにそのツールで実行する",
           "source": {
-            "url": "https://code.claude.com/docs/en/skills.md",
-            "anchor": "#frontmatter-reference"
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#frontmatter-fields-by-file"
           }
         },
         {
           "id": "metadata",
-          "type": "map",
+          "type": "object",
           "required": false,
           "default": null,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": true,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "自前のツールが読む任意のキーと値。Claude Code は中身に作用せず、map でない値は捨てる。`paths` などの frontmatter のフィールド名をキーに再利用しない",
+          "description_ja": "自分のツール向けの自由形式の YAML マップ（権限情報・カタログ項目など）。Claude Code は中身に作用せず、マップでない値は捨てる。`paths` などの既存フィールド名をキーに再利用しない",
           "source": {
-            "url": "https://code.claude.com/docs/en/skills.md",
-            "anchor": "#frontmatter-reference"
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#frontmatter-fields-by-file"
           }
         },
         {
@@ -743,17 +478,10 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": true,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "description_ja": "Skill のライセンス。Agent Skills の仕様のフィールドで、Claude Code は受け付けるが作用しない",
+          "description_ja": "skill のライセンス。Agent Skills 仕様のフィールドで、Claude Code は受け付けるが何もしない",
           "source": {
-            "url": "https://code.claude.com/docs/en/skills.md",
-            "anchor": "#frontmatter-reference"
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#frontmatter-fields-by-file"
           }
         },
         {
@@ -762,26 +490,18 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "agent_skills_spec": {
-            "value": true,
-            "source": {
-              "url": "https://code.claude.com/docs/en/skills.md",
-              "anchor": "#using-skill-frontmatter-outside-claude-code"
-            }
-          },
-          "max_length": 500,
-          "description_ja": "想定する製品やシステムの前提などの環境の要件。500 文字までの文字列。Agent Skills の仕様のフィールドで、Claude Code は受け付けるが作用しない",
+          "description_ja": "skill の環境要件（想定する製品・システム前提）。Agent Skills 仕様のフィールドで、500 文字までの文字列。Claude Code は受け付けるが何もしない",
           "source": {
-            "url": "https://code.claude.com/docs/en/skills.md",
-            "anchor": "#frontmatter-reference"
+            "url": "https://code.claude.com/docs/en/claude-directory.md",
+            "anchor": "#frontmatter-fields-by-file"
           }
         }
       ]
     },
     "subagent": {
-      "description": "サブエージェントの定義ファイル（agents/*.md）の frontmatter のキー。キー名は大文字小文字を含め完全一致が必要で、認識できないキーはエラーなしで無視される。",
+      "description": "サブエージェントのファイル（agents/*.md の frontmatter と、`--agents` の JSON 定義が受け付けるフィールド）。frontmatter では本文（Markdown）がシステムプロンプトになる。`--agents` の JSON は同じフィールドに加えてシステムプロンプトを表す prompt を持ち、color と experimental は受け付けられず無視される。plugin_ignored: true はプラグインのサブエージェントで無視されるフィールド。",
       "complete": true,
-      "complete_basis": "公式ページ sub-agents の Frontmatter reference 表が全キーを列挙しており、claude-directory の Frontmatter fields by file 表の agents/*.md の行とも一致する",
+      "complete_basis": "公式の Frontmatter reference の表が全フィールドを列挙している（claude-directory.md の frontmatter 一覧の agents/*.md 行とも同じ19個）。",
       "stated_total": null,
       "items": [
         {
@@ -790,11 +510,7 @@
           "required": true,
           "default": null,
           "allowed_values": null,
-          "description_ja": "サブエージェントの一意な識別子。Hook には agent_type として渡る。ファイル名と一致しなくてよい。",
-          "constraints_ja": "256文字以内。`:` を含めない（plugin のスコープ付き識別子に予約）。`-` で始めない。違反すると読み込まれない（debug log にエラー）",
-          "in_agents_json": false,
-          "agents_json_note_ja": "--agents の JSON では最上位のキーが名前になる",
-          "plugin_ignored": false,
+          "description_ja": "サブエージェントの一意な識別子（256文字以内。例 code-reviewer）。Hook の agent_type はこの値を受け取る。ファイル名と一致しなくてよい。`:` はプラグインのスコープ付き識別子（my-plugin:reviewer）用に予約されているため含められない。先頭が `-` のものも読み込まれない。name の無いファイルは「エージェントの隣に置いた文書」として扱われ、スキップされる。",
           "source": {
             "url": "https://code.claude.com/docs/en/sub-agents.md",
             "anchor": "#supported-frontmatter-fields"
@@ -806,9 +522,7 @@
           "required": true,
           "default": null,
           "allowed_values": null,
-          "description_ja": "Claude がこのサブエージェントへ委譲すべき場面。name があって description が無いファイルは読み込まれない。",
-          "in_agents_json": true,
-          "plugin_ignored": false,
+          "description_ja": "Claude がいつこのサブエージェントへ委譲するかを書く。委譲の判断に使われる。name があって description が無いファイルはスキップされる。除く組込み以外の全サブエージェントの description の合計が 15,000 トークンを超えると起動時に警告が出る（全件は読み込まれる）。「use proactively」などを入れると積極的な委譲を促せる。",
           "source": {
             "url": "https://code.claude.com/docs/en/sub-agents.md",
             "anchor": "#supported-frontmatter-fields"
@@ -820,10 +534,7 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "description_ja": "使えるツール。`Read, Grep, Bash` のようなカンマ区切りの文字列か YAML のリスト。`mcp__<server>`・`mcp__<server>__*` の形でサーバー単位に指定できる。",
-          "default_behavior_ja": "省略するとサブエージェントが使えるツールをすべて継承する",
-          "in_agents_json": true,
-          "plugin_ignored": false,
+          "description_ja": "サブエージェントが使えるツール。カンマ区切りの文字列か YAML のリスト（例 Read, Grep, Bash）。省略すると、サブエージェントが使える全ツールを継承する。mcp__<server>__* で1つの MCP サーバーの全ツールを指せる。Agent(worker, researcher) の型リストは `claude --agent` でメインスレッドとして動くエージェントでだけ有効で、サブエージェント定義の中では括弧内が無視される。解決できるエントリが1つも無いと起動に失敗することが多い。Skill の事前読込には tools ではなく skills を使う。",
           "source": {
             "url": "https://code.claude.com/docs/en/sub-agents.md",
             "anchor": "#supported-frontmatter-fields"
@@ -835,9 +546,7 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "description_ja": "拒否するツール。継承した一覧または tools の一覧から取り除く。書式は tools と同じで、`mcp__*` で全 MCP ツールを外せる。`Bash(git push *)` のように指定子を付けてもツール全体が外れる。tools と両方あるときは disallowedTools を先に適用する。",
-          "in_agents_json": true,
-          "plugin_ignored": false,
+          "description_ja": "継承した、または指定したツール一覧から外すツール（tools と同じ形式）。tools と併記すると disallowedTools を先に適用し、両方に挙がるツールは外れる。Bash(git push *) のような specifier 付きの項目でもツール全体が外れる（コマンドだけを禁じるには permissions.deny の Bash ルールを使う）。mcp__github や mcp__* でサーバー単位・全 MCP を外せる。",
           "source": {
             "url": "https://code.claude.com/docs/en/sub-agents.md",
             "anchor": "#supported-frontmatter-fields"
@@ -848,18 +557,8 @@
           "type": "string",
           "required": false,
           "default": null,
-          "allowed_values": [
-            "sonnet",
-            "opus",
-            "haiku",
-            "fable",
-            "inherit"
-          ],
-          "description_ja": "使うモデル。エイリアス・完全なモデル ID（例: `claude-opus-5-5`）・`inherit`（メインの会話と同じ）。",
-          "also_accepts_ja": "完全なモデル ID（--model フラグと同じ値）",
-          "default_behavior_ja": "省略すると、呼び出しごとの model 引数 → CLAUDE_CODE_SUBAGENT_MODEL → メインの会話のモデル の順で決まる",
-          "in_agents_json": true,
-          "plugin_ignored": false,
+          "allowed_values": null,
+          "description_ja": "使うモデル。sonnet・opus・haiku・fable のエイリアス、claude-opus-5-5 のような完全なモデル ID、または inherit（メイン会話のモデル）。省略時は、呼び出しごとの model パラメータ、この model フィールド、CLAUDE_CODE_SUBAGENT_MODEL、メイン会話のモデルの順で最初に決まるものが使われる。",
           "source": {
             "url": "https://code.claude.com/docs/en/sub-agents.md",
             "anchor": "#supported-frontmatter-fields"
@@ -879,13 +578,11 @@
             "plan",
             "manual"
           ],
-          "description_ja": "サブエージェントが動く権限モード。`manual` は `default` の別名。メインの会話が bypassPermissions・acceptEdits・auto のときは無視され、メインと同じモードで動く。",
-          "default_behavior_ja": "省略するとメインの会話の権限モードを継承する",
-          "in_agents_json": true,
+          "description_ja": "サブエージェントの権限モード（manual は default の別名）。メイン会話が bypassPermissions・acceptEdits・auto のときはメインのモードが優先され、この値は無視される。メインが plan のときは plan のまま。メインが default・dontAsk のときにこの値が効くが、bypassPermissions はメインが同じでないと効かない。プラグインのサブエージェントでは無視される。",
           "plugin_ignored": true,
           "source": {
             "url": "https://code.claude.com/docs/en/sub-agents.md",
-            "anchor": "#supported-frontmatter-fields"
+            "anchor": "#permission-modes"
           }
         },
         {
@@ -894,12 +591,22 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "description_ja": "サブエージェントが止まるまでの最大ターン数。上限に達すると出力は partial として返り、Claude は再開できる。",
-          "in_agents_json": true,
-          "plugin_ignored": false,
+          "description_ja": "サブエージェントが止まるまでのエージェントとしてのターン数の上限。上限に達すると出力に partial の印が付いて返り、Claude は resume で続けられる。",
           "source": {
             "url": "https://code.claude.com/docs/en/sub-agents.md",
             "anchor": "#supported-frontmatter-fields"
+          }
+        },
+        {
+          "id": "autoCompactWindow",
+          "type": "number",
+          "required": false,
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "このサブエージェントの auto-compact ウィンドウを 100000 トークン以上の値に下げる（v2.1.296 以降）。frontmatter では 200k は 200 と読まれて下限を下回るため、200000 のように整数で書く。継承するウィンドウより小さい値でないと効果がない。`--agent` や agent 設定でメインセッションとして動かすときは効かない。CLAUDE_CODE_AUTO_COMPACT_WINDOW も設定すると、autoCompactWindow・モデルのコンテキストウィンドウ・その変数のうち最小のものが使われる。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/sub-agents.md",
+            "anchor": "#subagent-auto-compact-window"
           }
         },
         {
@@ -908,12 +615,10 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "description_ja": "起動時にコンテキストへ preload する Skill。説明だけでなく全文が注入される。列挙しない Skill も Skill ツールで呼べる。`disable-model-invocation: true` の Skill は preload できない。",
-          "in_agents_json": true,
-          "plugin_ignored": false,
+          "description_ja": "起動時にサブエージェントのコンテキストへ事前に読み込む Skill。説明だけでなく全文が注入され、リストの先頭から最大32個の異なる名前まで。読み込むものを決めるだけで、リストに無い project・user・plugin の Skill も Skill ツールで呼べる。disable-model-invocation: true の Skill は事前読み込みできない。存在しない・無効化された Skill はスキップされ、debug ログに警告が出る。",
           "source": {
             "url": "https://code.claude.com/docs/en/sub-agents.md",
-            "anchor": "#supported-frontmatter-fields"
+            "anchor": "#preload-skills-into-subagents"
           }
         },
         {
@@ -922,12 +627,11 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "description_ja": "このサブエージェントで使える MCP サーバー。各要素は設定済みサーバーの名前（文字列）か、サーバー名をキーにした `.mcp.json` と同じ形のインライン定義（stdio・http・sse・ws）。",
-          "in_agents_json": true,
+          "description_ja": "サブエージェントが継承する MCP サーバーに加える MCP サーバー。各項目は、設定済みサーバーの名前（文字列）か、サーバー名をキーにした .mcp.json 形式のインライン定義（stdio・http・sse・ws）。インライン定義はサブエージェントの開始時に接続し終了時に切断する。プロジェクトの .claude/agents/ のインライン定義は、そのフォルダを信頼するまで読み込まれない。プラグインのサブエージェントでは無視される。",
           "plugin_ignored": true,
           "source": {
             "url": "https://code.claude.com/docs/en/sub-agents.md",
-            "anchor": "#supported-frontmatter-fields"
+            "anchor": "#scope-mcp-servers-to-a-subagent"
           }
         },
         {
@@ -936,12 +640,11 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "description_ja": "このサブエージェントが動いている間だけ有効な Hook。全 Hook イベントを使え、Stop は実行時に SubagentStop に変わる。project のサブエージェントの Hook はフォルダーを trust するまで動かない。",
-          "in_agents_json": true,
+          "description_ja": "このサブエージェントが動いている間だけ有効なライフサイクル Hook（PreToolUse・PostToolUse・Stop など。Stop は実行時に SubagentStop へ変換される）。プロジェクトのサブエージェントの frontmatter Hook は、そのフォルダのワークスペース信頼ダイアログを承認するまでスキップされる。プラグインのサブエージェントでは無視される。",
           "plugin_ignored": true,
           "source": {
             "url": "https://code.claude.com/docs/en/sub-agents.md",
-            "anchor": "#supported-frontmatter-fields"
+            "anchor": "#hooks-in-subagent-frontmatter"
           }
         },
         {
@@ -954,12 +657,10 @@
             "project",
             "local"
           ],
-          "description_ja": "永続メモリのスコープ。user は `~/.claude/agent-memory/<name>/`、project は `.claude/agent-memory/<name>/`、local は `.claude/agent-memory-local/<name>/`。auto memory を切ると効かない。",
-          "in_agents_json": true,
-          "plugin_ignored": false,
+          "description_ja": "永続メモリのスコープ。user は ~/.claude/agent-memory/<name>/、project は .claude/agent-memory/<name>/、local は .claude/agent-memory-local/<name>/ に置かれる。有効にするとシステムプロンプトに MEMORY.md の先頭200行または25KBが入り、Read・Write・Edit がツールに加わる。auto memory を無効にすると効かない。",
           "source": {
             "url": "https://code.claude.com/docs/en/sub-agents.md",
-            "anchor": "#supported-frontmatter-fields"
+            "anchor": "#enable-persistent-memory"
           }
         },
         {
@@ -968,9 +669,7 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "description_ja": "`true` にすると、Claude が foreground を求めてもこのサブエージェントを background で動かす。",
-          "in_agents_json": true,
-          "plugin_ignored": false,
+          "description_ja": "true にすると、Claude が待つよう求めてもこのサブエージェントをバックグラウンドのままにする。メイン会話から Claude が起動するカスタムサブエージェントは既定でバックグラウンドで始まる。",
           "source": {
             "url": "https://code.claude.com/docs/en/sub-agents.md",
             "anchor": "#supported-frontmatter-fields"
@@ -982,9 +681,7 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "description_ja": "`true` にすると user・project・local の CLAUDE.md を読み込まずに起動する（managed のポリシーファイルは読み込む。managed のサブエージェントでは読み込まない）。--agent や agent 設定でメインのセッションとして動くときは無視される。",
-          "in_agents_json": true,
-          "plugin_ignored": false,
+          "description_ja": "true にすると、ユーザー・プロジェクト・ローカルの CLAUDE.md を初期コンテキストに入れずに起動する（managed policy のファイルは、managed settings 由来のサブエージェントを除き読み込まれる）。委譲プロンプトだけで足りるサブエージェント向け。`--agent` や agent 設定でメインセッションとして動くときは無視される（v2.1.271 以降）。",
           "source": {
             "url": "https://code.claude.com/docs/en/sub-agents.md",
             "anchor": "#supported-frontmatter-fields"
@@ -1002,9 +699,7 @@
             "xhigh",
             "max"
           ],
-          "description_ja": "このサブエージェントの effort レベル。セッションの effort を上書きするが CLAUDE_CODE_EFFORT_LEVEL は上書きしない。使える値はモデルによる。",
-          "in_agents_json": true,
-          "plugin_ignored": false,
+          "description_ja": "このサブエージェントの動作中の effort レベル。セッションの effort を上書きするが、環境変数 CLAUDE_CODE_EFFORT_LEVEL は上書きしない。選べるレベルはモデルによる。呼び出しごとの effort パラメータ（v2.1.292 以降）は、この値よりも優先される。",
           "source": {
             "url": "https://code.claude.com/docs/en/sub-agents.md",
             "anchor": "#supported-frontmatter-fields"
@@ -1018,9 +713,7 @@
           "allowed_values": [
             "worktree"
           ],
-          "description_ja": "`worktree` にすると一時的な git worktree で動かす（既定ではデフォルトブランチから分岐）。変更が無ければ自動で片付く。",
-          "in_agents_json": true,
-          "plugin_ignored": false,
+          "description_ja": "worktree にすると一時的な git worktree でリポジトリの隔離コピーを使って動かす。既定ではセッションの HEAD ではなく既定ブランチから分岐する。変更が無ければ worktree は削除できる。",
           "source": {
             "url": "https://code.claude.com/docs/en/sub-agents.md",
             "anchor": "#supported-frontmatter-fields"
@@ -1041,9 +734,7 @@
             "pink",
             "cyan"
           ],
-          "description_ja": "タスク一覧とトランスクリプトでの表示色。",
-          "in_agents_json": false,
-          "plugin_ignored": false,
+          "description_ja": "タスク一覧とトランスクリプトに出るサブエージェントの表示色。--agents の JSON では受け付けられず無視される。",
           "source": {
             "url": "https://code.claude.com/docs/en/sub-agents.md",
             "anchor": "#supported-frontmatter-fields"
@@ -1055,8 +746,7 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "description_ja": "--agent や agent 設定でメインのセッションとして動くとき、最初のユーザーのターンとして自動送信される。コマンドと Skill は処理される。",
-          "in_agents_json": true,
+          "description_ja": "このエージェントが `--agent` または agent 設定でメインセッションのエージェントとして動くとき、最初のユーザーターンとして自動送信される。コマンドと Skill は処理され、ユーザーのプロンプトの前に付く。プラグインのサブエージェントでは無視される。",
           "plugin_ignored": true,
           "source": {
             "url": "https://code.claude.com/docs/en/sub-agents.md",
@@ -1069,18 +759,7 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "description_ja": "実験的なオプションの map。`cacheTtl` キーに `5m` か `1h` を書くと、このサブエージェントのプロンプトキャッシュの寿命を選べる。それ以外の値は無視される。サブエージェントのファイルからだけ読まれる。",
-          "nested_keys": [
-            {
-              "id": "cacheTtl",
-              "allowed_values": [
-                "5m",
-                "1h"
-              ]
-            }
-          ],
-          "in_agents_json": false,
-          "plugin_ignored": false,
+          "description_ja": "実験的オプションのマップ。cacheTtl キーに 5m か 1h を入れるとこのサブエージェントのリクエストのプロンプトキャッシュの有効期間を選べる（トップレベルではなく experimental の中に書く。ほかの値は無視され、Claude のサブスクリプションが使用クレジットを使っている間は 1h も無視される）。サブエージェントのファイルからだけ読まれる（v2.1.248 以降）。--agents の JSON では受け付けられず無視される。",
           "source": {
             "url": "https://code.claude.com/docs/en/sub-agents.md",
             "anchor": "#supported-frontmatter-fields"
@@ -1089,14 +768,13 @@
       ]
     },
     "plugin-agent": {
-      "description": "プラグインの agents/ に置く agent の frontmatter のキー。supported: true は対応するキー、supported: false はプラグインの agent では無視されるキー。型と値は subagent の frontmatter の表に従う。",
+      "description": "プラグインの agents/*.md の frontmatter のフィールド。supported が true のものは読まれ、false のものは公式が「無視される」と明記する。型・必須・取りうる値は subagent のフィールド表（frontmatter:subagent と同じ出典）に従い、{ value, source } で包む。",
       "complete": true,
-      "complete_basis": "公式がプラグインの agent で対応するキーと無視するキーを列挙しており、subagent の frontmatter の表の全キーがどちらかに入る。全部を収めた",
+      "complete_basis": "components ページの Frontmatter fields in plugin agents が、読まれる15のフィールド（cacheTtl は experimental の下）と無視される4つを列挙している。",
       "stated_total": null,
       "items": [
         {
           "id": "name",
-          "supported": true,
           "type": {
             "value": "string",
             "source": {
@@ -1104,10 +782,23 @@
               "anchor": "#supported-frontmatter-fields"
             }
           },
-          "required": false,
+          "required": {
+            "value": false,
+            "source": {
+              "url": "https://code.claude.com/docs/en/plugins/components.md",
+              "anchor": "#frontmatter-fields-in-plugin-agents"
+            }
+          },
           "default": null,
-          "allowed_values": null,
-          "description_ja": "agent の名前。プラグインの agent は `<plugin>:<name>`（サブフォルダがあれば間に挟む）として登録され、frontmatter の `name` はファイル名の部分だけを置き換える。無いときや frontmatter が解釈できないときはファイル名が使われる。",
+          "allowed_values": {
+            "value": null,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "supported": true,
+          "description_ja": "agent の識別子（256文字以内）。プラグインの agent は <plugin>:<name> になり、name が無いか257文字以上ならファイル名が使われる。サブフォルダ名はファイル名にだけ付く。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
             "anchor": "#frontmatter-fields-in-plugin-agents"
@@ -1115,7 +806,6 @@
         },
         {
           "id": "description",
-          "supported": true,
           "type": {
             "value": "string",
             "source": {
@@ -1123,10 +813,23 @@
               "anchor": "#supported-frontmatter-fields"
             }
           },
-          "required": null,
+          "required": {
+            "value": true,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
           "default": null,
-          "allowed_values": null,
-          "description_ja": "Claude がいつこの agent に委譲するか。frontmatter が解釈できないときは `Agent from <plugin> plugin` になる。プラグインの agent で省略したときの扱いは公式に記述が無い。",
+          "allowed_values": {
+            "value": null,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "supported": true,
+          "description_ja": "Claude がこの agent に委任するタイミング。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
             "anchor": "#frontmatter-fields-in-plugin-agents"
@@ -1134,7 +837,6 @@
         },
         {
           "id": "model",
-          "supported": true,
           "type": {
             "value": "string",
             "source": {
@@ -1142,23 +844,23 @@
               "anchor": "#supported-frontmatter-fields"
             }
           },
-          "required": false,
-          "default": null,
-          "allowed_values": {
-            "value": [
-              "sonnet",
-              "opus",
-              "haiku",
-              "fable",
-              "<完全なモデル ID>",
-              "inherit"
-            ],
+          "required": {
+            "value": false,
             "source": {
               "url": "https://code.claude.com/docs/en/sub-agents.md",
               "anchor": "#supported-frontmatter-fields"
             }
           },
-          "description_ja": "使うモデル。省略時は subagent のモデルの決定順に従う。",
+          "default": null,
+          "allowed_values": {
+            "value": null,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "supported": true,
+          "description_ja": "使うモデル（sonnet・opus・haiku・fable・完全なモデル ID・inherit）。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
             "anchor": "#frontmatter-fields-in-plugin-agents"
@@ -1166,7 +868,6 @@
         },
         {
           "id": "effort",
-          "supported": true,
           "type": {
             "value": "string",
             "source": {
@@ -1174,7 +875,13 @@
               "anchor": "#supported-frontmatter-fields"
             }
           },
-          "required": false,
+          "required": {
+            "value": false,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
           "default": null,
           "allowed_values": {
             "value": [
@@ -1189,7 +896,8 @@
               "anchor": "#supported-frontmatter-fields"
             }
           },
-          "description_ja": "この agent が動く間の effort レベル。使えるレベルはモデルによる。",
+          "supported": true,
+          "description_ja": "この agent が動くときの effort。使える水準はモデルによる。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
             "anchor": "#frontmatter-fields-in-plugin-agents"
@@ -1197,7 +905,6 @@
         },
         {
           "id": "maxTurns",
-          "supported": true,
           "type": {
             "value": "number",
             "source": {
@@ -1205,10 +912,54 @@
               "anchor": "#supported-frontmatter-fields"
             }
           },
-          "required": false,
+          "required": {
+            "value": false,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
           "default": null,
-          "allowed_values": null,
-          "description_ja": "agent が止まるまでのエージェントのターン数の上限。上限に達すると出力は部分的なものとして返る。",
+          "allowed_values": {
+            "value": null,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "supported": true,
+          "description_ja": "agent が止まるまでの最大ターン数。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/components.md",
+            "anchor": "#frontmatter-fields-in-plugin-agents"
+          }
+        },
+        {
+          "id": "autoCompactWindow",
+          "type": {
+            "value": "number",
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "required": {
+            "value": false,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "default": null,
+          "allowed_values": {
+            "value": null,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "supported": true,
+          "description_ja": "この agent の自動圧縮の窓を、100000以上のトークン数に下げる。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
             "anchor": "#frontmatter-fields-in-plugin-agents"
@@ -1216,24 +967,30 @@
         },
         {
           "id": "tools",
-          "supported": true,
           "type": {
-            "value": "string or list",
+            "value": "string | list",
             "source": {
               "url": "https://code.claude.com/docs/en/sub-agents.md",
               "anchor": "#supported-frontmatter-fields"
             }
           },
-          "required": false,
-          "default": {
-            "value": "subagent が使えるツールをすべて継承",
+          "required": {
+            "value": false,
             "source": {
               "url": "https://code.claude.com/docs/en/sub-agents.md",
               "anchor": "#supported-frontmatter-fields"
             }
           },
-          "allowed_values": null,
-          "description_ja": "agent が使えるツール。`Read, Grep, Bash` のようなカンマ区切りの文字列か YAML のリスト。",
+          "default": null,
+          "allowed_values": {
+            "value": null,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "supported": true,
+          "description_ja": "agent が使えるツール。カンマ区切りの文字列か YAML のリスト。省略すると全ツールを継承する。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
             "anchor": "#frontmatter-fields-in-plugin-agents"
@@ -1241,18 +998,30 @@
         },
         {
           "id": "disallowedTools",
-          "supported": true,
           "type": {
-            "value": "string or list",
+            "value": "string | list",
             "source": {
               "url": "https://code.claude.com/docs/en/sub-agents.md",
               "anchor": "#supported-frontmatter-fields"
             }
           },
-          "required": false,
+          "required": {
+            "value": false,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
           "default": null,
-          "allowed_values": null,
-          "description_ja": "拒否するツール。継承したか指定した一覧から除く。書式は `tools` と同じ。",
+          "allowed_values": {
+            "value": null,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "supported": true,
+          "description_ja": "継承した、または指定したツールの一覧から外すツール。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
             "anchor": "#frontmatter-fields-in-plugin-agents"
@@ -1260,12 +1029,30 @@
         },
         {
           "id": "skills",
-          "supported": true,
-          "type": null,
-          "required": false,
+          "type": {
+            "value": "list",
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "required": {
+            "value": false,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
           "default": null,
-          "allowed_values": null,
-          "description_ja": "起動時に agent のコンテキストへ全文を事前に読み込む skill。",
+          "allowed_values": {
+            "value": null,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "supported": true,
+          "description_ja": "起動時にコンテキストへ先に読み込む skill。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
             "anchor": "#frontmatter-fields-in-plugin-agents"
@@ -1273,7 +1060,6 @@
         },
         {
           "id": "memory",
-          "supported": true,
           "type": {
             "value": "string",
             "source": {
@@ -1281,7 +1067,13 @@
               "anchor": "#supported-frontmatter-fields"
             }
           },
-          "required": false,
+          "required": {
+            "value": false,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
           "default": null,
           "allowed_values": {
             "value": [
@@ -1294,6 +1086,7 @@
               "anchor": "#supported-frontmatter-fields"
             }
           },
+          "supported": true,
           "description_ja": "永続メモリのスコープ。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
@@ -1302,7 +1095,6 @@
         },
         {
           "id": "background",
-          "supported": true,
           "type": {
             "value": "boolean",
             "source": {
@@ -1310,10 +1102,23 @@
               "anchor": "#supported-frontmatter-fields"
             }
           },
-          "required": false,
+          "required": {
+            "value": false,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
           "default": null,
-          "allowed_values": null,
-          "description_ja": "`true` にすると、Claude が前景での実行を求めてもバックグラウンドで動かす。",
+          "allowed_values": {
+            "value": null,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "supported": true,
+          "description_ja": "true にすると、Claude が待つよう求めても agent をバックグラウンドに置く。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
             "anchor": "#frontmatter-fields-in-plugin-agents"
@@ -1321,7 +1126,6 @@
         },
         {
           "id": "omitClaudeMd",
-          "supported": true,
           "type": {
             "value": "boolean",
             "source": {
@@ -1329,10 +1133,23 @@
               "anchor": "#supported-frontmatter-fields"
             }
           },
-          "required": false,
+          "required": {
+            "value": false,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
           "default": null,
-          "allowed_values": null,
-          "description_ja": "`true` にすると、user・project・local の CLAUDE.md を読み込まずに起動する。",
+          "allowed_values": {
+            "value": null,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "supported": true,
+          "description_ja": "true にすると、利用者・プロジェクト・ローカルの CLAUDE.md なしで agent を始める。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
             "anchor": "#frontmatter-fields-in-plugin-agents"
@@ -1340,7 +1157,6 @@
         },
         {
           "id": "isolation",
-          "supported": true,
           "type": {
             "value": "string",
             "source": {
@@ -1348,12 +1164,25 @@
               "anchor": "#supported-frontmatter-fields"
             }
           },
-          "required": false,
+          "required": {
+            "value": false,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
           "default": null,
-          "allowed_values": [
-            "worktree"
-          ],
-          "description_ja": "`worktree` にすると一時的な git worktree で動かす。プラグインの agent で有効な値は `\"worktree\"` だけ。",
+          "allowed_values": {
+            "value": [
+              "worktree"
+            ],
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "supported": true,
+          "description_ja": "worktree にすると、一時的な git worktree の中で動かす。プラグインの agent で有効な値は \"worktree\" だけ。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
             "anchor": "#frontmatter-fields-in-plugin-agents"
@@ -1361,7 +1190,6 @@
         },
         {
           "id": "color",
-          "supported": true,
           "type": {
             "value": "string",
             "source": {
@@ -1369,7 +1197,13 @@
               "anchor": "#supported-frontmatter-fields"
             }
           },
-          "required": false,
+          "required": {
+            "value": false,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
           "default": null,
           "allowed_values": {
             "value": [
@@ -1387,7 +1221,8 @@
               "anchor": "#supported-frontmatter-fields"
             }
           },
-          "description_ja": "タスク一覧とトランスクリプトでの表示色。",
+          "supported": true,
+          "description_ja": "タスク一覧と transcript での表示色。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
             "anchor": "#frontmatter-fields-in-plugin-agents"
@@ -1395,42 +1230,37 @@
         },
         {
           "id": "experimental",
-          "supported": true,
-          "type": "object",
-          "required": false,
-          "default": null,
-          "allowed_values": null,
-          "nested_keys": [
-            {
-              "id": "cacheTtl",
-              "type": {
-                "value": "string",
-                "source": {
-                  "url": "https://code.claude.com/docs/en/sub-agents.md",
-                  "anchor": "#supported-frontmatter-fields"
-                }
-              },
-              "allowed_values": {
-                "value": [
-                  "5m",
-                  "1h"
-                ],
-                "source": {
-                  "url": "https://code.claude.com/docs/en/sub-agents.md",
-                  "anchor": "#supported-frontmatter-fields"
-                }
-              }
+          "type": {
+            "value": "object",
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
             }
-          ],
-          "description_ja": "実験的なオプションの map。プラグインの agent では `experimental` のうち `cacheTtl`（この agent のリクエストのプロンプトキャッシュの寿命）だけが対応する。",
+          },
+          "required": {
+            "value": false,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "default": null,
+          "allowed_values": {
+            "value": null,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "supported": true,
+          "description_ja": "実験的オプションの対応。いまは cacheTtl キーだけをプラグインの agent で受け付ける。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
             "anchor": "#frontmatter-fields-in-plugin-agents"
           }
         },
         {
-          "id": "permissionMode",
-          "supported": false,
+          "id": "experimental.cacheTtl",
           "type": {
             "value": "string",
             "source": {
@@ -1438,10 +1268,57 @@
               "anchor": "#supported-frontmatter-fields"
             }
           },
-          "required": false,
+          "required": {
+            "value": false,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
           "default": null,
-          "allowed_values": null,
-          "description_ja": "プラグインの agent では無視される。必要なら agent ファイルを `.claude/agents/` か `~/.claude/agents/` に写す。",
+          "allowed_values": {
+            "value": [
+              "5m",
+              "1h"
+            ],
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "supported": true,
+          "description_ja": "この agent のリクエストのプロンプトキャッシュの寿命。experimental の下に書く（最上位には書かない）。",
+          "source": {
+            "url": "https://code.claude.com/docs/en/plugins/components.md",
+            "anchor": "#frontmatter-fields-in-plugin-agents"
+          }
+        },
+        {
+          "id": "permissionMode",
+          "type": {
+            "value": "string",
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "required": {
+            "value": false,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "default": null,
+          "allowed_values": {
+            "value": null,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "supported": false,
+          "description_ja": "プラグインの agent では無視される（セキュリティ上の理由）。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
             "anchor": "#frontmatter-fields-in-plugin-agents"
@@ -1449,12 +1326,30 @@
         },
         {
           "id": "hooks",
-          "supported": false,
-          "type": null,
-          "required": false,
+          "type": {
+            "value": "object",
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "required": {
+            "value": false,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
           "default": null,
-          "allowed_values": null,
-          "description_ja": "プラグインの agent では無視される。hook はプラグインの `hooks/hooks.json` に置く。",
+          "allowed_values": {
+            "value": null,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "supported": false,
+          "description_ja": "プラグインの agent では無視される。hook は plugin の hooks に置く。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
             "anchor": "#frontmatter-fields-in-plugin-agents"
@@ -1462,12 +1357,30 @@
         },
         {
           "id": "mcpServers",
-          "supported": false,
-          "type": null,
-          "required": false,
+          "type": {
+            "value": "list",
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "required": {
+            "value": false,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
           "default": null,
-          "allowed_values": null,
-          "description_ja": "プラグインの agent では無視される。MCP サーバーはプラグインの `.mcp.json` に置く。",
+          "allowed_values": {
+            "value": null,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "supported": false,
+          "description_ja": "プラグインの agent では無視される。MCP サーバーは plugin の mcpServers に置く。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
             "anchor": "#frontmatter-fields-in-plugin-agents"
@@ -1475,11 +1388,29 @@
         },
         {
           "id": "initialPrompt",
-          "supported": false,
-          "type": null,
-          "required": false,
+          "type": {
+            "value": "string",
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "required": {
+            "value": false,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
           "default": null,
-          "allowed_values": null,
+          "allowed_values": {
+            "value": null,
+            "source": {
+              "url": "https://code.claude.com/docs/en/sub-agents.md",
+              "anchor": "#supported-frontmatter-fields"
+            }
+          },
+          "supported": false,
           "description_ja": "プラグインの agent では無視される。",
           "source": {
             "url": "https://code.claude.com/docs/en/plugins/components.md",
@@ -1489,52 +1420,18 @@
       ]
     },
     "rule": {
-      "description": ".claude/rules/*.md と ~/.claude/rules/*.md の frontmatter で Claude Code が読むキー。これ以外のキーはエラーにならずに無視される。",
+      "description": "ルールファイル（.claude/rules/*.md・~/.claude/rules/*.md）の frontmatter。Claude Code が読むフィールドは paths だけで、ほかのフィールドはエラーなしで無視される。",
       "complete": true,
-      "complete_basis": "公式の Rule frontmatter reference が「paths is the only field Claude Code reads from a rule」と明記し、表に全件を列挙している",
+      "complete_basis": "公式の Rule frontmatter reference の表が全フィールドを列挙し、`paths` is the only field Claude Code reads from a rule と明記している",
       "stated_total": 1,
       "items": [
         {
           "id": "paths",
-          "type": "string[] | string",
+          "type": "string | list",
           "required": false,
           "default": null,
           "allowed_values": null,
-          "description_ja": "ルールを読み込む対象のファイルを glob パターンで絞る。YAML のリストか、カンマ区切りの文字列を受け付ける。指定しないルールはセッション開始時に無条件で読み込まれる。指定したルールは、Claude が一致するファイルを Read・Write・Edit したとき（1ファイルへの cat・head など読み取りに数える Bash コマンドを含む）に読み込まれる。",
-          "accepted_forms": [
-            "YAML のリスト",
-            "カンマ区切りの文字列"
-          ],
-          "when_absent": {
-            "value_ja": "セッション開始時に、.claude/CLAUDE.md と同じ優先度で無条件に読み込まれる",
-            "source": {
-              "url": "https://code.claude.com/docs/en/memory.md",
-              "anchor": "#set-up-rules"
-            }
-          },
-          "brace_expansion_budget": {
-            "value_ja": "ルール1つの paths 全体で、展開後のパターン 1,000 個・4 MiB まで。予算を超えるパターンは展開されずに使われ、その中の波括弧はリテラルとして扱われるのでどのファイルにも一致しない。波括弧の無いパターンは予算に数えない",
-            "max_expanded_patterns": 1000,
-            "max_bytes": "4 MiB",
-            "source": {
-              "url": "https://code.claude.com/docs/en/memory.md",
-              "anchor": "#path-specific-rules"
-            }
-          },
-          "invalid_pattern": {
-            "value_ja": "[ は角括弧式の開始として扱う。角括弧式として読めない [ を含むパターンは無効で、何にも一致しない（同じルールの他のパターンは有効なまま）。リテラルの [ は \\[ とエスケープする",
-            "source": {
-              "url": "https://code.claude.com/docs/en/memory.md",
-              "anchor": "#path-specific-rules"
-            }
-          },
-          "parse_error": {
-            "value_ja": "frontmatter の YAML が解析できないとき、Claude Code は frontmatter を無視し、paths が無いルールとして読み込む。解析エラーは claude --debug で確認できる",
-            "source": {
-              "url": "https://code.claude.com/docs/en/memory.md",
-              "anchor": "#rules-frontmatter-reference"
-            }
-          },
+          "description_ja": "ルールを対象ファイルに絞る glob パターン。YAML のリストでもカンマ区切りの文字列でも書ける。省略するとルールは起動時に常に読み込まれ、指定するとパターンに合うファイルを Claude が扱うときに読み込まれる。パターンは、プロジェクトのルールでは .claude を含むディレクトリ、ユーザーのルールではセッションの primary working directory を基準にする。",
           "source": {
             "url": "https://code.claude.com/docs/en/memory.md",
             "anchor": "#rules-frontmatter-reference"
@@ -1543,27 +1440,21 @@
       ]
     },
     "output-style": {
-      "description": "出力スタイルのファイル（output-styles/*.md）の frontmatter のキー。",
+      "description": "出力スタイルのファイル（output-styles/*.md）の frontmatter のフィールド。すべて任意で、キーは小文字をハイフンでつなぐ。綴りを誤ったキーはエラーなしで無視される。",
       "complete": true,
-      "complete_basis": "公式ページ output-styles の Frontmatter reference 表が全キーを列挙しており、その全行を収めた（claude-directory の Frontmatter fields by file 表の output-styles/*.md 行の4キーとも一致する）",
+      "complete_basis": "公式の Frontmatter reference の表が全フィールドを列挙している（claude-directory の frontmatter 一覧も同じ4つ）",
       "stated_total": null,
       "items": [
         {
           "id": "name",
           "type": "string",
           "required": false,
-          "default": "ファイル名（拡張子 .md を除く）",
+          "default": "ファイル名",
           "allowed_values": null,
-          "applies_to": [
-            "user",
-            "project",
-            "managed",
-            "plugin"
-          ],
-          "description_ja": "出力スタイルの名前。/config のピッカーに表示される。設定しなければファイル名がスタイル名になる。",
+          "description_ja": "出力スタイルの名前。/config の選択肢に表示される。省略するとファイル名が名前になる。",
           "source": {
             "url": "https://code.claude.com/docs/en/output-styles.md",
-            "anchor": "#frontmatter"
+            "anchor": "#create-a-custom-output-style"
           }
         },
         {
@@ -1572,16 +1463,10 @@
           "required": false,
           "default": null,
           "allowed_values": null,
-          "applies_to": [
-            "user",
-            "project",
-            "managed",
-            "plugin"
-          ],
-          "description_ja": "出力スタイルの説明。/config のピッカーに表示される。",
+          "description_ja": "出力スタイルの説明。/config の選択肢に表示される。",
           "source": {
             "url": "https://code.claude.com/docs/en/output-styles.md",
-            "anchor": "#frontmatter"
+            "anchor": "#create-a-custom-output-style"
           }
         },
         {
@@ -1589,20 +1474,11 @@
           "type": "boolean",
           "required": false,
           "default": false,
-          "allowed_values": [
-            true,
-            false
-          ],
-          "applies_to": [
-            "user",
-            "project",
-            "managed",
-            "plugin"
-          ],
-          "description_ja": "true にすると、完全なシステムプロンプトにだけ含まれる Claude Code 組み込みのソフトウェアエンジニアリングの指示の節を、スタイルと併せて残す。短いシステムプロンプトにはその節が無いため、そちらでは効果が無い。",
+          "allowed_values": null,
+          "description_ja": "true にすると、Claude Code が持つ組込みのソフトウェアエンジニアリング指示の節（完全なシステムプロンプトにだけ含まれる）をスタイルの指示と併せて残す。短いシステムプロンプトでは効果がない。",
           "source": {
             "url": "https://code.claude.com/docs/en/output-styles.md",
-            "anchor": "#frontmatter"
+            "anchor": "#create-a-custom-output-style"
           }
         },
         {
@@ -1610,17 +1486,11 @@
           "type": "boolean",
           "required": false,
           "default": false,
-          "allowed_values": [
-            true,
-            false
-          ],
-          "applies_to": [
-            "plugin"
-          ],
-          "description_ja": "プラグインの出力スタイル専用。true にすると、プラグインが有効なあいだ、ユーザーが選ばなくてもこのスタイルを自動で適用し、ユーザーの outputStyle 設定を上書きする。有効な複数のプラグインが設定していれば、最初に読み込まれたものを使う。",
+          "allowed_values": null,
+          "description_ja": "プラグインの出力スタイルだけで使う。true にすると、そのプラグインが有効な間このスタイルを自動で適用し、ユーザーの outputStyle の設定より優先する。複数の有効なプラグインが設定した場合は最初に読み込まれたものが使われる。",
           "source": {
             "url": "https://code.claude.com/docs/en/output-styles.md",
-            "anchor": "#frontmatter"
+            "anchor": "#create-a-custom-output-style"
           }
         }
       ]

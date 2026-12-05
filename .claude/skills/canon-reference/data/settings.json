@@ -1,274 +1,140 @@
 {
   "id": "settings",
-  "description": "settings ファイル（~/.claude/settings.json・.claude/settings.json・.claude/settings.local.json・managed settings）のキーのうち canon の生成と検証で使うものと、settings ファイルでは無視され ~/.claude.json にだけ置く Global config のキーの一覧。",
+  "description": "settings ファイルのキーと ~/.claude.json のグローバル設定のキーの一覧（生成で使うものを選んだもの）",
   "collections": {
     "keys": {
-      "description": "settings のキー。id はドット区切りの公式キー名。scopes はそのキーを置けるファイル（user・project・local・managed）で、公式の Settings index の Scope 列を写したもの。precedence_ja は settings のガイドのページが述べる、そのキーの結合・優先の例外。",
+      "description": "settings.json に置けるキーと ~/.claude.json 専用のキーのうち、生成で使うものを選んだ一覧。id はドット区切りのキー。scopes は設定できるスコープ（managed・user・project・local）。ただし scope_label を持つキーは公式の Scope 欄の語に従い、リポジトリ（project）のファイルでは有効にならない",
       "complete": false,
-      "complete_basis": "生成で使うものだけを選んだ。選んだ基準は、(1) canon が生成する設定（permissions・hooks・MCP の承認・プラグイン・status line・output style・モデル・auto-compact の窓・env・skills・メモリ・git の帰属・worktree）を settings ファイルに書くときに使うキー（status line と並べて使う footerLinksRegexes、プラグインの mod の順序を決める prependPlugins・appendPlugins を含む）、(2) それらの生成物が効くかどうかを左右する managed のキー（allowManagedHooksOnly・allowManagedPermissionRulesOnly・allowManagedMcpServersOnly・strictKnownMarketplaces・blockedMarketplaces・disableCommandPluginSources・strictPluginOnlyCustomization・disableSideloadFlags・claudeMd）。sandbox.* は permissions:sandbox-keys が持つので含めない。~/.claude.json にだけ置く Global config のキー、footerLinksRegexes 以外の表示・端末・通知・認証・更新・テレメトリのキーは含めない。",
+      "complete_basis": "公式 settings-reference は約250キーを列挙するが、生成で使うものだけを選んだ。選んだ基準は、permissions・sandbox・hooks・statusLine・outputStyle・model・env・enabledPlugins などの生成に使うキー、組織の managed 制御キー、MCP・プラグイン・skill・メモリ・worktree・認証の設定キーとし、端末の見た目（theme・spinner・voice など）、Desktop・SSH 専用、通知、フィードバック関連のキーは含めていない。収めていないキーを「無い」と扱わない",
       "stated_total": null,
       "items": [
         {
-          "id": "permissions",
-          "type": "object（allow・ask・deny・additionalDirectories・blockReadsOutsideWorkingDirectories・defaultMode・disableBypassPermissionsMode・disableAutoMode）",
+          "id": "advisorModel",
+          "type": "string",
           "scopes": [
+            "managed",
             "user",
             "project",
-            "local",
-            "managed"
+            "local"
           ],
-          "scope_label": "Any file",
-          "topic": "Permission settings",
-          "default": "unset",
-          "description_ja": "ツールを確認なしで使わせるか・常に確認するか・拒否するかと、セッション開始時の permission mode を決める。permissions.* のキーはすべてこのオブジェクトの下に置く。",
+          "default": null,
+          "allowed_values": [
+            "fable",
+            "opus",
+            "sonnet",
+            "claude-opus-5-5"
+          ],
+          "description_ja": "サーバー側の advisor ツールに答えさせるモデルを選ぶ。未設定なら advisor は無効。メインモデル以上の能力が必要",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#permissions"
+            "anchor": "#advisormodel"
           }
         },
         {
-          "id": "permissions.allow",
-          "type": "array（permission rule の文字列）",
+          "id": "agent",
+          "type": "string",
           "scopes": [
+            "managed",
             "user",
             "project",
-            "local",
-            "managed"
+            "local"
           ],
-          "scope_label": "Any file",
-          "topic": "Permission settings",
-          "default": "unset",
-          "description_ja": "確認なしで承認するツールの使い方を列挙する。MCP のルールでは `*` は `mcp__<server>__` の後ろのツール名にだけ使え、サーバー名には使えない。",
-          "notes_ja": ".claude/settings.json の allow は、そのフォルダのワークスペース信頼を受け入れた後にだけ適用される。",
-          "session_override_ja": "`--allowedTools` が1セッション分の allow を足す。どの settings ファイルの deny も優先する。",
-          "precedence_ja": {
-            "value": "同じリストのキーを複数のファイルに置くと、1つを選ばずにリストを結合する。",
-            "source": {
-              "url": "https://code.claude.com/docs/en/settings.md",
-              "anchor": "#lists-merge-instead-of-overriding"
-            }
-          },
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "メインスレッドを名前付きサブエージェントとして動かし、そのシステムプロンプト・ツール制限・モデルをセッションに適用する",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#permissions-allow"
+            "anchor": "#agent"
           }
         },
         {
-          "id": "permissions.ask",
-          "type": "array（permission rule の文字列）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Permission settings",
-          "default": "unset",
-          "description_ja": "本来なら承認される permission mode（acceptEdits・bypassPermissions など）でも確認を求めるツールの使い方を列挙する。dontAsk モードでは一致した呼び出しを確認せず拒否する。",
-          "precedence_ja": {
-            "value": "deny と ask のルールはワークスペース信頼を待たずに適用される。",
-            "source": {
-              "url": "https://code.claude.com/docs/en/settings.md",
-              "anchor": "#a-committed-key-doesn’t-reach-teammates"
-            }
-          },
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#permissions-ask"
-          }
-        },
-        {
-          "id": "permissions.deny",
-          "type": "array（permission rule の文字列）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Permission settings",
-          "default": "unset",
-          "description_ja": "ブロックするツールの使い方を列挙する。秘密情報のファイルに使うと、ファイル探索・検索結果から除外され、読み取りと Edit・Write がブロックされる。ファイル名を指さないコマンド（`grep -r` など）や任意のサブプロセスには効かないので、OS レベルの強制は sandbox を使う。",
-          "notes_ja": "deny ルールは bypassPermissions を含むすべてのモードでブロックする。Bash の deny は Claude が書いたコマンドの文字列に一致させるだけで、`/usr/bin/curl` や `sh -c` 経由は止めない。",
-          "session_override_ja": "`--disallowedTools` が1セッション分の deny を足す。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#permissions-deny"
-          }
-        },
-        {
-          "id": "permissions.additionalDirectories",
-          "type": "array（ディレクトリのパス）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Permission settings",
-          "default": "unset",
-          "description_ja": "起動したディレクトリの外のディレクトリに、追加の作業ディレクトリとしてファイルアクセスを与える。そこにある .claude/ の設定の大半は発見されない。",
-          "notes_ja": ".claude/settings.json の値は、ワークスペース信頼を受け入れた後にだけ適用される。",
-          "session_override_ja": "`--add-dir` と `/add-dir` が1セッション分を足す。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#permissions-additionaldirectories"
-          }
-        },
-        {
-          "id": "permissions.blockReadsOutsideWorkingDirectories",
-          "type": "boolean",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Permission settings",
-          "default": "unset",
-          "description_ja": "Claude のファイルツール（Read・Grep・Glob・LSP）が、作業ディレクトリの外の読み取りを全 permission mode で拒否するようにする。",
-          "notes_ja": "どのファイルの true も適用されるので、リポジトリはブロックを有効にできるが、利用者のブロックを外せない。",
-          "precedence_ja": {
-            "value": "managed が false でも、どのスコープの true も尊重される。",
-            "source": {
-              "url": "https://code.claude.com/docs/en/settings.md",
-              "anchor": "#exceptions-to-managed-settings-precedence"
-            }
-          },
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#permissions-blockreadsoutsideworkingdirectories"
-          }
-        },
-        {
-          "id": "permissions.defaultMode",
-          "type": "string（default・acceptEdits・plan・auto・dontAsk・bypassPermissions・manual のいずれか。manual は default の別名）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Permission settings",
-          "default": "unset",
-          "description_ja": "新しいセッションが始まる permission mode を決める。",
-          "notes_ja": "auto と bypassPermissions は project と local の settings からは効かない。user か managed に置く。",
-          "session_override_ja": "`--permission-mode`（bypassPermissions では同等の `--dangerously-skip-permissions`）が1セッション分このキーに優先する。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#permissions-defaultmode"
-          }
-        },
-        {
-          "id": "permissions.disableBypassPermissionsMode",
-          "type": "string（\"disable\" のみ）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Permission settings",
-          "default": "unset",
-          "description_ja": "bypassPermissions モードに入れなくする。`--dangerously-skip-permissions` を拒否し、サブエージェント定義の `permissionMode: bypassPermissions` を無視する。",
-          "notes_ja": "通常は managed settings に置いて組織のポリシーを強制する。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#permissions-disablebypasspermissionsmode"
-          }
-        },
-        {
-          "id": "disableAutoMode",
-          "type": "string（\"disable\" のみ）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Permission settings",
-          "default": "unset",
-          "description_ja": "auto モードを Shift+Tab の切り替えから外し、auto で始まるはずのセッションを default で始める。",
-          "notes_ja": "`permissions.disableAutoMode` としても受け付ける。managed に置くと利用者は上書きできない。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#disableautomode"
-          }
-        },
-        {
-          "id": "allowManagedPermissionRulesOnly",
+          "id": "allowAllClaudeAiMcps",
           "type": "boolean",
           "scopes": [
             "managed"
           ],
-          "scope_label": "Managed",
-          "topic": "Permission settings",
-          "default": "unset",
-          "description_ja": "permission rule の出どころを managed settings だけにする。user・project・local・`--settings` の allow・ask・deny と `--allowedTools` を無視し、新しいルールの保存も止める。",
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "managed-mcp.json を配備しても、Claude Code が自分で取得する claude.ai コネクタを併せて読み込む（managed のみ）",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#allowmanagedpermissionrulesonly"
+            "anchor": "#allowallclaudeaimcps"
           }
         },
         {
-          "id": "autoMode",
-          "type": "object（environment・allow・soft_deny・hard_deny の文章ルールの配列と、classifyAllShell の真偽）",
-          "scopes": [
-            "user",
-            "managed"
-          ],
-          "scope_label": "User or managed",
-          "topic": "Permission settings",
-          "default": "unset",
-          "description_ja": "auto モードの分類器が許可・ブロックする基準に独自のルールを足す。配列に文字列 \"$defaults\" を入れると組み込みのルールをその位置に残す。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#automode"
-          }
-        },
-        {
-          "id": "hooks",
-          "type": "object（キーは hook のイベント名。値は { \"matcher\", \"hooks\" } のグループの配列で、hooks の各要素の type は command・prompt・agent・http・mcp_tool のいずれか）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Hooks and automation",
-          "default": "unset",
-          "description_ja": "ライフサイクルの各時点で、コマンド・プロンプト・エージェント・HTTP リクエスト・MCP ツールを hook として実行する。イベントと入力・終了コードは hooks のリファレンスが正。",
-          "notes_ja": "hooks はファイル間で置き換えではなく結合される。managed の hooks は他のファイルから取り除けない。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#hooks"
-          }
-        },
-        {
-          "id": "disableAllHooks",
+          "id": "allowClaudeInChromeWithManagedMcp",
           "type": "boolean",
           "scopes": [
-            "user",
-            "project",
-            "local",
             "managed"
           ],
-          "scope_label": "Any file",
-          "topic": "Hooks and automation",
-          "default": "unset",
-          "description_ja": "hooks・独自の status line・独自の file suggestion コマンドをまとめて止める。設定を消さずに一時的に止めるのに使う。",
-          "notes_ja": "managed の hooks を止められるのは managed settings だけ。",
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "managed-mcp.json を配備していても組み込みの Claude in Chrome サーバーを併走させる（managed のみ）",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#disableallhooks"
+            "anchor": "#allowclaudeinchromewithmanagedmcp"
+          }
+        },
+        {
+          "id": "allowedChannelPlugins",
+          "type": "list",
+          "scopes": [
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "セッションへメッセージを push できる channel プラグインの許可リストを、既定の Anthropic 許可リストの代わりに置く（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#allowedchannelplugins"
+          }
+        },
+        {
+          "id": "allowedHttpHookUrls",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "HTTP フックが宛先にできる URL を制限する（* がワイルドカード）。配列は設定ファイル間で結合される",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#allowedhttphookurls"
+          }
+        },
+        {
+          "id": "allowedMcpServers",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "ユーザーが追加できる MCP サーバーの許可リスト。各要素は serverName・serverCommand・serverUrl のうちちょうど1つのキーを持つ",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#allowedmcpservers"
+          }
+        },
+        {
+          "id": "allowedProviders",
+          "type": "list",
+          "scopes": [
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "マシンが使ってよい API プロバイダー（anthropic・bedrock・vertex・foundry・gateway など）を制限する（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#allowedproviders"
           }
         },
         {
@@ -277,146 +143,12 @@
           "scopes": [
             "managed"
           ],
-          "scope_label": "Managed",
-          "topic": "Hooks and automation",
-          "default": "unset",
-          "description_ja": "hook の実行を、組織が配る hooks（と managed が強制有効化したプラグインの hooks・Agent SDK の hooks）だけに限る。",
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "組織が配備したフックだけを実行する（managed のみ）",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#allowmanagedhooksonly"
-          }
-        },
-        {
-          "id": "allowedHttpHookUrls",
-          "type": "array（URL のパターン。`*` がワイルドカード）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Hooks and automation",
-          "default": "unset（どの URL も可）",
-          "description_ja": "HTTP hook が送れる URL を制限する。定義すると一致しない HTTP hook は実行せずブロックし、空配列はすべての HTTP hook をブロックする。",
-          "notes_ja": "配列は settings ファイル間で結合される。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#allowedhttphookurls"
-          }
-        },
-        {
-          "id": "httpHookAllowedEnvVars",
-          "type": "array（環境変数名）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Hooks and automation",
-          "default": "unset（各 hook の allowedEnvVars がそのまま効く）",
-          "description_ja": "HTTP hook がヘッダーに埋め込める環境変数の外枠を決める。hook 自身の allowedEnvVars とこのキーの両方に名前がある変数だけを使える。",
-          "notes_ja": "配列は settings ファイル間で結合される。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#httphookallowedenvvars"
-          }
-        },
-        {
-          "id": "enableAllProjectMcpServers",
-          "type": "boolean",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "MCP",
-          "default": "unset（サーバーごとに承認を求める）",
-          "description_ja": "プロジェクトの .mcp.json に定義された MCP サーバーを、確認なしですべて承認する。承認ダイアログで全承認を選ぶと Claude Code が .claude/settings.local.json に書く。",
-          "notes_ja": "信頼していないフォルダでは、共有の .claude/settings.json のこのキーは無視され、user・managed・`--settings` の値だけが効く。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#enableallprojectmcpservers"
-          }
-        },
-        {
-          "id": "enabledMcpjsonServers",
-          "type": "array（.mcp.json に書かれたサーバー名）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "MCP",
-          "default": "unset",
-          "description_ja": "プロジェクトの .mcp.json のうち、確認なしで接続するサーバーを個別に承認する。承認ダイアログで承認すると Claude Code が .claude/settings.local.json に書く。",
-          "notes_ja": "信頼していないフォルダでは、共有の .claude/settings.json のこのキーは無視される。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#enabledmcpjsonservers"
-          }
-        },
-        {
-          "id": "disabledMcpjsonServers",
-          "type": "array（.mcp.json に書かれたサーバー名）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "MCP",
-          "default": "unset",
-          "description_ja": "プロジェクトの .mcp.json のうち、接続も承認の確認もしないサーバーを拒否する。",
-          "notes_ja": "どの settings ファイルの拒否も適用され、リポジトリにコミットした .claude/settings.json も含む。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#disabledmcpjsonservers"
-          }
-        },
-        {
-          "id": "allowedMcpServers",
-          "type": "array（serverName・serverCommand・serverUrl のいずれか1つだけを持つオブジェクト）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "MCP",
-          "default": "unset（すべて可。空配列は利用者が足すサーバーをすべてブロック）",
-          "description_ja": "利用者が追加できる MCP サーバーの許可リスト。一致しないサーバーは、プラグインのサーバー・`--mcp-config`・claude.ai のものを含め、どこで定義されていてもブロックする。",
-          "notes_ja": "全ファイルの値が1つの許可リストに結合される（allowManagedMcpServersOnly が無いとき）。組織で強制するなら managed に置く。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#allowedmcpservers"
-          }
-        },
-        {
-          "id": "deniedMcpServers",
-          "type": "array（serverName・serverCommand・serverUrl のいずれか1つだけを持つオブジェクト）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "MCP",
-          "default": "unset",
-          "description_ja": "特定の MCP サーバーをブロックする。プラグイン・`--mcp-config`・managed-mcp.json・claude.ai のコネクタを含め、どこで定義されていても読み込まない。",
-          "notes_ja": "全ファイルの値が1つの拒否リストに結合され、allowManagedMcpServersOnly の影響を受けない。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#deniedmcpservers"
           }
         },
         {
@@ -425,586 +157,90 @@
           "scopes": [
             "managed"
           ],
-          "scope_label": "Managed",
-          "topic": "MCP",
-          "default": "false",
-          "description_ja": "allowedMcpServers を managed settings からだけ読み、user・project・local の許可リストを無視する。deniedMcpServers は引き続き全スコープから結合される。",
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "managed の allowedMcpServers だけを有効な許可リストにする（managed のみ）",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#allowmanagedmcpserversonly"
           }
         },
         {
-          "id": "enabledPlugins",
-          "type": "object（`plugin-name@marketplace-name` → boolean）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Plugins and skills",
-          "default": "unset（各プラグインの defaultEnabled に従う）",
-          "description_ja": "プラグインを個別に有効・無効にする。`/plugin` や `claude plugin enable` で切り替えると Claude Code が書く。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#enabledplugins"
-          }
-        },
-        {
-          "id": "extraKnownMarketplaces",
-          "type": "object（マーケットプレイス名 → source オブジェクトと任意の autoUpdate を持つオブジェクト）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Plugins and skills",
-          "default": "unset",
-          "description_ja": "プラグインのマーケットプレイスを名前で登録し、リポジトリを開いた人（または managed が届く全員）が自分で追加せずに使えるようにする。",
-          "notes_ja": "リポジトリの .claude/settings.json・.claude/settings.local.json の値は、ワークスペース信頼を受け入れた後にだけ適用され、信頼前（`-p` を含む）は通知なしで無視される。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#extraknownmarketplaces"
-          }
-        },
-        {
-          "id": "strictKnownMarketplaces",
-          "type": "array（マーケットプレイスの source オブジェクト）",
-          "scopes": [
-            "managed"
-          ],
-          "scope_label": "Managed",
-          "topic": "Plugins and skills",
-          "default": "unset（任意のマーケットプレイスを追加可。空配列は公式を含め全面禁止）",
-          "description_ja": "組織の利用者が追加・インストールできるマーケットプレイスの source を許可リストで制限する。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#strictknownmarketplaces"
-          }
-        },
-        {
-          "id": "blockedMarketplaces",
-          "type": "array（マーケットプレイスの source オブジェクト。strictKnownMarketplaces と同じ形）",
-          "scopes": [
-            "managed"
-          ],
-          "scope_label": "Managed",
-          "topic": "Plugins and skills",
-          "default": "unset（どのマーケットプレイスも止めない）",
-          "description_ja": "組織のマーケットプレイスの source を拒否リストで止める。マーケットプレイスの追加と、プラグインのインストール・更新・再取得・自動更新のときに確かめる。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#blockedmarketplaces"
-          }
-        },
-        {
-          "id": "disableCommandPluginSources",
+          "id": "allowManagedPermissionRulesOnly",
           "type": "boolean",
           "scopes": [
             "managed"
           ],
-          "scope_label": "Managed",
-          "topic": "Plugins and skills",
-          "default": "unset（allowManagedHooksOnly に従う。hook を managed に限る組織では command の source も止まる）",
-          "description_ja": "`true` なら、マーケットプレイスが宣言したコマンドを動かしてインストールする `command` の source のプラグインを、インストール・更新せず、インストール済みのものも読み込まない。`false` なら明示的に許す。",
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "permission ルールの取得元を managed settings だけにする。user・project・local・--settings の allow/ask/deny と --allowedTools を無視する（managed のみ）",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#disablecommandpluginsources"
+            "anchor": "#allowmanagedpermissionrulesonly"
           }
         },
         {
-          "id": "pluginConfigs",
-          "type": "object（プラグイン ID → options と任意の mcpServers を持つオブジェクト）",
-          "scopes": [
-            "user",
-            "managed"
-          ],
-          "scope_label": "User or managed",
-          "topic": "Plugins and skills",
-          "default": "unset",
-          "description_ja": "プラグインの userConfig ダイアログで入力した機密でない値を保存する。ダイアログに入力すると Claude Code が user settings に書くので、手で編集する必要はない。機密の値は OS のキーチェーン（無ければ ~/.claude/.credentials.json）に保存される。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#pluginconfigs"
-          }
-        },
-        {
-          "id": "strictPluginOnlyCustomization",
-          "type": "true、または \"skills\"・\"agents\"・\"hooks\"・\"mcp\" を並べた配列",
-          "scopes": [
-            "managed"
-          ],
-          "scope_label": "Managed",
-          "topic": "Plugins and skills",
-          "default": "unset（何もロックしない）",
-          "description_ja": "user と project の出どころの skills・agents・hooks・MCP サーバーを止め、プラグインか managed settings からだけ来るようにする。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#strictpluginonlycustomization"
-          }
-        },
-        {
-          "id": "skillOverrides",
-          "type": "object（skill 名 → \"on\"・\"name-only\"・\"user-invocable-only\"・\"off\" のいずれか）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Plugins and skills",
-          "default": "unset（すべて \"on\"）",
-          "description_ja": "SKILL.md を編集せずに、skill を Claude から隠す・説明を省く・/ の補完から隠す。",
-          "notes_ja": "`/skills` メニューは .claude/settings.local.json に書く。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#skilloverrides"
-          }
-        },
-        {
-          "id": "disableSkillShellExecution",
+          "id": "alwaysThinkingEnabled",
           "type": "boolean",
           "scopes": [
+            "managed",
             "user",
             "project",
-            "local",
-            "managed"
+            "local"
           ],
-          "scope_label": "Any file",
-          "topic": "Plugins and skills",
-          "default": "unset（インラインのシェルを実行する）",
-          "description_ja": "user・project・plugin・追加ディレクトリの skills と custom commands にある `` !`...` `` と ` ```! ` ブロックのシェル実行を止め、`[shell command execution disabled by policy]` に置き換える。",
-          "notes_ja": "managed の true は他の場所の false で上書きできない。",
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "false にすると全セッションで拡張思考を切る。既定は思考オン（true にしても変化しない）",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#disableskillshellexecution"
+            "anchor": "#alwaysthinkingenabled"
           }
         },
         {
-          "id": "disableBundledSkills",
-          "type": "boolean",
+          "id": "apiKeyHelper",
+          "type": "string",
           "scopes": [
+            "managed",
             "user",
             "project",
-            "local",
-            "managed"
+            "local"
           ],
-          "scope_label": "Any file",
-          "topic": "Plugins and skills",
-          "default": "unset（同梱の skills を読み込む）",
-          "description_ja": "Claude Code に同梱の skills と workflows を外す。/init などの組み込みコマンドは入力できるがモデルからは隠れる。",
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "モデルリクエストに付ける認証情報を自前のシェルコマンドで生成する",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#disablebundledskills"
+            "anchor": "#apikeyhelper"
           }
         },
         {
-          "id": "skillListingBudgetFraction",
-          "type": "number（0 より大きく 1 以下の比率）",
+          "id": "appendPlugins",
+          "type": "list",
           "scopes": [
             "user",
-            "project",
-            "local",
             "managed"
           ],
-          "scope_label": "Any file",
-          "topic": "Memory and context",
-          "default": "0.01（コンテキストウィンドウの1%）",
-          "description_ja": "毎ターン Claude に見せる skill の一覧の上限を、コンテキストウィンドウに対する比率で決める。上限を超えると、使われていない skill から説明を落とし名前だけ残す。",
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "ユーザーがインストールした mod の後に実行する組織の mod 付きプラグインを列挙する（`plugin-name@marketplace-name` の配列）",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#skilllistingbudgetfraction"
-          }
-        },
-        {
-          "id": "skillListingMaxDescChars",
-          "type": "number（正の整数の文字数）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Memory and context",
-          "default": "1536",
-          "description_ja": "skill の一覧で、各 skill の description と when_to_use を何文字まで見せるかの上限。超えた分は切られる。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#skilllistingmaxdescchars"
-          }
-        },
-        {
-          "id": "statusLine",
-          "type": "object（type: \"command\" と command 文字列。任意で padding・refreshInterval（秒、1以上）・hideVimModeIndicator）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Interface and terminal",
-          "default": "unset（status line なし）",
-          "description_ja": "独自のコマンドで、プロンプトの下に status line を描く。",
-          "notes_ja": "allowManagedHooksOnly が有効なとき、または managed 以外で disableAllHooks が設定されているときは、managed の値だけが実行される。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#statusline"
-          }
-        },
-        {
-          "id": "subagentStatusLine",
-          "type": "object（type: \"command\" と command 文字列）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Interface and terminal",
-          "default": "unset（既定の行を描く）",
-          "description_ja": "サブエージェントの一覧表示の各行を、独自のコマンドで書き換える。",
-          "notes_ja": "statusLine と同じく、allowManagedHooksOnly・disableAllHooks の下では managed の値だけが実行される。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#subagentstatusline"
-          }
-        },
-        {
-          "id": "outputStyle",
-          "type": "string（組み込みか独自の output style の名前）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Model and responses",
-          "default": "unset（既定のスタイル）",
-          "description_ja": "output style を名前で選ぶ。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#outputstyle"
-          }
-        },
-        {
-          "id": "model",
-          "type": "string（モデルのエイリアスか完全なモデル ID）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Model and responses",
-          "default": "unset（アカウントの既定のモデル）",
-          "description_ja": "新しいセッションが使うモデルを決める。セッション中の切り替えは妨げない。",
-          "session_override_ja": "`--model` が `ANTHROPIC_MODEL` に優先し、両方がこのキー（managed の model を含む）に1セッション分優先する。availableModels の制約は残る。",
-          "precedence_ja": {
-            "value": "managed の model は開始時の既定にすぎず、選べるモデルを固定するのは availableModels と deniedModels。",
-            "source": {
-              "url": "https://code.claude.com/docs/en/settings.md",
-              "anchor": "#settings-precedence"
-            }
+            "anchor": "#appendplugins"
           },
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#model"
-          }
-        },
-        {
-          "id": "availableModels",
-          "type": "array（モデルのエイリアスか ID）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Model and responses",
-          "default": "unset（すべてのモデルを選べる）",
-          "description_ja": "メインセッション・サブエージェント・skills・advisor で選べるモデルを制限する。",
-          "notes_ja": "組織で強制するなら managed に置く。",
-          "precedence_ja": {
-            "value": "managed が定義していればそのリストがそのまま適用され、user・project・local で足した要素は無視される。managed 以外のスコープ間では配列が結合される。",
-            "source": {
-              "url": "https://code.claude.com/docs/en/settings.md",
-              "anchor": "#lists-merge-instead-of-overriding"
-            }
-          },
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#availablemodels"
-          }
-        },
-        {
-          "id": "fallbackModel",
-          "type": "array（モデルのエイリアスか ID。\"default\" は既定のモデルに展開）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Model and responses",
-          "default": "unset",
-          "description_ja": "主モデルが過負荷・利用不可のときに順に試す予備のモデルを並べる。",
-          "session_override_ja": "`--fallback-model` が1セッション分このキーに優先する。",
-          "precedence_ja": {
-            "value": "位置に意味があるので結合されず、最も優先度の高いファイルの値がそのまま使われる。",
-            "source": {
-              "url": "https://code.claude.com/docs/en/settings.md",
-              "anchor": "#lists-merge-instead-of-overriding"
-            }
-          },
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#fallbackmodel"
-          }
-        },
-        {
-          "id": "effortLevel",
-          "type": "string（low・medium・high・xhigh のいずれか）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Model and responses",
-          "default": "unset",
-          "description_ja": "レベルを保存していないモデルの既定の effort level を決める。",
-          "session_override_ja": "`--effort` がこのキーに1セッション分優先し、`CLAUDE_CODE_EFFORT_LEVEL` が両方に優先する。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#effortlevel"
-          }
-        },
-        {
-          "id": "modelSettings",
-          "type": "object（正規のモデル名 → effortLevel・maxEffortLevel・autoCompactWindow を持つオブジェクト。例: claude-opus-5-5）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Model and responses",
-          "default": "unset",
-          "description_ja": "モデルごとの effort level・effort level の上限・auto-compact の窓を決める。エントリは正規のモデル名で書き、エイリアスと `[1m]` 付きの名前も同じエントリに当たる。",
-          "notes_ja": "同じファイルではトップレベルの `effortLevel` より優先する。対話の `/effort` で選んだ値はここに保存される。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#modelsettings"
-          }
-        },
-        {
-          "id": "autoCompactWindow",
-          "type": "number（100000〜1000000 のトークン数）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Memory and context",
-          "default": "unset（モデルごとに調整した窓。ネイティブ 1M の窓のモデルは約 967K で compact する）",
-          "description_ja": "auto-compact が働くコンテキストの窓をトークン数で絞る。毎ターンの再送を抑えたいときに使う。",
-          "session_override_ja": "`CLAUDE_CODE_AUTO_COMPACT_WINDOW`、`--autocompact` の順に、このキーより優先する。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#autocompactwindow"
-          }
-        },
-        {
-          "id": "advisorModel",
-          "type": "string（モデルのエイリアスか完全なモデル ID）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Model and responses",
-          "default": "unset（advisor はオフ）",
-          "description_ja": "advisor ツールに答えるモデルを決める。メインのモデルと同等以上の能力が要り、Anthropic API でだけ使える。advisor ツールは実験機能である。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#advisormodel"
-          }
-        },
-        {
-          "id": "agent",
-          "type": "string（組み込みか独自のエージェントの名前）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Agents, sessions, and worktrees",
-          "default": "unset（既定のエージェント）",
-          "description_ja": "メインスレッドを名前付きのサブエージェントとして動かし、そのシステムプロンプト・ツールの制限・モデルをセッションに適用する。",
-          "session_override_ja": "`--agent` が1セッション分このキーに優先する。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#agent"
-          }
-        },
-        {
-          "id": "language",
-          "type": "string（任意の言語名。検証されない）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Model and responses",
-          "default": "unset",
-          "description_ja": "Claude の既定の応答言語を決める。値はそのまま Claude への指示として渡される。音声入力とセッションのタイトルの言語にも使われる。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#language"
-          }
-        },
-        {
-          "id": "env",
-          "type": "object（変数名 → 文字列の値）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Memory and context",
-          "default": "unset",
-          "description_ja": "セッションと、そこから起動するサブプロセスの環境変数を設定する。",
-          "notes_ja": "project と local の settings からは設定できない変数がある（CLAUDE_CONFIG_DIR、テレメトリの出力先など）。project と local の値はワークスペース信頼の後に適用される（安全と分類される変数を除く）。値は平文でファイルに残り、全サブプロセスに渡る。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#env"
-          }
-        },
-        {
-          "id": "claudeMdExcludes",
-          "type": "array（glob パターンか絶対パス）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Memory and context",
-          "default": "unset（見つけた CLAUDE.md をすべて読む）",
-          "description_ja": "メモリの読み込みで、特定の CLAUDE.md を飛ばす。パターンは絶対パスに対して一致させる。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#claudemdexcludes"
-          }
-        },
-        {
-          "id": "autoMemoryEnabled",
-          "type": "boolean",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Memory and context",
-          "default": "true",
-          "description_ja": "auto memory を有効・無効にする。false では auto memory のディレクトリを読みも書きもしない。",
-          "session_override_ja": "`CLAUDE_CODE_DISABLE_AUTO_MEMORY` がどちらの向きでも1セッション分このキーに優先する。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#automemoryenabled"
-          }
-        },
-        {
-          "id": "autoMemoryDirectory",
-          "type": "string（絶対パスか `~/` で始まるパス）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Memory and context",
-          "default": "unset（~/.claude/projects/<project>/memory/）",
-          "description_ja": "auto memory を既定とは別のディレクトリに置く。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#automemorydirectory"
-          }
-        },
-        {
-          "id": "plansDirectory",
-          "type": "string（プロジェクトのルートからの相対パス）",
-          "scopes": [
-            "user",
-            "project",
-            "local",
-            "managed"
-          ],
-          "scope_label": "Any file",
-          "topic": "Memory and context",
-          "default": "unset（~/.claude/plans）",
-          "description_ja": "plan モードで書くプランのファイルの置き場所を決める。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#plansdirectory"
-          }
-        },
-        {
-          "id": "claudeMd",
-          "type": "string（CLAUDE.md の本文）",
-          "scopes": [
-            "managed"
-          ],
-          "scope_label": "Managed",
-          "topic": "Memory and context",
-          "default": "unset",
-          "description_ja": "別ファイルを配らずに、組織の managed memory として CLAUDE.md 形式の指示を差し込む。user と project の CLAUDE.md より前に読み込まれる。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#claudemd"
-          }
+          "scope_label": "User or managed"
         },
         {
           "id": "attribution",
-          "type": "object（commit・pr の文字列と sessionUrl の真偽）、または false（すべての帰属表示を消す）",
+          "type": "object",
           "scopes": [
+            "managed",
             "user",
             "project",
-            "local",
-            "managed"
+            "local"
           ],
-          "scope_label": "Any file",
-          "topic": "Git and attribution",
-          "default": "unset（各サブキーの既定の表示）",
-          "description_ja": "git のコミットとプルリクエストに Claude Code が足す帰属表示を変える。",
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "git コミットと PR 説明に付ける帰属表記を変える。commit・pr（文字列）・sessionUrl（真偽）を持つオブジェクト、または false で無効化",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#attribution"
@@ -1014,15 +250,14 @@
           "id": "attribution.commit",
           "type": "string",
           "scopes": [
+            "managed",
             "user",
             "project",
-            "local",
-            "managed"
+            "local"
           ],
-          "scope_label": "Any file",
-          "topic": "Git and attribution",
-          "default": "unset（`Co-Authored-By: <name> <noreply@anthropic.com>`）",
-          "description_ja": "コミットに足す帰属のテキスト（trailer を含む）。空文字列で消す。",
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "コミットに付ける帰属テキスト（トレーラー含む）。空文字で非表示",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#attribution-commit"
@@ -1032,143 +267,567 @@
           "id": "attribution.pr",
           "type": "string",
           "scopes": [
+            "managed",
             "user",
             "project",
-            "local",
-            "managed"
+            "local"
           ],
-          "scope_label": "Any file",
-          "topic": "Git and attribution",
-          "default": "unset（`🤖 Generated with [Claude Code](https://claude.com/claude-code)`）",
-          "description_ja": "プルリクエストの説明に足す帰属のテキスト。空文字列で消す。",
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "PR 説明に付ける帰属テキスト。空文字で非表示",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#attribution-pr"
           }
         },
         {
-          "id": "includeGitInstructions",
+          "id": "attribution.sessionUrl",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": true,
+          "allowed_values": null,
+          "description_ja": "cloud や Remote Control のセッションの claude.ai リンクをコミット・PR に付けるよう Claude に指示するか",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#attribution-sessionurl"
+          }
+        },
+        {
+          "id": "attributionProject",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "組織の利用状況レポートで、この利用を claude.ai の Project にまとめる。Project の UUID か ID を指定する",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#attributionproject"
+          }
+        },
+        {
+          "id": "attributionProjectPolicy",
+          "type": "object",
+          "scopes": [
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "利用状況レポートの組織既定 Project を設定する（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#attributionprojectpolicy"
+          }
+        },
+        {
+          "id": "autoCompactEnabled",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": true,
+          "allowed_values": null,
+          "description_ja": "コンテキストが auto-compact ウィンドウに近づいたら自動で compact する（既定 true）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#autocompactenabled"
+          }
+        },
+        {
+          "id": "autoCompactWindow",
+          "type": "number",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "自動 compact までにコンテキストがどこまで埋まるかをトークン数で指定する（100000 以上）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#autocompactwindow"
+          }
+        },
+        {
+          "id": "autoMemoryDirectory",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "auto memory の保存先ディレクトリを既定の per-project 位置から変える",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#automemorydirectory"
+          }
+        },
+        {
+          "id": "autoMemoryEnabled",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": true,
+          "allowed_values": null,
+          "description_ja": "auto memory のオン・オフ（既定 true）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#automemoryenabled"
+          }
+        },
+        {
+          "id": "autoMode",
+          "type": "object",
+          "scopes": [
+            "user",
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "auto mode の分類器がブロック・許可する内容に独自ルール（environment・allow・soft_deny・hard_deny の散文配列）を足す",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#automode"
+          },
+          "scope_label": "User or managed"
+        },
+        {
+          "id": "autoMode.classifyAllShell",
           "type": "boolean",
           "scopes": [
             "user",
-            "project",
-            "local",
             "managed"
           ],
-          "scope_label": "Any file",
-          "topic": "Git and attribution",
-          "default": "true",
-          "description_ja": "組み込みのコミット・PR の手順の指示と git status のスナップショットを Claude のコンテキストに含めるか。独自の git の手順を skill で与えるときに false にする。",
-          "session_override_ja": "`CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS` が1セッション分このキーに優先する。",
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "auto mode 中、すべての Bash・PowerShell コマンドを分類器に通す（既定 false）",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#includegitinstructions"
-          }
+            "anchor": "#automode-classifyallshell"
+          },
+          "scope_label": "User or managed"
         },
         {
-          "id": "worktree",
-          "type": "object（baseRef・symlinkDirectories・sparsePaths・bgIsolation）",
+          "id": "autoUpdatesChannel",
+          "type": "string",
           "scopes": [
+            "managed",
             "user",
             "project",
-            "local",
-            "managed"
+            "local"
           ],
-          "scope_label": "Any file",
-          "topic": "Agents, sessions, and worktrees",
-          "default": "unset",
-          "description_ja": "`--worktree`・EnterWorktree ツール・隔離されたサブエージェントとバックグラウンドのセッションが作る git worktree の作り方を決める。",
+          "default": null,
+          "allowed_values": [
+            "latest",
+            "stable"
+          ],
+          "description_ja": "バックグラウンド自動更新と claude update が追うリリースチャネル（latest または stable）",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#worktree"
+            "anchor": "#autoupdateschannel"
           }
         },
         {
-          "id": "worktree.baseRef",
-          "type": "string（\"fresh\" か \"head\"）",
+          "id": "availableModels",
+          "type": "list",
           "scopes": [
+            "managed",
             "user",
             "project",
-            "local",
-            "managed"
+            "local"
           ],
-          "scope_label": "Any file",
-          "topic": "Agents, sessions, and worktrees",
-          "default": "\"fresh\"",
-          "description_ja": "新しい worktree をどの ref から分岐させるか。\"fresh\" は `origin/<default-branch>`、\"head\" は手元の HEAD（未 push のコミットを含む）。",
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "メインセッション・サブエージェント・skill・advisor で選べるモデルを制限する。managed で配備すると組織に強制できる",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#worktree-baseref"
+            "anchor": "#availablemodels"
           }
         },
         {
-          "id": "worktree.symlinkDirectories",
-          "type": "array（リポジトリのルートからの相対パス）",
+          "id": "availableModelsMatch",
+          "type": "string",
           "scopes": [
+            "managed"
+          ],
+          "default": "prefix",
+          "allowed_values": [
+            "prefix",
+            "exact"
+          ],
+          "description_ja": "availableModels の照合方式。既定 prefix は後続バージョンも許可し、exact は完全一致のみ（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#availablemodelsmatch"
+          }
+        },
+        {
+          "id": "awsAuthRefresh",
+          "type": "string",
+          "scopes": [
+            "managed",
             "user",
             "project",
-            "local",
-            "managed"
+            "local"
           ],
-          "scope_label": "Any file",
-          "topic": "Agents, sessions, and worktrees",
-          "default": "unset",
-          "description_ja": "メインのリポジトリのディレクトリを各 worktree にシンボリックリンクし、大きなディレクトリの複製を避ける。",
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "Bedrock 用の認証情報が失効したときに `aws sso login` などで更新する自前コマンド",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#worktree-symlinkdirectories"
+            "anchor": "#awsauthrefresh"
           }
         },
         {
-          "id": "worktree.sparsePaths",
-          "type": "array（リポジトリのルートからの相対パス）",
+          "id": "awsCredentialExport",
+          "type": "string",
           "scopes": [
+            "managed",
             "user",
             "project",
-            "local",
-            "managed"
+            "local"
           ],
-          "scope_label": "Any file",
-          "topic": "Agents, sessions, and worktrees",
-          "default": "unset（全体をチェックアウト）",
-          "description_ja": "git の sparse-checkout で、各 worktree に列挙したディレクトリ（とルートのファイル）だけを書き出す。",
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "AWS 認証情報を JSON で出力する自前コマンド。Bedrock 呼び出しに使う",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#worktree-sparsepaths"
+            "anchor": "#awscredentialexport"
           }
         },
         {
-          "id": "prependPlugins",
-          "type": "array<string>",
+          "id": "blockedMarketplaces",
+          "type": "list",
           "scopes": [
-            "user",
             "managed"
           ],
-          "scope_label": "User or managed",
-          "topic": "Plugins and skills",
-          "default": "unset",
-          "description_ja": "組織が管理するプラグインのうち、利用者が入れたどの mod よりも先に動かす mod を持つものを、動かす順に `plugin-name@marketplace-name` で並べる。managed settings に書くときは、組み込みのガードを残すために `sec-default@builtin` を含める。",
-          "notes_ja": "User or managed: managed settings から読む。user settings から読むのは、managed settings の無いマシンで Team・Enterprise プランにサインインしていない利用者のときだけ。project・local settings と --settings のファイルでは無視される。 `appendPlugins` と両方に挙げた id は先に動かす側になる。",
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "組織でブロックするプラグイン marketplace のソースを列挙する（managed のみ）",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#prependplugins"
+            "anchor": "#blockedmarketplaces"
           }
         },
         {
-          "id": "appendPlugins",
-          "type": "array<string>",
+          "id": "channelsEnabled",
+          "type": "boolean",
           "scopes": [
-            "user",
             "managed"
           ],
-          "scope_label": "User or managed",
-          "topic": "Plugins and skills",
-          "default": "unset",
-          "description_ja": "組織が管理するプラグインのうち、利用者が入れたどの mod よりも後に動かす mod を持つものを、動かす順に `plugin-name@marketplace-name` で並べる。",
-          "notes_ja": "User or managed: managed settings から読む。user settings から読むのは、managed settings の無いマシンで Team・Enterprise プランにサインインしていない利用者のときだけ。project・local settings と --settings のファイルでは無視される。 `prependPlugins` と両方に挙げた id は `prependPlugins` が優先する。",
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "組織で channels を許可する。Team・Enterprise プランでは true にするまでブロックされる（managed のみ）",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#appendplugins"
+            "anchor": "#channelsenabled"
+          }
+        },
+        {
+          "id": "claudeMd",
+          "type": "string",
+          "scopes": [
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "別ファイルを配備せずに CLAUDE.md 形式の指示を組織管理メモリとして注入する。user・project の CLAUDE.md より先に読み込まれる（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#claudemd"
+          }
+        },
+        {
+          "id": "claudeMdExcludes",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "メモリ読み込み時に特定の CLAUDE.md を除外する glob パターンまたは絶対パスの配列。managed の CLAUDE.md は除外できない",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#claudemdexcludes"
+          }
+        },
+        {
+          "id": "cleanupPeriodDays",
+          "type": "number",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": 30,
+          "allowed_values": null,
+          "description_ja": "セッション transcript などのアプリデータを何日保持してから削除するか（既定 30、最小 1）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#cleanupperioddays"
+          }
+        },
+        {
+          "id": "companyAnnouncements",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "起動時に組織のお知らせを表示する文字列の配列。複数ならランダムに1件を選ぶ",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#companyannouncements"
+          }
+        },
+        {
+          "id": "crossSessionInbound",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": [
+            "accept",
+            "hold",
+            "refuse"
+          ],
+          "description_ja": "他の Claude Code セッションから届くメッセージの扱い（accept・hold・refuse）。project・local は厳しい値のときだけ有効",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#crosssessioninbound"
+          }
+        },
+        {
+          "id": "defaultShell",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": "bash",
+          "allowed_values": [
+            "bash",
+            "powershell"
+          ],
+          "description_ja": "入力欄の `!` で実行するコマンドのシェル（bash または powershell）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#defaultshell"
+          }
+        },
+        {
+          "id": "deniedMcpServers",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "ブロックする MCP サーバー。どこで定義されていても読み込みを拒否する。全ファイルの要素が結合される",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#deniedmcpservers"
+          }
+        },
+        {
+          "id": "deniedModels",
+          "type": "list",
+          "scopes": [
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "特定のモデルをブロックする。availableModels が許可していても選べなくなる（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#deniedmodels"
+          }
+        },
+        {
+          "id": "disableAgentView",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "バックグラウンド agent と agent view（claude agents・--bg・/background）を無効にする",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#disableagentview"
+          }
+        },
+        {
+          "id": "disableAllHooks",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "フック・カスタム status line・カスタム file suggestion をまとめて無効にする。managed のフックは managed の設定でしか無効にできない",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#disableallhooks"
+          }
+        },
+        {
+          "id": "disableAutoMode",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": [
+            "disable"
+          ],
+          "description_ja": "文字列 \"disable\" で auto mode を Shift+Tab の巡回から外す。managed で使うのが有効",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#disableautomode"
+          }
+        },
+        {
+          "id": "disableBundledSkills",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "Claude Code 同梱の skill とワークフローを無効にする",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#disablebundledskills"
+          }
+        },
+        {
+          "id": "disableClaudeAiConnectors",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "Claude Code が自分で取得する claude.ai MCP コネクタを無効にする。どのファイルの true も有効で、managed の false より優先される",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#disableclaudeaiconnectors"
+          }
+        },
+        {
+          "id": "disableCommandPluginSources",
+          "type": "boolean",
+          "scopes": [
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "marketplace 宣言のコマンドを実行してプラグインを入れる command ソースをブロックする（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#disablecommandpluginsources"
+          }
+        },
+        {
+          "id": "disableDirectMcpSkills",
+          "type": "boolean",
+          "scopes": [
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "MCP サーバー由来の skill を組織で有効・無効にする（claude.ai コネクタ以外。managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#disabledirectmcpskills"
+          }
+        },
+        {
+          "id": "disabledMcpjsonServers",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "プロジェクトの .mcp.json にある特定サーバーを拒否し、接続も承認プロンプトも出さない",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#disabledmcpjsonservers"
+          }
+        },
+        {
+          "id": "disableRemoteControl",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "Remote Control（claude remote-control・--remote-control・自動接続・セッション内トグル）を無効にする",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#disableremotecontrol"
           }
         },
         {
@@ -1177,44 +836,2428 @@
           "scopes": [
             "managed"
           ],
-          "scope_label": "Managed",
-          "topic": "Enterprise and managed settings",
           "default": false,
-          "description_ja": "`true` にすると、起動時に `--plugin-dir`・`--plugin-url`・`--agents`・`--mcp-config` の CLI フラグを拒否し、拒否したフラグを示すエラーで終了する。`strictKnownMarketplaces` を1回の実行だけ迂回されるのを防ぐ。",
-          "notes_ja": "すべてが in-process の `type: \"sdk\"` のサーバーだけの `--mcp-config` は受け付ける。`claude mcp add` や `.mcp.json` でのサーバーの追加は止めない。",
+          "allowed_values": null,
+          "description_ja": "--plugin-dir・--plugin-url・--agents・--mcp-config フラグを起動時に拒否する（managed のみ）",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#disablesideloadflags"
           }
         },
         {
-          "id": "footerLinksRegexes",
-          "type": "array<object>",
+          "id": "disableSkillShellExecution",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "skill とカスタムコマンド内の `!` インラインシェル実行を無効にする",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#disableskillshellexecution"
+          }
+        },
+        {
+          "id": "disableWorkflows",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "動的ワークフローと同梱ワークフローコマンドを、設定の及ぶ全員に対して無効にする",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#disableworkflows"
+          }
+        },
+        {
+          "id": "effortLevel",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": [
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ],
+          "description_ja": "effort を保存していないモデルの既定 effort（low・medium・high・xhigh）。/effort の保存先は modelSettings",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#effortlevel"
+          }
+        },
+        {
+          "id": "enableAllProjectMcpServers",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "プロジェクト .mcp.json の全 MCP サーバーを確認なしで承認する",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#enableallprojectmcpservers"
+          }
+        },
+        {
+          "id": "enabledMcpjsonServers",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "プロジェクト .mcp.json の特定サーバーを確認なしで承認する",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#enabledmcpjsonservers"
+          }
+        },
+        {
+          "id": "enabledPlugins",
+          "type": "object",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "プラグインを `plugin-name@marketplace-name` をキーに個別にオン・オフするオブジェクト",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#enabledplugins"
+          }
+        },
+        {
+          "id": "enableWorkflows",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "プランの既定と異なるとき、自分用に動的ワークフローをオン・オフする",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#enableworkflows"
+          }
+        },
+        {
+          "id": "enforceAnthropicSignIn",
+          "type": "boolean",
+          "scopes": [
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "Anthropic API での claude.ai ログイン、または Enterprise Admin Console のサインインを必須にする（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#enforceanthropicsignin"
+          }
+        },
+        {
+          "id": "enforceAvailableModels",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "availableModels の許可リストを /model の Default 選択肢にも適用するか（既定 false）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#enforceavailablemodels"
+          }
+        },
+        {
+          "id": "env",
+          "type": "object",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "全セッションと起動するサブプロセスの環境変数（変数名→文字列値のオブジェクト）。project・local は一部の変数を設定できない",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#env"
+          }
+        },
+        {
+          "id": "extraKnownMarketplaces",
+          "type": "object",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "名前付きで追加の plugin marketplace を登録する。リポジトリを開く人や managed の対象全員が自分で追加せずに使える",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#extraknownmarketplaces"
+          }
+        },
+        {
+          "id": "fallbackModel",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "主モデルが過負荷・利用不可のとき順に試すバックアップモデルの配列。位置に意味があるため最優先ファイルの値が丸ごと使われる",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#fallbackmodel"
+          }
+        },
+        {
+          "id": "fastMode",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "fast mode が使えるセッションでオンにする",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#fastmode"
+          }
+        },
+        {
+          "id": "fastModePerSessionOptIn",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "/fast が fastMode を user 設定に保存する挙動をやめ、セッションごとのオプトインにする（既定 false）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#fastmodepersessionoptin"
+          }
+        },
+        {
+          "id": "fileSuggestion",
+          "type": "object",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "`@` ファイルパス補完を自前コマンドで供給する（type は \"command\"、command は実行するシェルコマンド）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#filesuggestion"
+          }
+        },
+        {
+          "id": "forceLoginMethod",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": [
+            "claudeai",
+            "console",
+            "gateway"
+          ],
+          "description_ja": "ログイン方法を制限する（claudeai・console・gateway）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#forceloginmethod"
+          }
+        },
+        {
+          "id": "forceLoginOrgUUID",
+          "type": "string | list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "managed から、claude.ai ログインが属する Anthropic 組織を UUID（または配列）で必須にする",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#forceloginorguuid"
+          }
+        },
+        {
+          "id": "forceRemoteSettingsRefresh",
+          "type": "boolean",
+          "scopes": [
+            "managed"
+          ],
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "server-managed settings を新しく取得できるまで CLI の起動をブロックする。取得に失敗すると終了する（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#forceremotesettingsrefresh"
+          }
+        },
+        {
+          "id": "gcpAuthRefresh",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "Google Cloud の Application Default Credentials が失効したときに更新する自前コマンド",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#gcpauthrefresh"
+          }
+        },
+        {
+          "id": "hooks",
+          "type": "object",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "ライフサイクルの各時点で実行するフック。フックイベントをキーに、`{ matcher, hooks }` グループの配列を持つ。設定ファイル間で結合される",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#hooks"
+          }
+        },
+        {
+          "id": "httpHookAllowedEnvVars",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "HTTP フックがヘッダーに展開してよい環境変数名の許可リスト。配列は設定ファイル間で結合される",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#httphookallowedenvvars"
+          }
+        },
+        {
+          "id": "idleCompaction",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": true,
+          "allowed_values": null,
+          "description_ja": "席を外した長い会話を、プロンプトキャッシュが切れる前に compact する（既定 true）。無効にするには false",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#idlecompaction"
+          }
+        },
+        {
+          "id": "includeCoAuthoredBy",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": true,
+          "allowed_values": null,
+          "description_ja": "非推奨。コミットの Co-Authored-By を付けるか。現行は attribution を使う",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#includecoauthoredby"
+          }
+        },
+        {
+          "id": "includeGitInstructions",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": true,
+          "allowed_values": null,
+          "description_ja": "コミット・PR の組み込み指示と git status スナップショットを Claude のコンテキストに含めるか（既定 true）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#includegitinstructions"
+          }
+        },
+        {
+          "id": "isolatePeerMachines",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "別マシン上の自分のセッションへ SendMessage を送るとき明示承認を求める。どのスコープの true も有効",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#isolatepeermachines"
+          }
+        },
+        {
+          "id": "language",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "Claude の既定の応答言語。値は指示としてそのまま Claude に渡される",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#language"
+          }
+        },
+        {
+          "id": "managedMcpServers",
+          "type": "object",
+          "scopes": [
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "managed settings からリモート MCP サーバーを全ユーザーへ提供する（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#managedmcpservers"
+          }
+        },
+        {
+          "id": "managedSourcesBehavior",
+          "type": "string",
+          "scopes": [
+            "managed"
+          ],
+          "default": "first-wins",
+          "allowed_values": [
+            "first-wins",
+            "merge"
+          ],
+          "description_ja": "複数の managed ソースが届くとき、最上位だけを使う first-wins（既定）か、全部を結合する merge か（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#managedsourcesbehavior"
+          }
+        },
+        {
+          "id": "maxEffortLevel",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": [
+            "low",
+            "medium",
+            "high",
+            "xhigh",
+            "max"
+          ],
+          "description_ja": "セッションで使える effort の上限。これより高い指定は上限で動く。低い方の上限が優先される",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#maxeffortlevel"
+          }
+        },
+        {
+          "id": "minimumVersion",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "自動更新と claude update がこれより古い版を入れないようにする下限",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#minimumversion"
+          }
+        },
+        {
+          "id": "model",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "新規セッションが使うモデル（エイリアスまたはモデル ID）。未設定ならアカウントの既定モデル",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#model"
+          }
+        },
+        {
+          "id": "modelOverrides",
+          "type": "object",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "Anthropic のモデル ID をプロバイダー固有の ID（Bedrock の推論プロファイル ARN など）に対応付ける",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#modeloverrides"
+          }
+        },
+        {
+          "id": "modelPicker",
+          "type": "object",
           "scopes": [
             "user",
             "managed"
           ],
-          "scope_label": "User or managed",
-          "topic": "Interface and terminal",
-          "default": "unset",
-          "description_ja": "ターンの出力（ツールの結果・Claude の応答）に正規表現が一致したとき、入力欄の下のフッターにクリックできるリンクのバッジを出す。各要素は `type`（`\"regex\"`）・`pattern`・`url`・任意の `label` を持ち、`url` と `label` の `{name}` は `pattern` の名前付きキャプチャで埋まる。",
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "/model ピッカーに出すモデルの並びとラベルを指定する（user・managed・--settings のみ。project・local は無視）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#modelpicker"
+          },
+          "scope_label": "User or managed"
+        },
+        {
+          "id": "modelPricing",
+          "type": "object",
+          "scopes": [
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "組織の契約単価で費用を表示する（multiplier と overrides。managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#modelpricing"
+          }
+        },
+        {
+          "id": "modelSettings",
+          "type": "object",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "モデルごとに effortLevel・autoCompactWindow を保存する（モデル名→オブジェクト）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#modelsettings"
+          }
+        },
+        {
+          "id": "outputStyle",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "出力スタイルを名前で選ぶ（組み込みまたはカスタム）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#outputstyle"
+          }
+        },
+        {
+          "id": "parentSettingsBehavior",
+          "type": "string",
+          "scopes": [
+            "managed"
+          ],
+          "default": "first-wins",
+          "allowed_values": [
+            "first-wins",
+            "merge"
+          ],
+          "description_ja": "SDK や IDE 拡張などの埋め込みホストが渡す managed settings を、admin 配備の managed 層と併用するときの扱い（first-wins または merge。managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#parentsettingsbehavior"
+          }
+        },
+        {
+          "id": "permissions",
+          "type": "object",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "ツールの許可・確認・拒否を制御するオブジェクト。allow・ask・deny・additionalDirectories・defaultMode などを持つ",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#permissions"
+          }
+        },
+        {
+          "id": "permissions.additionalDirectories",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "起動したディレクトリの外にあるディレクトリを追加の作業ディレクトリとして Claude にファイルアクセスさせる",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#permissions-additionaldirectories"
+          }
+        },
+        {
+          "id": "permissions.allow",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "確認なしで承認するツール使用のルール配列（permission rule 構文）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#permissions-allow"
+          }
+        },
+        {
+          "id": "permissions.ask",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "承認モードに関わらず確認を出すツール使用のルール配列",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#permissions-ask"
+          }
+        },
+        {
+          "id": "permissions.blockReadsOutsideWorkingDirectories",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "全 permission mode（bypassPermissions 含む）で、ファイルツールが作業ディレクトリ外を読むのを拒否する。どのスコープの true も有効",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#permissions-blockreadsoutsideworkingdirectories"
+          }
+        },
+        {
+          "id": "permissions.blockWritesOutsideWorkingDirectories",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "全 permission mode で、Write・Edit・NotebookEdit が作業ディレクトリ外へ書くのを拒否する。どのスコープの true も有効",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#permissions-blockwritesoutsideworkingdirectories"
+          }
+        },
+        {
+          "id": "permissions.defaultMode",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": [
+            "default",
+            "acceptEdits",
+            "plan",
+            "auto",
+            "dontAsk",
+            "bypassPermissions",
+            "manual"
+          ],
+          "description_ja": "新規セッションの既定 permission mode。auto と bypassPermissions は project・local からは有効にならない",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#permissions-defaultmode"
+          }
+        },
+        {
+          "id": "permissions.deny",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "Claude Code がブロックするツール使用のルール配列。bypassPermissions を含む全モードで効く",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#permissions-deny"
+          }
+        },
+        {
+          "id": "permissions.denyInsteadOfPrompting",
+          "type": "boolean",
+          "scopes": [
+            "user",
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "承認プロンプトを待つ代わりにツール呼び出しを拒否してターンを続ける。リポジトリからは設定できない",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#permissions-denyinsteadofprompting"
+          },
+          "scope_label": "User or managed"
+        },
+        {
+          "id": "permissions.disableBypassPermissionsMode",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": [
+            "disable"
+          ],
+          "description_ja": "文字列 \"disable\" で bypassPermissions モードに入れなくする。managed で使うのが典型",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#permissions-disablebypasspermissionsmode"
+          }
+        },
+        {
+          "id": "pluginConfigs",
+          "type": "object",
+          "scopes": [
+            "user",
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "プラグインの userConfig ダイアログへの非機密の回答を、プラグイン ID をキーに保存する",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#pluginconfigs"
+          },
+          "scope_label": "User or managed"
+        },
+        {
+          "id": "pluginSuggestionMarketplaces",
+          "type": "list",
+          "scopes": [
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "文脈に応じたインストール提案を出してよい marketplace 名の配列（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#pluginsuggestionmarketplaces"
+          }
+        },
+        {
+          "id": "plansDirectory",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "plan mode が書く計画ファイルの保存先（プロジェクトルートからの相対パス。既定 ~/.claude/plans）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#plansdirectory"
+          }
+        },
+        {
+          "id": "policyHelper",
+          "type": "object",
+          "scopes": [
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "起動時に managed settings を計算する配備済み実行ファイルを指定する（path・timeoutMs・refreshIntervalMs。managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#policyhelper"
+          }
+        },
+        {
+          "id": "policyHelper.path",
+          "type": "string",
+          "scopes": [
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "policyHelper が実行する実行ファイルの絶対パス（policyHelper を使うなら必須）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#policyhelper-path"
+          }
+        },
+        {
+          "id": "policyHelper.timeoutMs",
+          "type": "number",
+          "scopes": [
+            "managed"
+          ],
+          "default": 10000,
+          "allowed_values": null,
+          "description_ja": "policyHelper の完了を待つミリ秒（既定 10000、最小 1000）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#policyhelper-timeoutms"
+          }
+        },
+        {
+          "id": "policyHelper.refreshIntervalMs",
+          "type": "number",
+          "scopes": [
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "policyHelper をバックグラウンドで再実行する間隔（0 で無効、それ以外は 60000 以上）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#policyhelper-refreshintervalms"
+          }
+        },
+        {
+          "id": "prependPlugins",
+          "type": "list",
+          "scopes": [
+            "user",
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "ユーザーがインストールした mod の前に実行する組織の mod 付きプラグインを列挙する（`plugin-name@marketplace-name` の配列）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#prependplugins"
+          },
+          "scope_label": "User or managed"
+        },
+        {
+          "id": "processWrapper",
+          "type": "string",
+          "scopes": [
+            "user",
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "macOS・Linux で Claude Code が起動するバックグラウンドプロセスの前に置く企業ランチャーコマンド（argv プレフィックス）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#processwrapper"
+          },
+          "scope_label": "User or managed"
+        },
+        {
+          "id": "promptCacheTtl",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": [
+            "5m",
+            "1h"
+          ],
+          "description_ja": "メイン会話のプロンプトキャッシュの保持時間（5m または 1h）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#promptcachettl"
+          }
+        },
+        {
+          "id": "prUrlTemplate",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "PR リンクの出力先を社内のコードレビューツールに向ける URL テンプレート（`{host}`・`{owner}`・`{repo}` などのプレースホルダー）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#prurltemplate"
+          }
+        },
+        {
+          "id": "requiredMaximumVersion",
+          "type": "string",
+          "scopes": [
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "起動を許可する Claude Code の最新バージョン。これより新しいと起動時に終了する（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#requiredmaximumversion"
+          }
+        },
+        {
+          "id": "requiredMinimumVersion",
+          "type": "string",
+          "scopes": [
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "起動を許可する Claude Code の最古バージョン。これより古いと起動時に終了する（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#requiredminimumversion"
+          }
+        },
+        {
+          "id": "respectGitignore",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": true,
+          "allowed_values": null,
+          "description_ja": "`@` ファイルピッカーが .gitignore に一致するファイルを除外するか（既定 true）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#respectgitignore"
+          }
+        },
+        {
+          "id": "sandbox",
+          "type": "object",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "Bash コマンドをファイルシステムとネットワークから隔離する sandbox の設定オブジェクト",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox"
+          }
+        },
+        {
+          "id": "sandbox.allowAppleEvents",
+          "type": "boolean",
+          "scopes": [
+            "user",
+            "managed"
+          ],
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "macOS で sandbox 内のコマンドが Apple Events を送れるようにする。コード実行の隔離が弱まる",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-allowappleevents"
+          },
+          "scope_label": "User or managed"
+        },
+        {
+          "id": "sandbox.allowNestedUserNamespaces",
+          "type": "boolean",
+          "scopes": [
+            "user",
+            "managed"
+          ],
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "Linux・WSL2 で sandbox 内のコマンドがユーザー名前空間を作れるようにする。セキュリティ機構を1つ外す",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-allownestedusernamespaces"
+          },
+          "scope_label": "User or managed"
+        },
+        {
+          "id": "sandbox.allowUnsandboxedCommands",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": true,
+          "allowed_values": null,
+          "description_ja": "sandbox にブロックされたコマンドを `dangerouslyDisableSandbox` で sandbox 外で再試行してよいか（既定 true）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-allowunsandboxedcommands"
+          }
+        },
+        {
+          "id": "sandbox.autoAllowBashIfSandboxed",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "sandbox 内で動く Bash コマンドを承認プロンプトなしで実行する（既定 false）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-autoallowbashifsandboxed"
+          }
+        },
+        {
+          "id": "sandbox.bwrapPath",
+          "type": "string",
+          "scopes": [
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "PATH 外にある bubblewrap バイナリの絶対パス（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-bwrappath"
+          }
+        },
+        {
+          "id": "sandbox.credentials",
+          "type": "object",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "sandbox 内のコマンドから守る認証情報ファイルと環境変数の宣言（files・envVars・allowPlaintextInject・awsPairs・sigv4）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-credentials"
+          }
+        },
+        {
+          "id": "sandbox.credentials.allowPlaintextInject",
+          "type": "boolean",
+          "scopes": [
+            "user",
+            "managed"
+          ],
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "mask 置換を TLS 終端した HTTPS に加えて平文 HTTP でも許す（既定 false）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-credentials-allowplaintextinject"
+          },
+          "scope_label": "User or managed"
+        },
+        {
+          "id": "sandbox.credentials.awsPairs",
+          "type": "list",
+          "scopes": [
+            "user",
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "標準でない名前の環境変数で持つ AWS 認証情報を SigV4 再署名用にまとめる",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-credentials-awspairs"
+          },
+          "scope_label": "User or managed"
+        },
+        {
+          "id": "sandbox.credentials.envVars",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "sandbox 内のコマンドから守る環境変数（name と mode の deny または mask）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-credentials-envvars"
+          }
+        },
+        {
+          "id": "sandbox.credentials.files",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "sandbox 内のコマンドから守る認証情報ファイル・ディレクトリ（path と mode の deny または mask）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-credentials-files"
+          }
+        },
+        {
+          "id": "sandbox.credentials.sigv4",
+          "type": "object",
+          "scopes": [
+            "user",
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "再署名できない AWS リクエスト形式（streaming・presigned・sigv4a）の扱い（deny または passthrough）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-credentials-sigv4"
+          },
+          "scope_label": "User or managed"
+        },
+        {
+          "id": "sandbox.enabled",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "Bash コマンドの sandbox をオンにする（既定 false）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-enabled"
+          }
+        },
+        {
+          "id": "sandbox.enableWeakerNestedSandbox",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "権限のない Docker コンテナ内で Linux sandbox を動かす。隔離が弱まる（既定 false）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-enableweakernestedsandbox"
+          }
+        },
+        {
+          "id": "sandbox.enableWeakerNetworkIsolation",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "macOS で sandbox 内のコマンドがシステム TLS 信頼サービスに届くようにする。隔離が弱まる（既定 false）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-enableweakernetworkisolation"
+          }
+        },
+        {
+          "id": "sandbox.excludedCommands",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "sandbox の外で実行するコマンド。Bash(...) ルールと同じ構文",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-excludedcommands"
+          }
+        },
+        {
+          "id": "sandbox.failIfUnavailable",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "sandbox.enabled なのに sandbox を起動できないとき、起動時にエラー終了する（既定 false）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-failifunavailable"
+          }
+        },
+        {
+          "id": "sandbox.filesystem",
+          "type": "object",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "sandbox 内のコマンドが読み書きできるパスを制御する（allowWrite・denyWrite・denyRead・allowRead など）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-filesystem"
+          }
+        },
+        {
+          "id": "sandbox.filesystem.allowManagedReadPathsOnly",
+          "type": "boolean",
+          "scopes": [
+            "managed"
+          ],
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "managed settings 由来の allowRead だけを有効にする（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-filesystem-allowmanagedreadpathsonly"
+          }
+        },
+        {
+          "id": "sandbox.filesystem.allowRead",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "denyRead がブロックする領域の中で特定パスの読み取りを再び許す",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-filesystem-allowread"
+          }
+        },
+        {
+          "id": "sandbox.filesystem.allowWrite",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "作業ディレクトリ・一時ディレクトリ・追加ディレクトリに加えて sandbox が書き込めるパス",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-filesystem-allowwrite"
+          }
+        },
+        {
+          "id": "sandbox.filesystem.denyRead",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "sandbox 内のコマンドに読ませないパス",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-filesystem-denyread"
+          }
+        },
+        {
+          "id": "sandbox.filesystem.denyWrite",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "書き込み可能な領域の内側を含め、sandbox 内のコマンドに書かせないパス",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-filesystem-denywrite"
+          }
+        },
+        {
+          "id": "sandbox.filesystem.disabled",
+          "type": "boolean",
+          "scopes": [
+            "user",
+            "managed"
+          ],
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "ネットワーク隔離は残したままファイルシステム隔離を外す。sandbox 内のコマンドがホストを自由に読み書きできる",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-filesystem-disabled"
+          },
+          "scope_label": "User or managed"
+        },
+        {
+          "id": "sandbox.ignoreViolations",
+          "type": "object",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "コマンドの部分文字列から違反部分文字列の配列への対応で、想定内の sandbox 違反の報告を抑える",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-ignoreviolations"
+          }
+        },
+        {
+          "id": "sandbox.network",
+          "type": "object",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "sandbox 内のコマンドが到達できるホスト・ポート・ソケットを制御するオブジェクト",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-network"
+          }
+        },
+        {
+          "id": "sandbox.network.allowAllUnixSockets",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "sandbox 内のコマンドがすべての Unix ソケットに接続できるようにする。Linux・WSL2 で Unix ソケットを許す唯一の手段",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-network-allowallunixsockets"
+          }
+        },
+        {
+          "id": "sandbox.network.allowedDomains",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "sandbox 内のコマンドの外向き通信で事前許可するドメイン（ワイルドカードと :port 可）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-network-alloweddomains"
+          }
+        },
+        {
+          "id": "sandbox.network.allowLocalBinding",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "macOS で sandbox 内のコマンドがポートで待ち受け、localhost の任意ポートへ接続できるようにする",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-network-allowlocalbinding"
+          }
+        },
+        {
+          "id": "sandbox.network.allowMachLookup",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "macOS sandbox が参照してよい XPC・Mach サービス名",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-network-allowmachlookup"
+          }
+        },
+        {
+          "id": "sandbox.network.allowManagedDomainsOnly",
+          "type": "boolean",
+          "scopes": [
+            "managed"
+          ],
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "managed settings の allowedDomains と WebFetch(domain:...) の allow だけを有効にする（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-network-allowmanageddomainsonly"
+          }
+        },
+        {
+          "id": "sandbox.network.allowUnixSockets",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "macOS で sandbox 内のコマンドが接続できる Unix ソケットのパス。Linux・WSL2 では無視される",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-network-allowunixsockets"
+          }
+        },
+        {
+          "id": "sandbox.network.deniedDomains",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "sandbox 内のコマンドの外向き通信でブロックするドメイン。allowedDomains に一致しても拒否が優先される",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-network-denieddomains"
+          }
+        },
+        {
+          "id": "sandbox.network.httpProxyPort",
+          "type": "number",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "Claude Code 自前の代わりに使う HTTP プロキシのローカルポート",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-network-httpproxyport"
+          }
+        },
+        {
+          "id": "sandbox.network.socksProxyPort",
+          "type": "number",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "Claude Code 自前の代わりに使う SOCKS5 プロキシのローカルポート",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-network-socksproxyport"
+          }
+        },
+        {
+          "id": "sandbox.network.strictAllowlist",
+          "type": "boolean",
+          "scopes": [
+            "user",
+            "managed"
+          ],
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "許可リスト外のホストへは承認を求めず拒否する。リポジトリからは設定できない",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-network-strictallowlist"
+          },
+          "scope_label": "User or managed"
+        },
+        {
+          "id": "sandbox.network.tlsTerminate",
+          "type": "object",
+          "scopes": [
+            "user",
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "sandbox プロキシに TLS を終端させ HTTPS の中身を読めるようにする（実験的。mask 置換に必要）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-network-tlsterminate"
+          },
+          "scope_label": "User or managed"
+        },
+        {
+          "id": "sandbox.ripgrep",
+          "type": "object",
+          "scopes": [
+            "user",
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "sandbox が使う ripgrep バイナリを command と args で独自指定する",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-ripgrep"
+          },
+          "scope_label": "User or managed"
+        },
+        {
+          "id": "sandbox.socatPath",
+          "type": "string",
+          "scopes": [
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "PATH 外にある socat バイナリの絶対パス（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#sandbox-socatpath"
+          }
+        },
+        {
+          "id": "skillListingBudgetFraction",
+          "type": "number",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": 0.01,
+          "allowed_values": null,
+          "description_ja": "skill 一覧がコンテキストウィンドウに占めてよい割合（0 より大きく 1 以下。既定 0.01）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#skilllistingbudgetfraction"
+          }
+        },
+        {
+          "id": "skillListingMaxDescChars",
+          "type": "number",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": 1536,
+          "allowed_values": null,
+          "description_ja": "skill 一覧で1つの skill の description と when_to_use に使う最大文字数（既定 1536）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#skilllistingmaxdescchars"
+          }
+        },
+        {
+          "id": "skillOverrides",
+          "type": "object",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "SKILL.md を編集せずに skill を隠す・折りたたむ（skill 名→ on・name-only・user-invocable-only・off）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#skilloverrides"
+          }
+        },
+        {
+          "id": "skipAutoPermissionPrompt",
+          "type": "boolean",
+          "scopes": [
+            "user",
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "自分で auto mode に入るときに一度だけ出る説明の通知を省く。リポジトリからは設定できない",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#skipautopermissionprompt"
+          },
+          "scope_label": "User or managed"
+        },
+        {
+          "id": "skipDangerousModePermissionPrompt",
+          "type": "boolean",
+          "scopes": [
+            "user",
+            "local",
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "bypassPermissions モードに入る前の確認ダイアログを省く",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#skipdangerousmodepermissionprompt"
+          },
+          "scope_label": "User, local, or managed"
+        },
+        {
+          "id": "skipWebFetchPreflight",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "WebFetch のドメイン安全確認（ホスト名を api.anthropic.com へ送る）を省く",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#skipwebfetchpreflight"
+          }
+        },
+        {
+          "id": "statusLine",
+          "type": "object",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "プロンプトの下に status line を描画する自前コマンド。type は \"command\"、command のほか padding・refreshInterval・hideVimModeIndicator を持てる",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#statusline"
+          }
+        },
+        {
+          "id": "strictKnownMarketplaces",
+          "type": "list",
+          "scopes": [
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "組織の人が追加・インストールできる plugin marketplace ソースの許可リスト。空配列は全面禁止（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#strictknownmarketplaces"
+          }
+        },
+        {
+          "id": "strictPluginOnlyCustomization",
+          "type": "list",
+          "scopes": [
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "skills・agents・hooks・mcp を user・project ソースから読ませずプラグインと managed に限る。true で全面、配列で対象を指定（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#strictpluginonlycustomization"
+          }
+        },
+        {
+          "id": "strictPluginOnlyCustomization.agents",
+          "type": "string",
+          "scopes": [
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": [
+            "agents"
+          ],
+          "description_ja": "agents の面をロックする。~/.claude/agents/ と .claude/agents/ などから読み込まない（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#strictpluginonlycustomization-agents"
+          }
+        },
+        {
+          "id": "strictPluginOnlyCustomization.hooks",
+          "type": "string",
+          "scopes": [
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": [
+            "hooks"
+          ],
+          "description_ja": "hooks の面をロックする（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#strictpluginonlycustomization-hooks"
+          }
+        },
+        {
+          "id": "strictPluginOnlyCustomization.mcp",
+          "type": "string",
+          "scopes": [
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": [
+            "mcp"
+          ],
+          "description_ja": "mcp の面をロックする。~/.claude.json と .mcp.json の MCP サーバーを読み込まない（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#strictpluginonlycustomization-mcp"
+          }
+        },
+        {
+          "id": "strictPluginOnlyCustomization.skills",
+          "type": "string",
+          "scopes": [
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": [
+            "skills"
+          ],
+          "description_ja": "skills の面をロックする。~/.claude/skills/・.claude/skills/・カスタムコマンドなどから読み込まない（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#strictpluginonlycustomization-skills"
+          }
+        },
+        {
+          "id": "subagentPromptCacheTtl",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": [
+            "5m",
+            "1h"
+          ],
+          "description_ja": "サブエージェント・ワークフロー・バックグラウンド処理のリクエストのプロンプトキャッシュ保持時間（5m または 1h）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#subagentpromptcachettl"
+          }
+        },
+        {
+          "id": "switchModelsOnFlag",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "安全分類器が請求にフラグを立てたとき、フォールバックモデルへ自動で切り替えるか一時停止するか",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#switchmodelsonflag"
+          }
+        },
+        {
+          "id": "syncClaudeAiPlugins",
+          "type": "boolean",
+          "scopes": [
+            "user",
+            "local",
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "claude.ai アカウントで有効にしたプラグインのダウンロードを止める。false はどのスコープからも有効",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#syncclaudeaiplugins"
+          },
+          "scope_label": "User, local, or managed"
+        },
+        {
+          "id": "syncClaudeAiSkills",
+          "type": "boolean",
+          "scopes": [
+            "user",
+            "local",
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "claude.ai アカウントで有効にした skill のダウンロードを止める。false はどのスコープからも有効",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#syncclaudeaiskills"
+          },
+          "scope_label": "User, local, or managed"
+        },
+        {
+          "id": "teammateMode",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": "in-process",
+          "allowed_values": [
+            "in-process",
+            "auto",
+            "tmux",
+            "iterm2"
+          ],
+          "description_ja": "agent team のチームメイトを表示する場所（in-process・auto・tmux・iterm2）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#teammatemode"
+          }
+        },
+        {
+          "id": "ultracode",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "ultracode をオンにしてセッションを始める。実質的な作業ごとにワークフローを計画する",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#ultracode"
+          }
+        },
+        {
+          "id": "useAutoModeDuringPlan",
+          "type": "boolean",
+          "scopes": [
+            "user",
+            "local",
+            "managed"
+          ],
+          "default": true,
+          "allowed_values": null,
+          "description_ja": "plan mode のシェルコマンドも auto mode の分類器で確認するか（既定 true）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#useautomodeduringplan"
+          },
+          "scope_label": "User, local, or managed"
+        },
+        {
+          "id": "showThinkingSummaries",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "対話セッションで拡張思考の要約を表示する（既定 false）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#showthinkingsummaries"
+          }
+        },
+        {
+          "id": "worktree",
+          "type": "object",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "--worktree・EnterWorktree ツール・隔離サブエージェント・バックグラウンドセッションが作る git worktree の設定",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#worktree"
+          }
+        },
+        {
+          "id": "worktree.baseRef",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": "fresh",
+          "allowed_values": [
+            "fresh",
+            "head"
+          ],
+          "description_ja": "新しい worktree の分岐元。fresh は origin のデフォルトブランチ、head は現在の HEAD",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#worktree-baseref"
+          }
+        },
+        {
+          "id": "worktree.bgIsolation",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": "worktree",
+          "allowed_values": [
+            "worktree",
+            "none"
+          ],
+          "description_ja": "バックグラウンドセッションのファイル編集の隔離方法（worktree または none）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#worktree-bgisolation"
+          }
+        },
+        {
+          "id": "worktree.location",
+          "type": "string",
+          "scopes": [
+            "user"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "リモートマシンで Desktop SSH セッションが worktree を作るフォルダ。user 設定のみ",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#worktree-location"
+          },
+          "scope_label": "User"
+        },
+        {
+          "id": "worktree.sparsePaths",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "各 worktree で git sparse-checkout によりチェックアウトするディレクトリ",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#worktree-sparsepaths"
+          }
+        },
+        {
+          "id": "worktree.symlinkDirectories",
+          "type": "list",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "メインリポジトリから各 worktree へシンボリックリンクするディレクトリ",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#worktree-symlinkdirectories"
+          }
+        },
+        {
+          "id": "wslInheritsWindowsSettings",
+          "type": "boolean",
+          "scopes": [
+            "managed"
+          ],
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "WSL の Claude Code が Windows の policy 経路（HKLM・Windows の managed ファイル）も読む（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#wslinheritswindowssettings"
+          }
+        },
+        {
+          "id": "bashOutputMaxChars",
+          "type": "number",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "成功した Bash・PowerShell コマンドの出力のうち Claude がインラインで受け取る最大文字数",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#bashoutputmaxchars"
+          }
+        },
+        {
+          "id": "fileCheckpointingEnabled",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": true,
+          "allowed_values": null,
+          "description_ja": "Claude が編集したファイルを /rewind で戻せるようスナップショットする（既定 true）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#filecheckpointingenabled"
+          }
+        },
+        {
+          "id": "disableArtifact",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "非推奨。Artifact ツールを無効にする。enableArtifact を使う",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#disableartifact"
+          }
+        },
+        {
+          "id": "enableArtifact",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "Artifact ツールを無効にする。false はどのスコープからも有効で、何も再有効化できない",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#enableartifact"
+          }
+        },
+        {
+          "id": "editorMode",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": "normal",
+          "allowed_values": [
+            "normal",
+            "vim"
+          ],
+          "description_ja": "入力プロンプトのキー操作モード（normal または vim）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#editormode"
+          }
+        },
+        {
+          "id": "respondToBashCommands",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": true,
+          "allowed_values": null,
+          "description_ja": "`!` で実行したシェルコマンドの後に Claude が応答するか（既定 true）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#respondtobashcommands"
+          }
+        },
+        {
+          "id": "showClearContextOnPlanAccept",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": false,
+          "allowed_values": null,
+          "description_ja": "plan 承認メニューに「コンテキストをクリアして実行」の選択肢を足す（既定 false）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#showclearcontextonplanaccept"
+          }
+        },
+        {
+          "id": "disableDeepLinkRegistration",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": [
+            "disable"
+          ],
+          "description_ja": "文字列 \"disable\" で claude-cli:// プロトコルハンドラの OS への登録を止める",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#disabledeeplinkregistration"
+          }
+        },
+        {
+          "id": "otelHeadersHelper",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "OpenTelemetry エクスポートのヘッダーを生成する自前コマンド",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#otelheadershelper"
+          }
+        },
+        {
+          "id": "forceLoginGatewayUrl",
+          "type": "string",
+          "scopes": [
+            "user",
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "/login の Cloud gateway 画面が接続する gateway URL（user または managed）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#forcelogingatewayurl"
+          },
+          "scope_label": "User or managed"
+        },
+        {
+          "id": "gatewayInternalNetworks",
+          "type": "list",
+          "scopes": [
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "/login が gateway を受け付ける組織内の公開 IPv4 ブロック（managed のみ）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#gatewayinternalnetworks"
+          }
+        },
+        {
+          "id": "workflowKeywordTriggerEnabled",
+          "type": "boolean",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": true,
+          "allowed_values": null,
+          "description_ja": "プロンプトに ultracode と書くと動的ワークフローを起動するか（既定 true）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#workflowkeywordtriggerenabled"
+          }
+        },
+        {
+          "id": "workflowSizeGuideline",
+          "type": "string",
+          "scopes": [
+            "managed",
+            "user",
+            "project",
+            "local"
+          ],
+          "default": "medium",
+          "allowed_values": [
+            "unrestricted",
+            "small",
+            "medium",
+            "large"
+          ],
+          "description_ja": "動的ワークフローが目安にする agent 数（small・medium など）。助言であり上限ではない",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#workflowsizeguideline"
+          }
+        },
+        {
+          "id": "autoContinueAtUsageLimit",
+          "type": "boolean",
+          "scopes": [
+            "user",
+            "managed"
+          ],
+          "default": true,
+          "allowed_values": null,
+          "description_ja": "claude.ai の利用上限で止まったセッションを、リセット後に自動で続行する（既定 true）",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#autocontinueatusagelimit"
+          },
+          "scope_label": "User or managed"
+        },
+        {
+          "id": "footerLinksRegexes",
+          "type": "list",
+          "scopes": [
+            "user",
+            "managed"
+          ],
+          "default": null,
+          "allowed_values": null,
+          "description_ja": "フッターの入力欄の下に、ターン出力が正規表現に一致したときのクリック可能なバッジを描画する（type は \"regex\"、pattern、url などを持つオブジェクトの配列。user または managed）",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#footerlinksregexes"
-          }
+          },
+          "scope_label": "User or managed"
         }
       ]
     },
     "global-config-keys": {
-      "description": "`~/.claude.json` にだけ置くキー（Scope が Global config）。settings ファイルに書いても無視される。`kind: removed` は公式が削除済みと書くキー。",
+      "description": "~/.claude.json に置くキー。settings.json に書いても Claude Code は無視する。kind が removed のキーは現行版では効かない",
       "complete": true,
-      "complete_basis": "公式の Global config settings の節が全件を列挙しており、全部を収めた",
+      "complete_basis": "公式 settings-reference の「Global config settings」の節が全キーを列挙している",
       "stated_total": null,
       "items": [
         {
           "id": "autoConnectIde",
           "kind": "current",
-          "description_ja": "外部の端末から起動したとき、動いている IDE に自動で接続する。",
+          "description_ja": "外部ターミナルから起動したとき、実行中の IDE に自動で接続する（既定 false）。CLAUDE_CODE_AUTO_CONNECT_IDE が優先",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#autoconnectide"
@@ -1223,7 +3266,7 @@
         {
           "id": "autoInstallIdeExtension",
           "kind": "current",
-          "description_ja": "VS Code の端末から起動したとき、IDE の拡張を自動でインストールする。",
+          "description_ja": "/ide が VS Code・Cursor・Devin Desktop に IDE 拡張をインストールする（既定 true）",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#autoinstallideextension"
@@ -1232,7 +3275,7 @@
         {
           "id": "claudeInChromeDefaultEnabled",
           "kind": "current",
-          "description_ja": "対話の CLI のセッションを Chrome 連携を有効にして始める。",
+          "description_ja": "--chrome なしでも対話 CLI セッションを Chrome 連携オンで始める",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#claudeinchromedefaultenabled"
@@ -1241,7 +3284,7 @@
         {
           "id": "copyFullResponse",
           "kind": "current",
-          "description_ja": "`/copy` がコードブロックの選択を出さずに応答の全体をコピーする。",
+          "description_ja": "/copy でピッカーを出さず常に応答全体をコピーする（既定 false）",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#copyfullresponse"
@@ -1250,7 +3293,7 @@
         {
           "id": "copyOnSelect",
           "kind": "current",
-          "description_ja": "fullscreen rendering と agent view で、マウスで選んだテキストを自動でクリップボードにコピーする。",
+          "description_ja": "fullscreen rendering や agent view でマウス選択を終えたらクリップボードへ自動コピーする（既定 true）",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#copyonselect"
@@ -1259,7 +3302,7 @@
         {
           "id": "defaultToAgentsView",
           "kind": "current",
-          "description_ja": "引数なしの `claude` で新しい会話ではなく agent view を開く。",
+          "description_ja": "引数なしの claude で新しい会話の代わりに agent view を開く（既定 false）",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#defaulttoagentsview"
@@ -1268,7 +3311,7 @@
         {
           "id": "diffTool",
           "kind": "current",
-          "description_ja": "IDE が接続しているとき、Edit・Write の差分を IDE の差分ビューアに開くか端末に留めるか。",
+          "description_ja": "IDE 接続時の Edit・Write の差分の表示先（auto または terminal。既定 auto）",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#difftool"
@@ -1277,7 +3320,7 @@
         {
           "id": "externalEditorContext",
           "kind": "current",
-          "description_ja": "Ctrl+G で外部エディタを開くとき、Claude の直前の応答をコメントとして入れる。",
+          "description_ja": "Ctrl+G の外部エディタのバッファに Claude の直前の応答を # コメント行で入れる（既定 false）",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#externaleditorcontext"
@@ -1286,34 +3329,34 @@
         {
           "id": "leftArrowOpensAgents",
           "kind": "current",
-          "description_ja": "空のプロンプトで `←` を押すとセッションを background にして agent view を開く。",
+          "description_ja": "空のプロンプトで ← を押すとセッションをバックグラウンドにして agent view を開く（既定 true）",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#leftarrowopensagents"
           }
         },
         {
-          "id": "permissionExplainerEnabled",
-          "kind": "removed",
-          "description_ja": "削除済み。シェルの permission prompt でのコマンドの説明の表示を切り替えていた。",
-          "source": {
-            "url": "https://code.claude.com/docs/en/settings-reference.md",
-            "anchor": "#permissionexplainerenabled"
-          }
-        },
-        {
           "id": "prStatusFooterEnabled",
           "kind": "current",
-          "description_ja": "プロンプトのフッターに現在のブランチの pull request の状態のバッジを出す。",
+          "description_ja": "現在のブランチの PR・MR のバッジをプロンプトのフッターに表示する（既定 true）",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#prstatusfooterenabled"
           }
         },
         {
+          "id": "permissionExplainerEnabled",
+          "kind": "removed",
+          "description_ja": "Bash・PowerShell の承認プロンプトの Ctrl+E によるコマンド説明を切るキー。削除済みで現行では効かない",
+          "source": {
+            "url": "https://code.claude.com/docs/en/settings-reference.md",
+            "anchor": "#permissionexplainerenabled"
+          }
+        },
+        {
           "id": "teammateDefaultModel",
           "kind": "removed",
-          "description_ja": "削除済み。agent team の teammate の既定のモデルを決めていた。",
+          "description_ja": "agent team のチームメイトの既定モデルを指定していたキー。削除済みで現行では効かない",
           "source": {
             "url": "https://code.claude.com/docs/en/settings-reference.md",
             "anchor": "#teammatedefaultmodel"

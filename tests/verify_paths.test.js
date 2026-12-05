@@ -47,7 +47,7 @@ describe('V1 パス規約', () => {
   });
 
   // -------------------------------------------------------------------------
-  // supporting files（canon-reference の skills.md §3・V-skills-18 が前提にする補助ファイル）。
+  // supporting files（canon-reference の skills.md §3・V-skills-13 が前提にする補助ファイル）。
   // 「skill ディレクトリ配下のファイル名は固定 SKILL.md」として template.md・examples/*.md を
   // 一律違反にすると、正典に反する誤検出になる（V6 は逆に supporting file の実在を要求する）。
   // 狭めた側（supporting は通す）と、狭めていない側（真の配置逸脱は依然として弾く）の

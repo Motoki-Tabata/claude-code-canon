@@ -1,17 +1,17 @@
 {
   "id": "models",
-  "description": "model-config の Model aliases の表にある、model の設定値に使えるエイリアスと特別な値の一覧。",
+  "description": "model の設定に書けるモデルのエイリアスの一覧",
   "collections": {
     "aliases": {
-      "description": "id はエイリアス名。kind は alias（モデルのエイリアス）か special（表にあるがエイリアスではない特別な値）。pinned_by_env はそのエイリアスが解決するモデル ID を固定する環境変数。エイリアスが解決するモデルの版はプロバイダーと時期で変わるので持たない。",
+      "description": "model-config の Model aliases の表に並ぶ値。kind が alias のものは特定のモデルを指す別名、context-variant は別名に100万トークンのコンテキストを付けた指定、special は特定のモデルに固定されない指定（default は実行時の既定に戻す指定、opusplan は plan モードと実行で切り替える指定）。in_subagent_model_field: true は、サブエージェントの frontmatter の model フィールドと Agent ツールの model パラメータが別名として受け付けると公式が示す4つ。",
       "complete": true,
-      "complete_basis": "公式の Model aliases の表の全行を収めた。",
+      "complete_basis": "公式の Model aliases の表が全行を列挙している。",
       "stated_total": null,
       "items": [
         {
           "id": "default",
           "kind": "special",
-          "description_ja": "モデルの上書きを解除し、アカウントの実行時の既定に戻す特別な値。公式は「それ自体はモデルのエイリアスではない」と明記している。",
+          "description_ja": "`--model` フラグや `/model` で指定すると、アカウントの実行時の既定に戻す指定。実際のモデルは、アカウント種別・組織の既定モデル・ANTHROPIC_DEFAULT_MODEL などで決まる。特定のモデルを指すエイリアスではない。",
           "source": {
             "url": "https://code.claude.com/docs/en/model-config.md",
             "anchor": "#model-aliases"
@@ -20,7 +20,7 @@
         {
           "id": "best",
           "kind": "alias",
-          "description_ja": "Fable が使える環境では fable と同じモデル、使えなければ opus と同じモデルを使う。",
+          "description_ja": "opus と同じモデルを使う。",
           "source": {
             "url": "https://code.claude.com/docs/en/model-config.md",
             "anchor": "#model-aliases"
@@ -29,14 +29,8 @@
         {
           "id": "fable",
           "kind": "alias",
-          "description_ja": "プロバイダーの Fable モデルを使う。最も難しく長時間かかる作業向け。",
-          "pinned_by_env": {
-            "name": "ANTHROPIC_DEFAULT_FABLE_MODEL",
-            "source": {
-              "url": "https://code.claude.com/docs/en/env-vars.md",
-              "anchor": "#variables"
-            }
-          },
+          "description_ja": "お使いのプロバイダーの Fable モデル。難しく長時間の作業向け。",
+          "in_subagent_model_field": true,
           "source": {
             "url": "https://code.claude.com/docs/en/model-config.md",
             "anchor": "#model-aliases"
@@ -45,14 +39,8 @@
         {
           "id": "sonnet",
           "kind": "alias",
-          "description_ja": "最新の Sonnet モデルを使う。日常のコーディング向け。",
-          "pinned_by_env": {
-            "name": "ANTHROPIC_DEFAULT_SONNET_MODEL",
-            "source": {
-              "url": "https://code.claude.com/docs/en/env-vars.md",
-              "anchor": "#variables"
-            }
-          },
+          "description_ja": "最新の Sonnet。日常のコーディング向け。",
+          "in_subagent_model_field": true,
           "source": {
             "url": "https://code.claude.com/docs/en/model-config.md",
             "anchor": "#model-aliases"
@@ -61,14 +49,8 @@
         {
           "id": "opus",
           "kind": "alias",
-          "description_ja": "最新の Opus モデルを使う。複雑な推論向け。",
-          "pinned_by_env": {
-            "name": "ANTHROPIC_DEFAULT_OPUS_MODEL",
-            "source": {
-              "url": "https://code.claude.com/docs/en/env-vars.md",
-              "anchor": "#variables"
-            }
-          },
+          "description_ja": "最新の Opus。複雑な推論向け。",
+          "in_subagent_model_field": true,
           "source": {
             "url": "https://code.claude.com/docs/en/model-config.md",
             "anchor": "#model-aliases"
@@ -77,14 +59,8 @@
         {
           "id": "haiku",
           "kind": "alias",
-          "description_ja": "高速で効率のよい Haiku モデルを使う。単純な作業向け。",
-          "pinned_by_env": {
-            "name": "ANTHROPIC_DEFAULT_HAIKU_MODEL",
-            "source": {
-              "url": "https://code.claude.com/docs/en/env-vars.md",
-              "anchor": "#variables"
-            }
-          },
+          "description_ja": "高速で効率のよい Haiku。単純な作業向け。",
+          "in_subagent_model_field": true,
           "source": {
             "url": "https://code.claude.com/docs/en/model-config.md",
             "anchor": "#model-aliases"
@@ -92,8 +68,8 @@
         },
         {
           "id": "sonnet[1m]",
-          "kind": "alias",
-          "description_ja": "Sonnet を100万トークンのコンテキストウィンドウで使う。sonnet がもともと1Mのウィンドウを持つモデルに解決されるときは効果がない。",
+          "kind": "context-variant",
+          "description_ja": "100万トークンのコンテキストウィンドウ付きの Sonnet。sonnet が既に Sonnet 5.5 や Sonnet 5 の標準の100万ウィンドウに解決される場合は効果がない。",
           "source": {
             "url": "https://code.claude.com/docs/en/model-config.md",
             "anchor": "#model-aliases"
@@ -101,8 +77,8 @@
         },
         {
           "id": "opus[1m]",
-          "kind": "alias",
-          "description_ja": "Opus を100万トークンのコンテキストウィンドウで使う。opus がもともと1Mのウィンドウを持つモデルに解決されるときは効果がない。",
+          "kind": "context-variant",
+          "description_ja": "100万トークンのコンテキストウィンドウ付きの Opus。opus が既に Opus 4.7 以降の標準の100万ウィンドウに解決される場合は効果がない。",
           "source": {
             "url": "https://code.claude.com/docs/en/model-config.md",
             "anchor": "#model-aliases"
@@ -110,8 +86,8 @@
         },
         {
           "id": "opusplan",
-          "kind": "alias",
-          "description_ja": "plan モードでは opus、実行では sonnet に切り替える特別なモード。",
+          "kind": "special",
+          "description_ja": "plan モードでは opus、実行時は sonnet に自動で切り替える複合の指定。",
           "source": {
             "url": "https://code.claude.com/docs/en/model-config.md",
             "anchor": "#model-aliases"
